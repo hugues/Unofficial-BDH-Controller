@@ -331,14 +331,9 @@ namespace User.BDHExternalControls
             }
             else
             {
-                var defaultValuePanel = new StackPanel { Orientation = Orientation.Horizontal };
-                var defaultTextBlock = new TextBlock
-                {
-                    Text = setting.DefaultValue.ToString(),
-                    MinWidth = 50,
-                    VerticalAlignment = VerticalAlignment.Center,
-                    Margin = new Thickness(0, 0, 8, 0)
-                };
+                var defaultValuePanel = new StackPanel { Orientation = Orientation.Vertical, Margin = new Thickness(0, 0, 0, 8) };
+                
+                var buttonPanel = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 4) };
                 
                 var decreaseButton = new Button
                 {
@@ -347,13 +342,15 @@ namespace User.BDHExternalControls
                     Height = 30,
                     Margin = new Thickness(0, 0, 4, 0)
                 };
-                decreaseButton.Click += (sender, args) =>
+                
+                var inputTextBox = new TextBox
                 {
-                    lock (_hapticsLock)
-                    {
-                        setting.DefaultValue = Clamp(setting.DefaultValue - AdjustmentStep);
-                        defaultTextBlock.Text = setting.DefaultValue.ToString();
-                    }
+                    Text = setting.DefaultValue.ToString(),
+                    MinWidth = 100,
+                    Height = 30,
+                    VerticalContentAlignment = VerticalAlignment.Center,
+                    Margin = new Thickness(0, 0, 4, 0),
+                    Padding = new Thickness(4)
                 };
                 
                 var increaseButton = new Button
@@ -362,18 +359,47 @@ namespace User.BDHExternalControls
                     Width = 30,
                     Height = 30
                 };
+                
+                decreaseButton.Click += (sender, args) =>
+                {
+                    lock (_hapticsLock)
+                    {
+                        setting.DefaultValue = Clamp(setting.DefaultValue - AdjustmentStep);
+                        inputTextBox.Text = setting.DefaultValue.ToString();
+                    }
+                };
+                
                 increaseButton.Click += (sender, args) =>
                 {
                     lock (_hapticsLock)
                     {
                         setting.DefaultValue = Clamp(setting.DefaultValue + AdjustmentStep);
-                        defaultTextBlock.Text = setting.DefaultValue.ToString();
+                        inputTextBox.Text = setting.DefaultValue.ToString();
                     }
                 };
                 
-                defaultValuePanel.Children.Add(decreaseButton);
-                defaultValuePanel.Children.Add(increaseButton);
-                defaultValuePanel.Children.Add(defaultTextBlock);
+                inputTextBox.TextChanged += (sender, args) =>
+                {
+                    if (int.TryParse(inputTextBox.Text, out int value))
+                    {
+                        lock (_hapticsLock)
+                        {
+                            setting.DefaultValue = Clamp(value);
+                        }
+                    }
+                };
+                
+                buttonPanel.Children.Add(decreaseButton);
+                buttonPanel.Children.Add(inputTextBox);
+                buttonPanel.Children.Add(increaseButton);
+                
+                defaultValuePanel.Children.Add(new TextBlock
+                {
+                    Text = SLoc.GetValue("BDHExternalControls_DefaultValueInput", "Enter default value (0-1000):"),
+                    Margin = new Thickness(0, 0, 0, 4)
+                });
+                defaultValuePanel.Children.Add(buttonPanel);
+                
                 defaultSection.Children.Add(defaultValuePanel);
             }
             
@@ -768,12 +794,12 @@ namespace User.BDHExternalControls
             this.AddAction(
                 actionName: "Increase " + name,
                 actionStart: (manager, argument) =>
-                    Apply(manager, name, settings => write(settings, Clamp(read(settings) + AdjustmentStep))));
+                    AdjustDefaultValue(name, +AdjustmentStep));
 
             this.AddAction(
                 actionName: "Decrease " + name,
                 actionStart: (manager, argument) =>
-                    Apply(manager, name, settings => write(settings, Clamp(read(settings) - AdjustmentStep))));
+                    AdjustDefaultValue(name, -AdjustmentStep));
         }
 
         private void RegisterBoolean(
@@ -793,6 +819,15 @@ namespace User.BDHExternalControls
                 actionName: "Toggle " + name,
                 actionStart: (manager, argument) =>
                     Apply(manager, name, settings => write(settings, !read(settings))));
+        }
+
+        private void AdjustDefaultValue(string name, int delta)
+        {
+            lock (_hapticsLock)
+            {
+                ConditionalValue setting = _automaticSettings.Values[name];
+                setting.DefaultValue = Clamp(setting.DefaultValue + delta);
+            }
         }
 
         private void Apply(
