@@ -94,8 +94,7 @@ namespace User.BDHExternalControls
             AddNumericSection(content, "Engaged RPM Strength", "EngagedRpmStrength");
             AddNumericSection(content, "Spring Strength", "SpringStrength");
 
-            AddBooleanGlobalSection(content, "Global Haptics Enable", "GlobalHapticsEnable");
-            AddBooleanSection(content, "Haptics", "Haptics");
+            AddHapticsSection(content);
             AddBooleanSection(content, "Invert Orientation", "InvertOrientation");
 
             return new ScrollViewer
@@ -131,6 +130,9 @@ namespace User.BDHExternalControls
             this.AttachDelegate(
                 name: "TemporaryHapticsDisableActive",
                 valueProvider: () => _temporaryHapticsDisableHeld);
+            this.AttachDelegate(
+                name: "GlobalHapticsEnable",
+                valueProvider: () => _globalHapticsEnabled);
 
             RegisterDefaultsProperty("ClutchBitingPoint", () => _automaticSettings.Values["Clutch Biting Point"].DefaultValue, -1);
             RegisterDefaultsProperty("GrindingStrength", () => _automaticSettings.Values["Grinding Strength"].DefaultValue, -1);
@@ -139,6 +141,7 @@ namespace User.BDHExternalControls
             RegisterDefaultsProperty("EngagedRevolutionsStrength", () => _automaticSettings.Values["Engaged RPM Strength"].DefaultValue, -1);
             RegisterDefaultsProperty("SpringStrength", () => _automaticSettings.Values["Spring Strength"].DefaultValue, -1);
             RegisterDefaultsProperty("Haptics", () => _automaticSettings.Values["Haptics"].DefaultBoolean, false);
+            RegisterDefaultsProperty("GlobalHapticsEnable", () => _automaticSettings.Values["Global Haptics Enable"].DefaultBoolean, false);
             RegisterDefaultsProperty("IsInverted", () => _automaticSettings.Values["Invert Orientation"].DefaultBoolean, false);
 
             RegisterNumeric(
@@ -174,6 +177,11 @@ namespace User.BDHExternalControls
                 "Invert Orientation",
                 settings => settings.IsInverted,
                 (settings, value) => settings.IsInverted = value);
+
+            RegisterGlobalBoolean(
+                "Global Haptics Enable",
+                () => _globalHapticsEnabled,
+                value => _globalHapticsEnabled = value);
 
             this.AddInputMapping(
                 inputName: TemporaryHapticsInput,
@@ -299,6 +307,48 @@ namespace User.BDHExternalControls
             checkBox.Checked += (sender, args) => _globalHapticsEnabled = true;
             checkBox.Unchecked += (sender, args) => _globalHapticsEnabled = false;
             panel.Children.Add(checkBox);
+            AddSection(parent, title, panel);
+        }
+
+        private void AddHapticsSection(Panel parent)
+        {
+            string title = SLoc.GetValue("BDHExternalControls_HapticsSection", "Haptics Control");
+            var panel = new StackPanel();
+            
+            panel.Children.Add(new TextBlock
+            {
+                Text = SLoc.GetValue("BDHExternalControls_GlobalHapticsLabel", "Global Haptics Enable"),
+                FontWeight = FontWeights.SemiBold,
+                Margin = new Thickness(0, 8, 0, 4)
+            });
+            
+            AddAutomaticEditor(panel, "Global Haptics Enable", true);
+            
+            AddEditor(panel, "Enable Global Haptics Enable",
+                SLoc.GetValue("BDHExternalControls_EnableGlobalHaptics", "Enable global haptics"));
+            AddEditor(panel, "Disable Global Haptics Enable",
+                SLoc.GetValue("BDHExternalControls_DisableGlobalHaptics", "Disable global haptics"));
+            AddEditor(panel, "Toggle Global Haptics Enable",
+                SLoc.GetValue("BDHExternalControls_ToggleGlobalHaptics", "Toggle global haptics"));
+            
+            panel.Children.Add(new Separator { Margin = new Thickness(0, 12, 0, 12) });
+            
+            panel.Children.Add(new TextBlock
+            {
+                Text = SLoc.GetValue("BDHExternalControls_HapticsLabel", "Haptics"),
+                FontWeight = FontWeights.SemiBold,
+                Margin = new Thickness(0, 8, 0, 4)
+            });
+            
+            AddAutomaticEditor(panel, "Haptics", true);
+            
+            AddEditor(panel, "Enable Haptics",
+                SLoc.GetValue("BDHExternalControls_EnableHaptics", "Enable haptics"));
+            AddEditor(panel, "Disable Haptics",
+                SLoc.GetValue("BDHExternalControls_DisableHaptics", "Disable haptics"));
+            AddEditor(panel, "Toggle Haptics",
+                SLoc.GetValue("BDHExternalControls_ToggleHaptics", "Toggle haptics"));
+            
             AddSection(parent, title, panel);
         }
 
@@ -577,6 +627,11 @@ namespace User.BDHExternalControls
                 changed = true;
             }
 
+            if (TryAutomaticBoolean("Global Haptics Enable", out bool globalHaptics))
+            {
+                _globalHapticsEnabled = globalHaptics;
+            }
+
             if (TryAutomaticBoolean("Haptics", out bool haptics))
             {
                 bool effectiveHaptics = haptics && _globalHapticsEnabled;
@@ -853,6 +908,42 @@ namespace User.BDHExternalControls
                     Apply(manager, name, settings => write(settings, !read(settings))));
         }
 
+        private void RegisterGlobalBoolean(
+            string name,
+            Func<bool> read,
+            Action<bool> write)
+        {
+            this.AddAction(
+                actionName: "Enable " + name,
+                actionStart: (manager, argument) =>
+                {
+                    lock (_hapticsLock)
+                    {
+                        write(true);
+                    }
+                });
+
+            this.AddAction(
+                actionName: "Disable " + name,
+                actionStart: (manager, argument) =>
+                {
+                    lock (_hapticsLock)
+                    {
+                        write(false);
+                    }
+                });
+
+            this.AddAction(
+                actionName: "Toggle " + name,
+                actionStart: (manager, argument) =>
+                {
+                    lock (_hapticsLock)
+                    {
+                        write(!read());
+                    }
+                });
+        }
+
         private void AdjustDefaultValue(string name, int delta)
         {
             lock (_hapticsLock)
@@ -1006,7 +1097,7 @@ namespace User.BDHExternalControls
             {
                 "Clutch Biting Point", "Grinding Strength", "Retention Strength",
                 "Unengaged RPM Strength", "Engaged RPM Strength", "Spring Strength",
-                "Haptics", "Invert Orientation"
+                "Haptics", "Global Haptics Enable", "Invert Orientation"
             })
             {
                 if (!Values.ContainsKey(name))
