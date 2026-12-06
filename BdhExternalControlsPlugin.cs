@@ -1,19 +1,25 @@
 using GameReaderCommon;
 using SimHub.Plugins;
+using SimHub.Plugins.UI;
 using System;
 using System.Globalization;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
 using User.ActiveShifter;
+using WoteverLocalization;
 
 namespace User.BDHExternalControls
 {
-    [PluginName("BDH External Controls 0.5.5.3 (test)")]
+    [PluginName("BDH External Controls 0.5.5.4 (test)")]
     [PluginDescription("External SimHub actions for BDH Active Shifter settings.")]
     [PluginAuthor("Local prototype")]
-    public sealed class BdhExternalControlsPlugin : IPlugin, IDataPlugin
+    public sealed class BdhExternalControlsPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
     {
         private const int MinimumSetting = 0;
         private const int MaximumSetting = 1000;
         private const int AdjustmentStep = 10;
+        private const string TemporaryHapticsInput = "Temporary Disable Haptics";
 
         private readonly object _hapticsLock = new object();
         private bool _temporaryHapticsDisableHeld;
@@ -21,6 +27,61 @@ namespace User.BDHExternalControls
         private bool _savedHapticsEnabled;
 
         public PluginManager PluginManager { get; set; }
+
+        public ImageSource PictureIcon
+        {
+            get
+            {
+                var drawing = new GeometryDrawing(
+                    Brushes.White,
+                    null,
+                    Geometry.Parse("M 2,10 L 5,10 L 5,14 L 2,14 Z M 7,7 L 10,7 L 10,17 L 7,17 Z M 12,4 L 15,4 L 15,20 L 12,20 Z M 17,7 L 20,7 L 20,17 L 17,17 Z M 22,10 L 24,10 L 24,14 L 22,14 Z"));
+                drawing.Freeze();
+                var image = new DrawingImage(drawing);
+                image.Freeze();
+                return image;
+            }
+        }
+
+        public string LeftMenuTitle => "BDH External Controls";
+
+        public Control GetWPFSettingsControl(PluginManager pluginManager)
+        {
+            var content = new StackPanel { Margin = new Thickness(24) };
+            content.Children.Add(new TextBlock
+            {
+                Text = SLoc.GetValue("BDHExternalControls_Title", "Temporary haptics control"),
+                FontSize = 20,
+                FontWeight = FontWeights.SemiBold,
+                Margin = new Thickness(0, 0, 0, 12)
+            });
+            content.Children.Add(new TextBlock
+            {
+                Text = SLoc.GetValue(
+                    "BDHExternalControls_Description",
+                    "Assign an input that remains pressed while the clutch is held. Haptics are restored to their previous state when the input is released."),
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 0, 0, 16)
+            });
+            content.Children.Add(new ControlsEditor
+            {
+                ActionName = nameof(BdhExternalControlsPlugin) + "." + TemporaryHapticsInput,
+                FriendlyName = SLoc.GetValue("BDHExternalControls_Input", "Temporary Disable Haptics")
+            });
+            content.Children.Add(new TextBlock
+            {
+                Text = SLoc.GetValue(
+                    "BDHExternalControls_InputHint",
+                    "The control must provide pressed and released events. An analog pedal axis may need a button-style input or an axis-to-button binding."),
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 16, 0, 0)
+            });
+            return new ScrollViewer
+            {
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                Content = content
+            };
+        }
 
         public void Init(PluginManager pluginManager)
         {
@@ -101,7 +162,7 @@ namespace User.BDHExternalControls
                 (settings, value) => settings.ShowGearPlot = value);
 
             this.AddInputMapping(
-                inputName: "Temporary Disable Haptics",
+                inputName: TemporaryHapticsInput,
                 inputPressed: (manager, inputName) => BeginTemporaryHapticsDisable(manager),
                 inputReleased: (manager, inputName) => EndTemporaryHapticsDisable(manager));
 

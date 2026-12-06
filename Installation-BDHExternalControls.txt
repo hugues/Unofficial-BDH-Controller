@@ -1,0 +1,21 @@
+BDH External Controls 0.5.5.4 - version d'essai
+
+1. Fermez SimHub.
+2. Copiez User.BDHExternalControls.dll dans le dossier d'installation SimHub,
+   en remplacant uniquement le DLL du compagnon s'il existe deja.
+3. Copiez les deux fichiers du dossier Languages dans le dossier Languages
+   de SimHub. Ne remplacez pas User.ActiveShifter.dll.
+4. Relancez SimHub et ouvrez BDH External Controls dans le menu lateral.
+5. Utilisez l'editeur de commande pour associer "Temporary Disable Haptics".
+
+La commande doit emettre un appui maintenu et un relachement. Si SimHub ne
+reconnait pas directement l'axe analogique de la pedale comme une commande
+maintenue, utilisez une entree bouton associee a la pedale ou une conversion
+axe-vers-bouton externe ; cette prise en charge n'a pas ete verifiee ici.
+
+Les effets haptiques reviennent a leur etat precedent au relachement. La
+propriete TemporaryHapticsDisableActive indique si la commande est maintenue.
+
+Pour revenir en arriere, fermez SimHub et reinstallez le DLL et les fichiers
+de langue de la version precedente du compagnon. Le firmware et le plugin BDH
+officiel ne sont pas modifies par cette installation.

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="BDHExternalControls_Title" xml:space="preserve"><value>Temporary haptics control</value></data>
+  <data name="BDHExternalControls_Description" xml:space="preserve"><value>Assign an input that remains pressed while the clutch is held. Haptics are restored to their previous state when the input is released.</value></data>
+  <data name="BDHExternalControls_Input" xml:space="preserve"><value>Temporary Disable Haptics</value></data>
+  <data name="BDHExternalControls_InputHint" xml:space="preserve"><value>The control must provide pressed and released events. An analog pedal axis may need a button-style input or an axis-to-button binding.</value></data>
+</root>
