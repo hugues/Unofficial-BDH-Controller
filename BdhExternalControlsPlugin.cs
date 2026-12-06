@@ -919,6 +919,8 @@ namespace User.BDHExternalControls
                 {
                     lock (_hapticsLock)
                     {
+                        ConditionalValue setting = _automaticSettings.Values[name];
+                        setting.DefaultBoolean = true;
                         write(true);
                     }
                 });
@@ -929,6 +931,8 @@ namespace User.BDHExternalControls
                 {
                     lock (_hapticsLock)
                     {
+                        ConditionalValue setting = _automaticSettings.Values[name];
+                        setting.DefaultBoolean = false;
                         write(false);
                     }
                 });
@@ -939,7 +943,10 @@ namespace User.BDHExternalControls
                 {
                     lock (_hapticsLock)
                     {
-                        write(!read());
+                        ConditionalValue setting = _automaticSettings.Values[name];
+                        bool newValue = !read();
+                        setting.DefaultBoolean = newValue;
+                        write(newValue);
                     }
                 });
         }
