@@ -6,7 +6,7 @@ using User.ActiveShifter;
 
 namespace User.BDHExternalControls
 {
-    [PluginName("BDH External Controls 0.5.5.2 (test)")]
+    [PluginName("BDH External Controls 0.5.5.3 (test)")]
     [PluginDescription("External SimHub actions for BDH Active Shifter settings.")]
     [PluginAuthor("Local prototype")]
     public sealed class BdhExternalControlsPlugin : IPlugin, IDataPlugin
@@ -14,6 +14,11 @@ namespace User.BDHExternalControls
         private const int MinimumSetting = 0;
         private const int MaximumSetting = 1000;
         private const int AdjustmentStep = 10;
+
+        private readonly object _hapticsLock = new object();
+        private bool _temporaryHapticsDisableHeld;
+        private bool _hapticsRestorePending;
+        private bool _savedHapticsEnabled;
 
         public PluginManager PluginManager { get; set; }
 
@@ -41,6 +46,9 @@ namespace User.BDHExternalControls
             RegisterSettingProperty("ShowRpmPlot", settings => settings.ShowRpmPlot, false);
             RegisterSettingProperty("ShowClutchPlot", settings => settings.ShowClutchPlot, false);
             RegisterSettingProperty("ShowGearPlot", settings => settings.ShowGearPlot, false);
+            this.AttachDelegate(
+                name: "TemporaryHapticsDisableActive",
+                valueProvider: () => _temporaryHapticsDisableHeld);
 
             RegisterNumeric(
                 "Clutch Biting Point",
@@ -92,15 +100,64 @@ namespace User.BDHExternalControls
                 settings => settings.ShowGearPlot,
                 (settings, value) => settings.ShowGearPlot = value);
 
+            this.AddInputMapping(
+                inputName: "Temporary Disable Haptics",
+                inputPressed: (manager, inputName) => BeginTemporaryHapticsDisable(manager),
+                inputReleased: (manager, inputName) => EndTemporaryHapticsDisable(manager));
+
             SimHub.Logging.Current.Info("BDH External Controls prototype started.");
         }
 
         public void DataUpdate(PluginManager pluginManager, ref GameData data)
         {
+            lock (_hapticsLock)
+            {
+                DevicePlugin bdhPlugin = pluginManager.GetPlugin<DevicePlugin>();
+                if (bdhPlugin == null || bdhPlugin.Settings == null)
+                {
+                    return;
+                }
+
+                if (_temporaryHapticsDisableHeld)
+                {
+                    if (bdhPlugin.Settings.IsEnabled)
+                    {
+                        bdhPlugin.Settings.IsEnabled = false;
+                        SendSettings(bdhPlugin, "temporary haptics disable");
+                    }
+                }
+                else if (_hapticsRestorePending)
+                {
+                    bdhPlugin.Settings.IsEnabled = _savedHapticsEnabled;
+                    _hapticsRestorePending = false;
+                    SendSettings(bdhPlugin, "restored haptics setting");
+                }
+            }
         }
 
         public void End(PluginManager pluginManager)
         {
+            lock (_hapticsLock)
+            {
+                if (_temporaryHapticsDisableHeld || _hapticsRestorePending)
+                {
+                    DevicePlugin bdhPlugin = pluginManager.GetPlugin<DevicePlugin>();
+                    if (bdhPlugin != null && bdhPlugin.Settings != null)
+                    {
+                        bdhPlugin.Settings.IsEnabled = _savedHapticsEnabled;
+                        SendSettings(bdhPlugin, "restored haptics setting during shutdown");
+                    }
+                    else
+                    {
+                        SimHub.Logging.Current.Error(
+                            "BDH External Controls: cannot restore the haptics setting because the BDH plugin is unavailable.");
+                    }
+                }
+
+                _temporaryHapticsDisableHeld = false;
+                _hapticsRestorePending = false;
+            }
+
             PluginManager = null;
         }
 
@@ -173,20 +230,94 @@ namespace User.BDHExternalControls
                     Apply(manager, name, settings => write(settings, !read(settings))));
         }
 
-        private static void Apply(
+        private void Apply(
             PluginManager manager,
             string settingName,
             Action<DeviceSettings> update)
         {
-            DevicePlugin bdhPlugin = manager.GetPlugin<DevicePlugin>();
-            if (bdhPlugin == null || bdhPlugin.Settings == null || bdhPlugin.DeviceController == null)
+            lock (_hapticsLock)
+            {
+                DevicePlugin bdhPlugin = manager.GetPlugin<DevicePlugin>();
+                if (bdhPlugin == null || bdhPlugin.Settings == null || bdhPlugin.DeviceController == null)
+                {
+                    SimHub.Logging.Current.Error(
+                        "BDH External Controls: the BDH Active Shifter plugin is not available.");
+                    return;
+                }
+
+                update(bdhPlugin.Settings);
+                if (_temporaryHapticsDisableHeld)
+                {
+                    bdhPlugin.Settings.IsEnabled = false;
+                }
+
+                SendSettings(bdhPlugin, settingName);
+            }
+        }
+
+        private void BeginTemporaryHapticsDisable(PluginManager manager)
+        {
+            lock (_hapticsLock)
+            {
+                if (_temporaryHapticsDisableHeld)
+                {
+                    return;
+                }
+
+                DevicePlugin bdhPlugin = manager.GetPlugin<DevicePlugin>();
+                if (bdhPlugin == null || bdhPlugin.Settings == null || bdhPlugin.DeviceController == null)
+                {
+                    SimHub.Logging.Current.Error(
+                        "BDH External Controls: cannot temporarily disable haptics because the BDH plugin is unavailable.");
+                    return;
+                }
+
+                if (!_hapticsRestorePending)
+                {
+                    _savedHapticsEnabled = bdhPlugin.Settings.IsEnabled;
+                }
+
+                _hapticsRestorePending = false;
+                _temporaryHapticsDisableHeld = true;
+                bdhPlugin.Settings.IsEnabled = false;
+                SendSettings(bdhPlugin, "temporary haptics disable");
+            }
+        }
+
+        private void EndTemporaryHapticsDisable(PluginManager manager)
+        {
+            lock (_hapticsLock)
+            {
+                if (!_temporaryHapticsDisableHeld)
+                {
+                    return;
+                }
+
+                _temporaryHapticsDisableHeld = false;
+                _hapticsRestorePending = true;
+
+                DevicePlugin bdhPlugin = manager.GetPlugin<DevicePlugin>();
+                if (bdhPlugin == null || bdhPlugin.Settings == null || bdhPlugin.DeviceController == null)
+                {
+                    SimHub.Logging.Current.Warn(
+                        "BDH External Controls: haptics restoration will be retried when the BDH plugin is available.");
+                    return;
+                }
+
+                bdhPlugin.Settings.IsEnabled = _savedHapticsEnabled;
+                _hapticsRestorePending = false;
+                SendSettings(bdhPlugin, "restored haptics setting");
+            }
+        }
+
+        private static void SendSettings(DevicePlugin bdhPlugin, string settingName)
+        {
+            if (bdhPlugin.DeviceController == null)
             {
                 SimHub.Logging.Current.Error(
-                    "BDH External Controls: the BDH Active Shifter plugin is not available.");
+                    "BDH External Controls: cannot send " + settingName + " because the BDH device controller is unavailable.");
                 return;
             }
-
-            update(bdhPlugin.Settings);
 
             if (!bdhPlugin.DeviceController.IsConnected)
             {
