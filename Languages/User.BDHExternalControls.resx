@@ -8,4 +8,23 @@
   <data name="BDHExternalControls_Description" xml:space="preserve"><value>Assign an input that remains pressed while the clutch is held. Haptics are restored to their previous state when the input is released.</value></data>
   <data name="BDHExternalControls_Input" xml:space="preserve"><value>Temporary Disable Haptics</value></data>
   <data name="BDHExternalControls_InputHint" xml:space="preserve"><value>The control must provide pressed and released events. An analog pedal axis may need a button-style input or an axis-to-button binding.</value></data>
+  <data name="BDHExternalControls_TargetValue" xml:space="preserve"><value>Target value for Set</value></data>
+  <data name="BDHExternalControls_Set" xml:space="preserve"><value>Set {0}</value></data>
+  <data name="BDHExternalControls_Increase" xml:space="preserve"><value>Increase {0}</value></data>
+  <data name="BDHExternalControls_Decrease" xml:space="preserve"><value>Decrease {0}</value></data>
+  <data name="BDHExternalControls_Enable" xml:space="preserve"><value>Enable {0}</value></data>
+  <data name="BDHExternalControls_Disable" xml:space="preserve"><value>Disable {0}</value></data>
+  <data name="BDHExternalControls_Toggle" xml:space="preserve"><value>Toggle {0}</value></data>
+  <data name="BDHExternalControls_ClutchBitingPoint" xml:space="preserve"><value>Clutch Biting Point</value></data>
+  <data name="BDHExternalControls_GrindingStrength" xml:space="preserve"><value>Grinding Strength</value></data>
+  <data name="BDHExternalControls_RetentionStrength" xml:space="preserve"><value>Retention Strength</value></data>
+  <data name="BDHExternalControls_UnengagedRpmStrength" xml:space="preserve"><value>Unengaged RPM Strength</value></data>
+  <data name="BDHExternalControls_EngagedRpmStrength" xml:space="preserve"><value>Engaged RPM Strength</value></data>
+  <data name="BDHExternalControls_SpringStrength" xml:space="preserve"><value>Spring Strength</value></data>
+  <data name="BDHExternalControls_Haptics" xml:space="preserve"><value>Haptics</value></data>
+  <data name="BDHExternalControls_InvertOrientation" xml:space="preserve"><value>Invert Orientation</value></data>
+  <data name="BDHExternalControls_SpeedPlot" xml:space="preserve"><value>Speed Plot</value></data>
+  <data name="BDHExternalControls_RpmPlot" xml:space="preserve"><value>RPM Plot</value></data>
+  <data name="BDHExternalControls_ClutchPlot" xml:space="preserve"><value>Clutch Plot</value></data>
+  <data name="BDHExternalControls_GearPlot" xml:space="preserve"><value>Gear Plot</value></data>
 </root>
