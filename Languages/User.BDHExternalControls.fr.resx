@@ -8,8 +8,6 @@
   <data name="BDHExternalControls_Description" xml:space="preserve"><value>Associez une entrée qui reste appuyée tant que l'embrayage est enfoncé. Les effets haptiques retrouvent leur état précédent au relâchement.</value></data>
   <data name="BDHExternalControls_Input" xml:space="preserve"><value>Désactivation temporaire des effets haptiques</value></data>
   <data name="BDHExternalControls_InputHint" xml:space="preserve"><value>La commande doit fournir des événements d'appui et de relâchement. Un axe de pédale analogique peut nécessiter une entrée de type bouton ou une conversion axe-vers-bouton.</value></data>
-  <data name="BDHExternalControls_TargetValue" xml:space="preserve"><value>Valeur cible pour Définir</value></data>
-  <data name="BDHExternalControls_Set" xml:space="preserve"><value>Définir : {0}</value></data>
   <data name="BDHExternalControls_Increase" xml:space="preserve"><value>Augmenter : {0}</value></data>
   <data name="BDHExternalControls_Decrease" xml:space="preserve"><value>Diminuer : {0}</value></data>
   <data name="BDHExternalControls_Enable" xml:space="preserve"><value>Activer : {0}</value></data>
@@ -23,8 +21,4 @@
   <data name="BDHExternalControls_SpringStrength" xml:space="preserve"><value>Force du ressort</value></data>
   <data name="BDHExternalControls_Haptics" xml:space="preserve"><value>Effets haptiques</value></data>
   <data name="BDHExternalControls_InvertOrientation" xml:space="preserve"><value>Inversion de l'orientation</value></data>
-  <data name="BDHExternalControls_SpeedPlot" xml:space="preserve"><value>Graphique de vitesse</value></data>
-  <data name="BDHExternalControls_RpmPlot" xml:space="preserve"><value>Graphique de régime</value></data>
-  <data name="BDHExternalControls_ClutchPlot" xml:space="preserve"><value>Graphique d'embrayage</value></data>
-  <data name="BDHExternalControls_GearPlot" xml:space="preserve"><value>Graphique de rapport</value></data>
 </root>

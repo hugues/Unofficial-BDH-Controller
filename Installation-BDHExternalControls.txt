@@ -1,4 +1,4 @@
-BDH External Controls 0.5.5.5 - version d'essai
+BDH External Controls 0.5.5.6 - version d'essai
 
 1. Fermez SimHub.
 2. Copiez User.BDHExternalControls.dll dans le dossier d'installation SimHub,
@@ -8,8 +8,6 @@ BDH External Controls 0.5.5.5 - version d'essai
 4. Relancez SimHub et ouvrez BDH External Controls dans le menu lateral.
 5. Utilisez l'editeur de commande pour associer "Temporary Disable Haptics".
 6. Ouvrez les sections de la page pour associer les autres commandes.
-   Pour "Definir", selectionnez d'abord la valeur cible (0 a 1000) avec
-   le curseur. Elle est enregistree lorsque SimHub ferme normalement.
    "Augmenter" et "Diminuer" modifient la valeur de 10.
 
 La commande doit emettre un appui maintenu et un relachement. Si SimHub ne

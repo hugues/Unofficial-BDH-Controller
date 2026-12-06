@@ -2,7 +2,6 @@ using GameReaderCommon;
 using SimHub.Plugins;
 using SimHub.Plugins.UI;
 using System;
-using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -11,7 +10,7 @@ using WoteverLocalization;
 
 namespace User.BDHExternalControls
 {
-    [PluginName("BDH External Controls 0.5.5.5 (test)")]
+    [PluginName("BDH External Controls 0.5.5.6 (test)")]
     [PluginDescription("External SimHub actions for BDH Active Shifter settings.")]
     [PluginAuthor("Local prototype")]
     public sealed class BdhExternalControlsPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
@@ -25,7 +24,6 @@ namespace User.BDHExternalControls
         private bool _temporaryHapticsDisableHeld;
         private bool _hapticsRestorePending;
         private bool _savedHapticsEnabled;
-        private PresetSettings _presets = new PresetSettings();
 
         public PluginManager PluginManager { get; set; }
 
@@ -78,25 +76,15 @@ namespace User.BDHExternalControls
                 Margin = new Thickness(0, 16, 0, 0)
             });
 
-            AddNumericSection(content, "Clutch Biting Point", "ClutchBitingPoint",
-                presets => presets.ClutchBitingPoint, (presets, value) => presets.ClutchBitingPoint = value);
-            AddNumericSection(content, "Grinding Strength", "GrindingStrength",
-                presets => presets.GrindingStrength, (presets, value) => presets.GrindingStrength = value);
-            AddNumericSection(content, "Retention Strength", "RetentionStrength",
-                presets => presets.RetentionStrength, (presets, value) => presets.RetentionStrength = value);
-            AddNumericSection(content, "Unengaged RPM Strength", "UnengagedRpmStrength",
-                presets => presets.UnengagedRpmStrength, (presets, value) => presets.UnengagedRpmStrength = value);
-            AddNumericSection(content, "Engaged RPM Strength", "EngagedRpmStrength",
-                presets => presets.EngagedRpmStrength, (presets, value) => presets.EngagedRpmStrength = value);
-            AddNumericSection(content, "Spring Strength", "SpringStrength",
-                presets => presets.SpringStrength, (presets, value) => presets.SpringStrength = value);
+            AddNumericSection(content, "Clutch Biting Point", "ClutchBitingPoint");
+            AddNumericSection(content, "Grinding Strength", "GrindingStrength");
+            AddNumericSection(content, "Retention Strength", "RetentionStrength");
+            AddNumericSection(content, "Unengaged RPM Strength", "UnengagedRpmStrength");
+            AddNumericSection(content, "Engaged RPM Strength", "EngagedRpmStrength");
+            AddNumericSection(content, "Spring Strength", "SpringStrength");
 
             AddBooleanSection(content, "Haptics", "Haptics");
             AddBooleanSection(content, "Invert Orientation", "InvertOrientation");
-            AddBooleanSection(content, "Speed Plot", "SpeedPlot");
-            AddBooleanSection(content, "RPM Plot", "RpmPlot");
-            AddBooleanSection(content, "Clutch Plot", "ClutchPlot");
-            AddBooleanSection(content, "Gear Plot", "GearPlot");
 
             return new ScrollViewer
             {
@@ -108,7 +96,6 @@ namespace User.BDHExternalControls
         public void Init(PluginManager pluginManager)
         {
             PluginManager = pluginManager;
-            _presets = this.ReadCommonSettings("PresetSettings", () => new PresetSettings());
 
             RegisterSettingProperty("BdhPluginAvailable", _ => true, false);
             RegisterSettingProperty("ShifterConnected", _ =>
@@ -126,10 +113,6 @@ namespace User.BDHExternalControls
             RegisterSettingProperty("UnengagedRevolutionsStrength", settings => settings.UnengagedRevolutionsStrength, -1);
             RegisterSettingProperty("EngagedRevolutionsStrength", settings => settings.EngagedRevolutionsStrength, -1);
             RegisterSettingProperty("SpringStrength", settings => settings.SpringStrength, -1);
-            RegisterSettingProperty("ShowSpeedPlot", settings => settings.ShowSpeedPlot, false);
-            RegisterSettingProperty("ShowRpmPlot", settings => settings.ShowRpmPlot, false);
-            RegisterSettingProperty("ShowClutchPlot", settings => settings.ShowClutchPlot, false);
-            RegisterSettingProperty("ShowGearPlot", settings => settings.ShowGearPlot, false);
             this.AttachDelegate(
                 name: "TemporaryHapticsDisableActive",
                 valueProvider: () => _temporaryHapticsDisableHeld);
@@ -137,33 +120,27 @@ namespace User.BDHExternalControls
             RegisterNumeric(
                 "Clutch Biting Point",
                 settings => settings.ClutchBitingPoint,
-                (settings, value) => settings.ClutchBitingPoint = value,
-                presets => presets.ClutchBitingPoint);
+                (settings, value) => settings.ClutchBitingPoint = value);
             RegisterNumeric(
                 "Grinding Strength",
                 settings => settings.GrindingStrength,
-                (settings, value) => settings.GrindingStrength = value,
-                presets => presets.GrindingStrength);
+                (settings, value) => settings.GrindingStrength = value);
             RegisterNumeric(
                 "Retention Strength",
                 settings => settings.RetentionStrength,
-                (settings, value) => settings.RetentionStrength = value,
-                presets => presets.RetentionStrength);
+                (settings, value) => settings.RetentionStrength = value);
             RegisterNumeric(
                 "Unengaged RPM Strength",
                 settings => settings.UnengagedRevolutionsStrength,
-                (settings, value) => settings.UnengagedRevolutionsStrength = value,
-                presets => presets.UnengagedRpmStrength);
+                (settings, value) => settings.UnengagedRevolutionsStrength = value);
             RegisterNumeric(
                 "Engaged RPM Strength",
                 settings => settings.EngagedRevolutionsStrength,
-                (settings, value) => settings.EngagedRevolutionsStrength = value,
-                presets => presets.EngagedRpmStrength);
+                (settings, value) => settings.EngagedRevolutionsStrength = value);
             RegisterNumeric(
                 "Spring Strength",
                 settings => settings.SpringStrength,
-                (settings, value) => settings.SpringStrength = value,
-                presets => presets.SpringStrength);
+                (settings, value) => settings.SpringStrength = value);
 
             RegisterBoolean(
                 "Haptics",
@@ -173,22 +150,6 @@ namespace User.BDHExternalControls
                 "Invert Orientation",
                 settings => settings.IsInverted,
                 (settings, value) => settings.IsInverted = value);
-            RegisterBoolean(
-                "Speed Plot",
-                settings => settings.ShowSpeedPlot,
-                (settings, value) => settings.ShowSpeedPlot = value);
-            RegisterBoolean(
-                "RPM Plot",
-                settings => settings.ShowRpmPlot,
-                (settings, value) => settings.ShowRpmPlot = value);
-            RegisterBoolean(
-                "Clutch Plot",
-                settings => settings.ShowClutchPlot,
-                (settings, value) => settings.ShowClutchPlot = value);
-            RegisterBoolean(
-                "Gear Plot",
-                settings => settings.ShowGearPlot,
-                (settings, value) => settings.ShowGearPlot = value);
 
             this.AddInputMapping(
                 inputName: TemporaryHapticsInput,
@@ -248,41 +209,16 @@ namespace User.BDHExternalControls
                 _hapticsRestorePending = false;
             }
 
-            this.SaveCommonSettings("PresetSettings", _presets);
             PluginManager = null;
         }
 
-        private void AddNumericSection(
+        private static void AddNumericSection(
             Panel parent,
             string actionName,
-            string localizationKey,
-            Func<PresetSettings, int> readPreset,
-            Action<PresetSettings, int> writePreset)
+            string localizationKey)
         {
             string title = SLoc.GetValue("BDHExternalControls_" + localizationKey, actionName);
             var panel = new StackPanel();
-            var valueLabel = new TextBlock { Margin = new Thickness(0, 8, 0, 0) };
-            string presetLabel = SLoc.GetValue("BDHExternalControls_TargetValue", "Target value for Set");
-            var slider = new Slider
-            {
-                Minimum = MinimumSetting,
-                Maximum = MaximumSetting,
-                TickFrequency = 1,
-                IsSnapToTickEnabled = true,
-                Value = Clamp(readPreset(_presets)),
-                Margin = new Thickness(0, 4, 0, 12)
-            };
-            valueLabel.Text = presetLabel + ": " + ((int)slider.Value).ToString(CultureInfo.InvariantCulture);
-            slider.ValueChanged += (sender, args) =>
-            {
-                int value = (int)Math.Round(slider.Value);
-                writePreset(_presets, value);
-                valueLabel.Text = presetLabel + ": " + value.ToString(CultureInfo.InvariantCulture);
-            };
-            panel.Children.Add(valueLabel);
-            panel.Children.Add(slider);
-            AddEditor(panel, "Set " + actionName,
-                string.Format(SLoc.GetValue("BDHExternalControls_Set", "Set {0}"), title));
             AddEditor(panel, "Increase " + actionName,
                 string.Format(SLoc.GetValue("BDHExternalControls_Increase", "Increase {0}"), title));
             AddEditor(panel, "Decrease " + actionName,
@@ -344,22 +280,8 @@ namespace User.BDHExternalControls
         private void RegisterNumeric(
             string name,
             Func<DeviceSettings, int> read,
-            Action<DeviceSettings, int> write,
-            Func<PresetSettings, int> readPreset)
+            Action<DeviceSettings, int> write)
         {
-            this.AddAction(
-                actionName: "Set " + name,
-                actionStart: (manager, argument) =>
-                {
-                    int value;
-                    if (!int.TryParse(argument, NumberStyles.Integer, CultureInfo.InvariantCulture, out value))
-                    {
-                        value = readPreset(_presets);
-                    }
-
-                    Apply(manager, name, settings => write(settings, Clamp(value)));
-                });
-
             this.AddAction(
                 actionName: "Increase " + name,
                 actionStart: (manager, argument) =>
@@ -499,13 +421,4 @@ namespace User.BDHExternalControls
         }
     }
 
-    public sealed class PresetSettings
-    {
-        public int ClutchBitingPoint { get; set; } = 500;
-        public int GrindingStrength { get; set; } = 500;
-        public int RetentionStrength { get; set; } = 500;
-        public int UnengagedRpmStrength { get; set; } = 500;
-        public int EngagedRpmStrength { get; set; } = 500;
-        public int SpringStrength { get; set; } = 500;
-    }
 }
