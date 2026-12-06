@@ -132,6 +132,15 @@ namespace User.BDHExternalControls
                 name: "TemporaryHapticsDisableActive",
                 valueProvider: () => _temporaryHapticsDisableHeld);
 
+            RegisterDefaultsProperty("ClutchBitingPoint", () => _automaticSettings.Values["Clutch Biting Point"].DefaultValue, -1);
+            RegisterDefaultsProperty("GrindingStrength", () => _automaticSettings.Values["Grinding Strength"].DefaultValue, -1);
+            RegisterDefaultsProperty("RetentionStrength", () => _automaticSettings.Values["Retention Strength"].DefaultValue, -1);
+            RegisterDefaultsProperty("UnengagedRevolutionsStrength", () => _automaticSettings.Values["Unengaged RPM Strength"].DefaultValue, -1);
+            RegisterDefaultsProperty("EngagedRevolutionsStrength", () => _automaticSettings.Values["Engaged RPM Strength"].DefaultValue, -1);
+            RegisterDefaultsProperty("SpringStrength", () => _automaticSettings.Values["Spring Strength"].DefaultValue, -1);
+            RegisterDefaultsProperty("Haptics", () => _automaticSettings.Values["Haptics"].DefaultBoolean, false);
+            RegisterDefaultsProperty("IsInverted", () => _automaticSettings.Values["Invert Orientation"].DefaultBoolean, false);
+
             RegisterNumeric(
                 "Clutch Biting Point",
                 settings => settings.ClutchBitingPoint,
@@ -783,6 +792,29 @@ namespace User.BDHExternalControls
                     }
 
                     return read(bdhPlugin.Settings);
+                });
+        }
+
+        private void RegisterDefaultsProperty<T>(
+            string name,
+            Func<T> read,
+            T unavailableValue)
+        {
+            this.AttachDelegate(
+                name: "Defaults." + name,
+                valueProvider: () =>
+                {
+                    try
+                    {
+                        lock (_hapticsLock)
+                        {
+                            return read();
+                        }
+                    }
+                    catch
+                    {
+                        return unavailableValue;
+                    }
                 });
         }
 
