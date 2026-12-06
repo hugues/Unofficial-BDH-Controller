@@ -6,7 +6,7 @@ using User.ActiveShifter;
 
 namespace User.BDHExternalControls
 {
-    [PluginName("BDH External Controls 0.5.5.1 (test)")]
+    [PluginName("BDH External Controls 0.5.5.2 (test)")]
     [PluginDescription("External SimHub actions for BDH Active Shifter settings.")]
     [PluginAuthor("Local prototype")]
     public sealed class BdhExternalControlsPlugin : IPlugin, IDataPlugin
@@ -20,6 +20,27 @@ namespace User.BDHExternalControls
         public void Init(PluginManager pluginManager)
         {
             PluginManager = pluginManager;
+
+            RegisterSettingProperty("BdhPluginAvailable", _ => true, false);
+            RegisterSettingProperty("ShifterConnected", _ =>
+            {
+                DevicePlugin bdhPlugin = pluginManager.GetPlugin<DevicePlugin>();
+                return bdhPlugin != null &&
+                    bdhPlugin.DeviceController != null &&
+                    bdhPlugin.DeviceController.IsConnected;
+            }, false);
+            RegisterSettingProperty("HapticsEnabled", settings => settings.IsEnabled, false);
+            RegisterSettingProperty("IsInverted", settings => settings.IsInverted, false);
+            RegisterSettingProperty("ClutchBitingPoint", settings => settings.ClutchBitingPoint, -1);
+            RegisterSettingProperty("GrindingStrength", settings => settings.GrindingStrength, -1);
+            RegisterSettingProperty("RetentionStrength", settings => settings.RetentionStrength, -1);
+            RegisterSettingProperty("UnengagedRevolutionsStrength", settings => settings.UnengagedRevolutionsStrength, -1);
+            RegisterSettingProperty("EngagedRevolutionsStrength", settings => settings.EngagedRevolutionsStrength, -1);
+            RegisterSettingProperty("SpringStrength", settings => settings.SpringStrength, -1);
+            RegisterSettingProperty("ShowSpeedPlot", settings => settings.ShowSpeedPlot, false);
+            RegisterSettingProperty("ShowRpmPlot", settings => settings.ShowRpmPlot, false);
+            RegisterSettingProperty("ShowClutchPlot", settings => settings.ShowClutchPlot, false);
+            RegisterSettingProperty("ShowGearPlot", settings => settings.ShowGearPlot, false);
 
             RegisterNumeric(
                 "Clutch Biting Point",
@@ -81,6 +102,25 @@ namespace User.BDHExternalControls
         public void End(PluginManager pluginManager)
         {
             PluginManager = null;
+        }
+
+        private void RegisterSettingProperty<T>(
+            string name,
+            Func<DeviceSettings, T> read,
+            T unavailableValue)
+        {
+            this.AttachDelegate(
+                name: name,
+                valueProvider: () =>
+                {
+                    DevicePlugin bdhPlugin = PluginManager?.GetPlugin<DevicePlugin>();
+                    if (bdhPlugin == null || bdhPlugin.Settings == null)
+                    {
+                        return unavailableValue;
+                    }
+
+                    return read(bdhPlugin.Settings);
+                });
         }
 
         private void RegisterNumeric(
