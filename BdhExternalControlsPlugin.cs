@@ -30,6 +30,7 @@ namespace User.BDHExternalControls
         private bool _temporaryHapticsDisableHeld;
         private bool _hapticsRestorePending;
         private bool _savedHapticsEnabled;
+        private bool _globalHapticsEnabled = true;
         private AutomaticSettings _automaticSettings = new AutomaticSettings();
         private NCalcEngineBase _formulaEngine;
         private bool _automaticSendPending;
@@ -93,6 +94,7 @@ namespace User.BDHExternalControls
             AddNumericSection(content, "Engaged RPM Strength", "EngagedRpmStrength");
             AddNumericSection(content, "Spring Strength", "SpringStrength");
 
+            AddBooleanGlobalSection(content, "Global Haptics Enable", "GlobalHapticsEnable");
             AddBooleanSection(content, "Haptics", "Haptics");
             AddBooleanSection(content, "Invert Orientation", "InvertOrientation");
 
@@ -193,9 +195,10 @@ namespace User.BDHExternalControls
                 }
                 else if (_hapticsRestorePending)
                 {
-                    if (bdhPlugin.Settings.IsEnabled != _savedHapticsEnabled)
+                    bool effectiveHaptics = _savedHapticsEnabled && _globalHapticsEnabled;
+                    if (bdhPlugin.Settings.IsEnabled != effectiveHaptics)
                     {
-                        bdhPlugin.Settings.IsEnabled = _savedHapticsEnabled;
+                        bdhPlugin.Settings.IsEnabled = effectiveHaptics;
                         changed = true;
                     }
                     _hapticsRestorePending = false;
@@ -226,7 +229,8 @@ namespace User.BDHExternalControls
                     if (bdhPlugin != null && bdhPlugin.Settings != null)
                     {
                         RefreshAutomaticHaptics();
-                        bdhPlugin.Settings.IsEnabled = _savedHapticsEnabled;
+                        bool effectiveHaptics = _savedHapticsEnabled && _globalHapticsEnabled;
+                        bdhPlugin.Settings.IsEnabled = effectiveHaptics;
                         SendSettings(bdhPlugin, "restored haptics setting during shutdown");
                     }
                     else
@@ -270,6 +274,22 @@ namespace User.BDHExternalControls
                 string.Format(SLoc.GetValue("BDHExternalControls_Disable", "Disable {0}"), title));
             AddEditor(panel, "Toggle " + actionName,
                 string.Format(SLoc.GetValue("BDHExternalControls_Toggle", "Toggle {0}"), title));
+            AddSection(parent, title, panel);
+        }
+
+        private void AddBooleanGlobalSection(Panel parent, string displayName, string settingKey)
+        {
+            string title = SLoc.GetValue("BDHExternalControls_" + settingKey, displayName);
+            var panel = new StackPanel();
+            var checkBox = new CheckBox
+            {
+                Content = title,
+                IsChecked = _globalHapticsEnabled,
+                Margin = new Thickness(0, 8, 0, 8)
+            };
+            checkBox.Checked += (sender, args) => _globalHapticsEnabled = true;
+            checkBox.Unchecked += (sender, args) => _globalHapticsEnabled = false;
+            panel.Children.Add(checkBox);
             AddSection(parent, title, panel);
         }
 
@@ -344,13 +364,14 @@ namespace User.BDHExternalControls
 
             if (TryAutomaticBoolean("Haptics", out bool haptics))
             {
+                bool effectiveHaptics = haptics && _globalHapticsEnabled;
                 if (_temporaryHapticsDisableHeld || _hapticsRestorePending)
                 {
-                    _savedHapticsEnabled = haptics;
+                    _savedHapticsEnabled = effectiveHaptics;
                 }
-                else if (settings.IsEnabled != haptics)
+                else if (settings.IsEnabled != effectiveHaptics)
                 {
-                    settings.IsEnabled = haptics;
+                    settings.IsEnabled = effectiveHaptics;
                     changed = true;
                 }
             }
@@ -566,6 +587,15 @@ namespace User.BDHExternalControls
                 }
 
                 update(bdhPlugin.Settings);
+                
+                if (settingName == "Haptics")
+                {
+                    if (!_globalHapticsEnabled)
+                    {
+                        bdhPlugin.Settings.IsEnabled = false;
+                    }
+                }
+                
                 if (_temporaryHapticsDisableHeld)
                 {
                     bdhPlugin.Settings.IsEnabled = false;
@@ -625,7 +655,8 @@ namespace User.BDHExternalControls
                 }
 
                 RefreshAutomaticHaptics();
-                bdhPlugin.Settings.IsEnabled = _savedHapticsEnabled;
+                bool effectiveHaptics = _savedHapticsEnabled && _globalHapticsEnabled;
+                bdhPlugin.Settings.IsEnabled = effectiveHaptics;
                 _hapticsRestorePending = false;
                 SendSettings(bdhPlugin, "restored haptics setting");
             }
