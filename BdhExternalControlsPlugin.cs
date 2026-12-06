@@ -295,49 +295,229 @@ namespace User.BDHExternalControls
 
         private void AddAutomaticEditor(Panel panel, string name, bool isBoolean)
         {
-            AutomaticValue setting = _automaticSettings.Values[name];
-            var automatic = new CheckBox
+            ConditionalValue setting = _automaticSettings.Values[name];
+            
+            var defaultSection = new StackPanel { Margin = new Thickness(0, 8, 0, 8) };
+            defaultSection.Children.Add(new TextBlock
             {
-                Content = SLoc.GetValue("BDHExternalControls_Automatic", "Automatic value"),
-                IsChecked = setting.Automatic,
-                Margin = new Thickness(0, 8, 0, 4)
-            };
-            automatic.Checked += (sender, args) => SetAutomaticMode(setting, true);
-            automatic.Unchecked += (sender, args) => SetAutomaticMode(setting, false);
-            panel.Children.Add(automatic);
-            panel.Children.Add(new TextBlock
-            {
-                Text = isBoolean
-                    ? SLoc.GetValue("BDHExternalControls_FormulaBooleanHint", "Enter a constant or formula returning true/false or 1/0.")
-                    : SLoc.GetValue("BDHExternalControls_FormulaNumericHint", "Enter a constant or formula returning a value from 0 to 1000."),
-                TextWrapping = TextWrapping.Wrap,
+                Text = SLoc.GetValue("BDHExternalControls_DefaultValue", "Default value"),
+                FontWeight = FontWeights.SemiBold,
                 Margin = new Thickness(0, 0, 0, 4)
             });
-            var picker = new FormulaPicker
+            
+            if (isBoolean)
             {
-                Expression = setting.Formula,
-                NCalcEngine = _formulaEngine,
-                EditPropertyName = name,
-                Margin = new Thickness(0, 0, 0, 8)
-            };
-            DependencyPropertyDescriptor.FromProperty(FormulaPickerBase.ExpressionProperty, typeof(FormulaPicker))
-                .AddValueChanged(picker, (sender, args) =>
+                var defaultCheckBox = new CheckBox
+                {
+                    Content = SLoc.GetValue("BDHExternalControls_EnableByDefault", "Enable by default"),
+                    IsChecked = setting.DefaultBoolean,
+                    Margin = new Thickness(0, 0, 0, 4)
+                };
+                defaultCheckBox.Checked += (sender, args) =>
                 {
                     lock (_hapticsLock)
                     {
-                        setting.Formula = picker.Expression;
+                        setting.DefaultBoolean = true;
                     }
-                });
-            panel.Children.Add(picker);
+                };
+                defaultCheckBox.Unchecked += (sender, args) =>
+                {
+                    lock (_hapticsLock)
+                    {
+                        setting.DefaultBoolean = false;
+                    }
+                };
+                defaultSection.Children.Add(defaultCheckBox);
+            }
+            else
+            {
+                var defaultValuePanel = new StackPanel { Orientation = Orientation.Horizontal };
+                var defaultTextBlock = new TextBlock
+                {
+                    Text = setting.DefaultValue.ToString(),
+                    MinWidth = 50,
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Margin = new Thickness(0, 0, 8, 0)
+                };
+                
+                var decreaseButton = new Button
+                {
+                    Content = "-",
+                    Width = 30,
+                    Height = 30,
+                    Margin = new Thickness(0, 0, 4, 0)
+                };
+                decreaseButton.Click += (sender, args) =>
+                {
+                    lock (_hapticsLock)
+                    {
+                        setting.DefaultValue = Clamp(setting.DefaultValue - AdjustmentStep);
+                        defaultTextBlock.Text = setting.DefaultValue.ToString();
+                    }
+                };
+                
+                var increaseButton = new Button
+                {
+                    Content = "+",
+                    Width = 30,
+                    Height = 30
+                };
+                increaseButton.Click += (sender, args) =>
+                {
+                    lock (_hapticsLock)
+                    {
+                        setting.DefaultValue = Clamp(setting.DefaultValue + AdjustmentStep);
+                        defaultTextBlock.Text = setting.DefaultValue.ToString();
+                    }
+                };
+                
+                defaultValuePanel.Children.Add(decreaseButton);
+                defaultValuePanel.Children.Add(increaseButton);
+                defaultValuePanel.Children.Add(defaultTextBlock);
+                defaultSection.Children.Add(defaultValuePanel);
+            }
+            
+            panel.Children.Add(defaultSection);
+            
+            panel.Children.Add(new TextBlock
+            {
+                Text = SLoc.GetValue("BDHExternalControls_Conditions", "Conditions"),
+                FontWeight = FontWeights.SemiBold,
+                Margin = new Thickness(0, 12, 0, 8)
+            });
+            
+            var conditionsPanel = new StackPanel { Margin = new Thickness(0, 0, 0, 8) };
+            
+            foreach (var condition in setting.Conditions)
+            {
+                AddConditionEditor(conditionsPanel, name, setting, condition, isBoolean);
+            }
+            
+            var addConditionButton = new Button
+            {
+                Content = SLoc.GetValue("BDHExternalControls_AddCondition", "Add condition"),
+                Margin = new Thickness(0, 4, 0, 0),
+                Padding = new Thickness(8, 4, 8, 4)
+            };
+            addConditionButton.Click += (sender, args) =>
+            {
+                lock (_hapticsLock)
+                {
+                    var newCondition = new Condition();
+                    setting.Conditions.Add(newCondition);
+                    AddConditionEditor(conditionsPanel, name, setting, newCondition, isBoolean);
+                }
+            };
+            
+            panel.Children.Add(conditionsPanel);
+            panel.Children.Add(addConditionButton);
         }
 
-        private void SetAutomaticMode(AutomaticValue setting, bool automatic)
+        private void AddConditionEditor(StackPanel parent, string settingName, ConditionalValue setting, Condition condition, bool isBoolean)
         {
-            lock (_hapticsLock)
+            var conditionBorder = new Border
             {
-                setting.Automatic = automatic;
-                setting.ErrorReported = false;
-            }
+                BorderBrush = Brushes.LightGray,
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(4),
+                Padding = new Thickness(8),
+                Margin = new Thickness(0, 4, 0, 4),
+                Background = new SolidColorBrush(Color.FromArgb(255, 250, 250, 250))
+            };
+            
+            var conditionPanel = new StackPanel();
+            
+            var enableCheckBox = new CheckBox
+            {
+                Content = SLoc.GetValue("BDHExternalControls_ConditionEnabled", "Condition enabled"),
+                IsChecked = condition.Enabled,
+                Margin = new Thickness(0, 0, 0, 8)
+            };
+            enableCheckBox.Checked += (sender, args) =>
+            {
+                lock (_hapticsLock)
+                {
+                    condition.Enabled = true;
+                }
+            };
+            enableCheckBox.Unchecked += (sender, args) =>
+            {
+                lock (_hapticsLock)
+                {
+                    condition.Enabled = false;
+                }
+            };
+            conditionPanel.Children.Add(enableCheckBox);
+            
+            conditionPanel.Children.Add(new TextBlock
+            {
+                Text = SLoc.GetValue("BDHExternalControls_ConditionTest", "Condition test (must return true/false)"),
+                Margin = new Thickness(0, 0, 0, 4),
+                FontSize = 11
+            });
+            
+            var conditionPicker = new FormulaPicker
+            {
+                Expression = condition.ConditionFormula,
+                NCalcEngine = _formulaEngine,
+                EditPropertyName = settingName + "_Condition",
+                Margin = new Thickness(0, 0, 0, 8)
+            };
+            DependencyPropertyDescriptor.FromProperty(FormulaPickerBase.ExpressionProperty, typeof(FormulaPicker))
+                .AddValueChanged(conditionPicker, (sender, args) =>
+                {
+                    lock (_hapticsLock)
+                    {
+                        condition.ConditionFormula = conditionPicker.Expression;
+                    }
+                });
+            conditionPanel.Children.Add(conditionPicker);
+            
+            conditionPanel.Children.Add(new TextBlock
+            {
+                Text = isBoolean
+                    ? SLoc.GetValue("BDHExternalControls_ValueFormulaBool", "Value if condition is true (true/false or 1/0)")
+                    : SLoc.GetValue("BDHExternalControls_ValueFormula", "Value if condition is true (0-1000)"),
+                Margin = new Thickness(0, 0, 0, 4),
+                FontSize = 11
+            });
+            
+            var valuePicker = new FormulaPicker
+            {
+                Expression = condition.ValueFormula,
+                NCalcEngine = _formulaEngine,
+                EditPropertyName = settingName + "_Value",
+                Margin = new Thickness(0, 0, 0, 8)
+            };
+            DependencyPropertyDescriptor.FromProperty(FormulaPickerBase.ExpressionProperty, typeof(FormulaPicker))
+                .AddValueChanged(valuePicker, (sender, args) =>
+                {
+                    lock (_hapticsLock)
+                    {
+                        condition.ValueFormula = valuePicker.Expression;
+                    }
+                });
+            conditionPanel.Children.Add(valuePicker);
+            
+            var deleteButton = new Button
+            {
+                Content = SLoc.GetValue("BDHExternalControls_Delete", "Delete"),
+                Width = 80,
+                Margin = new Thickness(0, 0, 0, 0),
+                Padding = new Thickness(8, 4, 8, 4)
+            };
+            deleteButton.Click += (sender, args) =>
+            {
+                lock (_hapticsLock)
+                {
+                    setting.Conditions.Remove(condition);
+                    parent.Children.Remove(conditionBorder);
+                }
+            };
+            conditionPanel.Children.Add(deleteButton);
+            
+            conditionBorder.Child = conditionPanel;
+            parent.Children.Add(conditionBorder);
         }
 
         private bool UpdateAutomaticSettings(DeviceSettings settings)
@@ -381,22 +561,9 @@ namespace User.BDHExternalControls
 
         private bool UpdateAutomaticNumeric(string name, int current, Action<int> write)
         {
-            AutomaticValue setting = _automaticSettings.Values[name];
-            if (!setting.Automatic)
-            {
-                return false;
-            }
-
-            object result = EvaluateFormula(name, setting);
-            if (!TryNumericValue(result, out double number))
-            {
-                ReportFormulaError(name, setting, "expected a finite number");
-                return false;
-            }
-
-            setting.ErrorReported = false;
-            int value = (int)Math.Round(Math.Max(MinimumSetting, Math.Min(MaximumSetting, number)),
-                MidpointRounding.AwayFromZero);
+            ConditionalValue setting = _automaticSettings.Values[name];
+            
+            int value = EvaluateConditionalNumeric(name, setting);
             if (value == current)
             {
                 return false;
@@ -409,40 +576,94 @@ namespace User.BDHExternalControls
         private bool TryAutomaticBoolean(string name, out bool value)
         {
             value = false;
-            AutomaticValue setting = _automaticSettings.Values[name];
-            if (!setting.Automatic)
-            {
-                return false;
-            }
-
-            object result = EvaluateFormula(name, setting);
-            if (result is bool boolean)
-            {
-                value = boolean;
-            }
-            else if (TryNumericValue(result, out double number) && (number == 0 || number == 1))
-            {
-                value = number == 1;
-            }
-            else
-            {
-                ReportFormulaError(name, setting, "expected true, false, 1 or 0");
-                return false;
-            }
-
-            setting.ErrorReported = false;
+            ConditionalValue setting = _automaticSettings.Values[name];
+            
+            value = EvaluateConditionalBoolean(name, setting);
             return true;
         }
 
-        private object EvaluateFormula(string name, AutomaticValue setting)
+        private int EvaluateConditionalNumeric(string name, ConditionalValue setting)
         {
-            if (setting.Formula == null || setting.Formula.ExpressionIsNullOrWhiteSpace)
+            foreach (var condition in setting.Conditions)
             {
-                ReportFormulaError(name, setting, "the formula is empty");
+                if (!condition.Enabled)
+                    continue;
+
+                if (EvaluateConditionTest(name, condition))
+                {
+                    object result = EvaluateFormula(name, condition.ValueFormula);
+                    if (TryNumericValue(result, out double number))
+                    {
+                        setting.ErrorReported = false;
+                        return (int)Math.Round(Math.Max(MinimumSetting, Math.Min(MaximumSetting, number)),
+                            MidpointRounding.AwayFromZero);
+                    }
+                    else
+                    {
+                        ReportFormulaError(name, condition, "value formula expected a finite number");
+                    }
+                }
+            }
+
+            return setting.DefaultValue;
+        }
+
+        private bool EvaluateConditionalBoolean(string name, ConditionalValue setting)
+        {
+            foreach (var condition in setting.Conditions)
+            {
+                if (!condition.Enabled)
+                    continue;
+
+                if (EvaluateConditionTest(name, condition))
+                {
+                    object result = EvaluateFormula(name, condition.ValueFormula);
+                    if (result is bool boolean)
+                    {
+                        setting.ErrorReported = false;
+                        return boolean;
+                    }
+                    else if (TryNumericValue(result, out double number) && (number == 0 || number == 1))
+                    {
+                        setting.ErrorReported = false;
+                        return number == 1;
+                    }
+                    else
+                    {
+                        ReportFormulaError(name, condition, "value formula expected true, false, 1 or 0");
+                    }
+                }
+            }
+
+            return setting.DefaultBoolean;
+        }
+
+        private bool EvaluateConditionTest(string name, Condition condition)
+        {
+            object result = EvaluateFormula(name, condition.ConditionFormula);
+            if (result is bool boolean)
+            {
+                return boolean;
+            }
+            else if (TryNumericValue(result, out double number) && (number == 0 || number == 1))
+            {
+                return number == 1;
+            }
+            else
+            {
+                ReportFormulaError(name, condition, "condition test expected true, false, 1 or 0");
+                return false;
+            }
+        }
+
+        private object EvaluateFormula(string name, ExpressionValue formula)
+        {
+            if (formula == null || formula.ExpressionIsNullOrWhiteSpace)
+            {
                 return null;
             }
 
-            return _formulaEngine.ParseValue(setting.Formula, () => "BDH External Controls: " + name);
+            return _formulaEngine.ParseValue(formula, () => "BDH External Controls: " + name);
         }
 
         private static bool TryNumericValue(object value, out double number)
@@ -470,6 +691,16 @@ namespace User.BDHExternalControls
                     return !double.IsNaN(number) && !double.IsInfinity(number);
                 default:
                     return false;
+            }
+        }
+
+        private static void ReportFormulaError(string name, Condition condition, string reason)
+        {
+            if (!condition.ErrorReported)
+            {
+                SimHub.Logging.Current.Error(
+                    "BDH External Controls: invalid condition for " + name + ": " + reason + ".");
+                condition.ErrorReported = true;
             }
         }
 
@@ -571,13 +802,6 @@ namespace User.BDHExternalControls
         {
             lock (_hapticsLock)
             {
-                if (_automaticSettings.Values[settingName].Automatic)
-                {
-                    SimHub.Logging.Current.Info(
-                        "BDH External Controls: manual action ignored for automatic setting " + settingName + ".");
-                    return;
-                }
-
                 DevicePlugin bdhPlugin = manager.GetPlugin<DevicePlugin>();
                 if (bdhPlugin == null || bdhPlugin.Settings == null || bdhPlugin.DeviceController == null)
                 {
@@ -696,8 +920,8 @@ namespace User.BDHExternalControls
 
     public sealed class AutomaticSettings
     {
-        public Dictionary<string, AutomaticValue> Values { get; set; } =
-            new Dictionary<string, AutomaticValue>();
+        public Dictionary<string, ConditionalValue> Values { get; set; } =
+            new Dictionary<string, ConditionalValue>();
 
         public AutomaticSettings()
         {
@@ -708,7 +932,7 @@ namespace User.BDHExternalControls
         {
             if (Values == null)
             {
-                Values = new Dictionary<string, AutomaticValue>();
+                Values = new Dictionary<string, ConditionalValue>();
             }
 
             foreach (string name in new[]
@@ -720,12 +944,29 @@ namespace User.BDHExternalControls
             {
                 if (!Values.ContainsKey(name))
                 {
-                    Values.Add(name, new AutomaticValue());
+                    Values.Add(name, new ConditionalValue());
                 }
             }
         }
     }
 
+    public sealed class ConditionalValue
+    {
+        public int DefaultValue { get; set; } = 0;
+        public bool DefaultBoolean { get; set; } = false;
+        public List<Condition> Conditions { get; set; } = new List<Condition>();
+        internal bool ErrorReported;
+    }
+
+    public sealed class Condition
+    {
+        public bool Enabled { get; set; } = true;
+        public ExpressionValue ConditionFormula { get; set; } = new ExpressionValue("", Interpreter.NCalc);
+        public ExpressionValue ValueFormula { get; set; } = new ExpressionValue("", Interpreter.NCalc);
+        internal bool ErrorReported;
+    }
+
+    // Legacy class for backwards compatibility with saved settings
     public sealed class AutomaticValue
     {
         public bool Automatic { get; set; }
