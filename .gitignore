@@ -1,0 +1,7 @@
+.venv/
+bin/
+obj/
+extracted-*/
+payload-*/
+BDH-ActiveShifter-*.msi.zip
+User.BDHExternalControls-*-test.zip
