@@ -1,7 +1,13 @@
 using GameReaderCommon;
 using SimHub.Plugins;
+using SimHub.Plugins.OutputPlugins.Dash.GLCDTemplating;
+using SimHub.Plugins.OutputPlugins.Dash.TemplatingCommon;
+using SimHub.Plugins.OutputPlugins.Dash.WPFUI;
 using SimHub.Plugins.UI;
 using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -10,7 +16,7 @@ using WoteverLocalization;
 
 namespace User.BDHExternalControls
 {
-    [PluginName("BDH External Controls 0.5.5.6 (test)")]
+    [PluginName("BDH External Controls 0.5.5.7 (test)")]
     [PluginDescription("External SimHub actions for BDH Active Shifter settings.")]
     [PluginAuthor("Local prototype")]
     public sealed class BdhExternalControlsPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
@@ -24,6 +30,10 @@ namespace User.BDHExternalControls
         private bool _temporaryHapticsDisableHeld;
         private bool _hapticsRestorePending;
         private bool _savedHapticsEnabled;
+        private AutomaticSettings _automaticSettings = new AutomaticSettings();
+        private NCalcEngineBase _formulaEngine;
+        private bool _automaticSendPending;
+        private DateTime _nextAutomaticSendAttempt;
 
         public PluginManager PluginManager { get; set; }
 
@@ -96,6 +106,9 @@ namespace User.BDHExternalControls
         public void Init(PluginManager pluginManager)
         {
             PluginManager = pluginManager;
+            _automaticSettings = this.ReadCommonSettings("AutomaticSettings", () => new AutomaticSettings());
+            _automaticSettings.EnsureDefaults();
+            _formulaEngine = new NCalcEngineBase { UseCache = false };
 
             RegisterSettingProperty("BdhPluginAvailable", _ => true, false);
             RegisterSettingProperty("ShifterConnected", _ =>
@@ -169,19 +182,36 @@ namespace User.BDHExternalControls
                     return;
                 }
 
+                bool changed = UpdateAutomaticSettings(bdhPlugin.Settings);
                 if (_temporaryHapticsDisableHeld)
                 {
                     if (bdhPlugin.Settings.IsEnabled)
                     {
                         bdhPlugin.Settings.IsEnabled = false;
-                        SendSettings(bdhPlugin, "temporary haptics disable");
+                        changed = true;
                     }
                 }
                 else if (_hapticsRestorePending)
                 {
-                    bdhPlugin.Settings.IsEnabled = _savedHapticsEnabled;
+                    if (bdhPlugin.Settings.IsEnabled != _savedHapticsEnabled)
+                    {
+                        bdhPlugin.Settings.IsEnabled = _savedHapticsEnabled;
+                        changed = true;
+                    }
                     _hapticsRestorePending = false;
-                    SendSettings(bdhPlugin, "restored haptics setting");
+                }
+
+                _automaticSendPending |= changed;
+                if (_automaticSendPending && DateTime.UtcNow >= _nextAutomaticSendAttempt)
+                {
+                    if (SendSettings(bdhPlugin, "automatic settings"))
+                    {
+                        _automaticSendPending = false;
+                    }
+                    else
+                    {
+                        _nextAutomaticSendAttempt = DateTime.UtcNow.AddSeconds(1);
+                    }
                 }
             }
         }
@@ -195,6 +225,7 @@ namespace User.BDHExternalControls
                     DevicePlugin bdhPlugin = pluginManager.GetPlugin<DevicePlugin>();
                     if (bdhPlugin != null && bdhPlugin.Settings != null)
                     {
+                        RefreshAutomaticHaptics();
                         bdhPlugin.Settings.IsEnabled = _savedHapticsEnabled;
                         SendSettings(bdhPlugin, "restored haptics setting during shutdown");
                     }
@@ -209,16 +240,18 @@ namespace User.BDHExternalControls
                 _hapticsRestorePending = false;
             }
 
+            this.SaveCommonSettings("AutomaticSettings", _automaticSettings);
             PluginManager = null;
         }
 
-        private static void AddNumericSection(
+        private void AddNumericSection(
             Panel parent,
             string actionName,
             string localizationKey)
         {
             string title = SLoc.GetValue("BDHExternalControls_" + localizationKey, actionName);
             var panel = new StackPanel();
+            AddAutomaticEditor(panel, actionName, false);
             AddEditor(panel, "Increase " + actionName,
                 string.Format(SLoc.GetValue("BDHExternalControls_Increase", "Increase {0}"), title));
             AddEditor(panel, "Decrease " + actionName,
@@ -226,10 +259,11 @@ namespace User.BDHExternalControls
             AddSection(parent, title, panel);
         }
 
-        private static void AddBooleanSection(Panel parent, string actionName, string localizationKey)
+        private void AddBooleanSection(Panel parent, string actionName, string localizationKey)
         {
             string title = SLoc.GetValue("BDHExternalControls_" + localizationKey, actionName);
             var panel = new StackPanel();
+            AddAutomaticEditor(panel, actionName, true);
             AddEditor(panel, "Enable " + actionName,
                 string.Format(SLoc.GetValue("BDHExternalControls_Enable", "Enable {0}"), title));
             AddEditor(panel, "Disable " + actionName,
@@ -237,6 +271,203 @@ namespace User.BDHExternalControls
             AddEditor(panel, "Toggle " + actionName,
                 string.Format(SLoc.GetValue("BDHExternalControls_Toggle", "Toggle {0}"), title));
             AddSection(parent, title, panel);
+        }
+
+        private void AddAutomaticEditor(Panel panel, string name, bool isBoolean)
+        {
+            AutomaticValue setting = _automaticSettings.Values[name];
+            var automatic = new CheckBox
+            {
+                Content = SLoc.GetValue("BDHExternalControls_Automatic", "Automatic value"),
+                IsChecked = setting.Automatic,
+                Margin = new Thickness(0, 8, 0, 4)
+            };
+            automatic.Checked += (sender, args) => SetAutomaticMode(setting, true);
+            automatic.Unchecked += (sender, args) => SetAutomaticMode(setting, false);
+            panel.Children.Add(automatic);
+            panel.Children.Add(new TextBlock
+            {
+                Text = isBoolean
+                    ? SLoc.GetValue("BDHExternalControls_FormulaBooleanHint", "Enter a constant or formula returning true/false or 1/0.")
+                    : SLoc.GetValue("BDHExternalControls_FormulaNumericHint", "Enter a constant or formula returning a value from 0 to 1000."),
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 0, 0, 4)
+            });
+            var picker = new FormulaPicker
+            {
+                Expression = setting.Formula,
+                NCalcEngine = _formulaEngine,
+                EditPropertyName = name,
+                Margin = new Thickness(0, 0, 0, 8)
+            };
+            DependencyPropertyDescriptor.FromProperty(FormulaPickerBase.ExpressionProperty, typeof(FormulaPicker))
+                .AddValueChanged(picker, (sender, args) =>
+                {
+                    lock (_hapticsLock)
+                    {
+                        setting.Formula = picker.Expression;
+                    }
+                });
+            panel.Children.Add(picker);
+        }
+
+        private void SetAutomaticMode(AutomaticValue setting, bool automatic)
+        {
+            lock (_hapticsLock)
+            {
+                setting.Automatic = automatic;
+                setting.ErrorReported = false;
+            }
+        }
+
+        private bool UpdateAutomaticSettings(DeviceSettings settings)
+        {
+            bool changed = false;
+            changed |= UpdateAutomaticNumeric("Clutch Biting Point",
+                settings.ClutchBitingPoint, value => settings.ClutchBitingPoint = value);
+            changed |= UpdateAutomaticNumeric("Grinding Strength",
+                settings.GrindingStrength, value => settings.GrindingStrength = value);
+            changed |= UpdateAutomaticNumeric("Retention Strength",
+                settings.RetentionStrength, value => settings.RetentionStrength = value);
+            changed |= UpdateAutomaticNumeric("Unengaged RPM Strength",
+                settings.UnengagedRevolutionsStrength, value => settings.UnengagedRevolutionsStrength = value);
+            changed |= UpdateAutomaticNumeric("Engaged RPM Strength",
+                settings.EngagedRevolutionsStrength, value => settings.EngagedRevolutionsStrength = value);
+            changed |= UpdateAutomaticNumeric("Spring Strength",
+                settings.SpringStrength, value => settings.SpringStrength = value);
+
+            if (TryAutomaticBoolean("Invert Orientation", out bool inverted) && settings.IsInverted != inverted)
+            {
+                settings.IsInverted = inverted;
+                changed = true;
+            }
+
+            if (TryAutomaticBoolean("Haptics", out bool haptics))
+            {
+                if (_temporaryHapticsDisableHeld || _hapticsRestorePending)
+                {
+                    _savedHapticsEnabled = haptics;
+                }
+                else if (settings.IsEnabled != haptics)
+                {
+                    settings.IsEnabled = haptics;
+                    changed = true;
+                }
+            }
+
+            return changed;
+        }
+
+        private bool UpdateAutomaticNumeric(string name, int current, Action<int> write)
+        {
+            AutomaticValue setting = _automaticSettings.Values[name];
+            if (!setting.Automatic)
+            {
+                return false;
+            }
+
+            object result = EvaluateFormula(name, setting);
+            if (!TryNumericValue(result, out double number))
+            {
+                ReportFormulaError(name, setting, "expected a finite number");
+                return false;
+            }
+
+            setting.ErrorReported = false;
+            int value = (int)Math.Round(Math.Max(MinimumSetting, Math.Min(MaximumSetting, number)),
+                MidpointRounding.AwayFromZero);
+            if (value == current)
+            {
+                return false;
+            }
+
+            write(value);
+            return true;
+        }
+
+        private bool TryAutomaticBoolean(string name, out bool value)
+        {
+            value = false;
+            AutomaticValue setting = _automaticSettings.Values[name];
+            if (!setting.Automatic)
+            {
+                return false;
+            }
+
+            object result = EvaluateFormula(name, setting);
+            if (result is bool boolean)
+            {
+                value = boolean;
+            }
+            else if (TryNumericValue(result, out double number) && (number == 0 || number == 1))
+            {
+                value = number == 1;
+            }
+            else
+            {
+                ReportFormulaError(name, setting, "expected true, false, 1 or 0");
+                return false;
+            }
+
+            setting.ErrorReported = false;
+            return true;
+        }
+
+        private object EvaluateFormula(string name, AutomaticValue setting)
+        {
+            if (setting.Formula == null || setting.Formula.ExpressionIsNullOrWhiteSpace)
+            {
+                ReportFormulaError(name, setting, "the formula is empty");
+                return null;
+            }
+
+            return _formulaEngine.ParseValue(setting.Formula, () => "BDH External Controls: " + name);
+        }
+
+        private static bool TryNumericValue(object value, out double number)
+        {
+            number = 0;
+            if (value == null)
+            {
+                return false;
+            }
+
+            switch (Type.GetTypeCode(value.GetType()))
+            {
+                case TypeCode.Byte:
+                case TypeCode.SByte:
+                case TypeCode.Int16:
+                case TypeCode.UInt16:
+                case TypeCode.Int32:
+                case TypeCode.UInt32:
+                case TypeCode.Int64:
+                case TypeCode.UInt64:
+                case TypeCode.Single:
+                case TypeCode.Double:
+                case TypeCode.Decimal:
+                    number = Convert.ToDouble(value, CultureInfo.InvariantCulture);
+                    return !double.IsNaN(number) && !double.IsInfinity(number);
+                default:
+                    return false;
+            }
+        }
+
+        private static void ReportFormulaError(string name, AutomaticValue setting, string reason)
+        {
+            if (!setting.ErrorReported)
+            {
+                SimHub.Logging.Current.Error(
+                    "BDH External Controls: invalid automatic value for " + name + ": " + reason + ".");
+                setting.ErrorReported = true;
+            }
+        }
+
+        private void RefreshAutomaticHaptics()
+        {
+            if (TryAutomaticBoolean("Haptics", out bool haptics))
+            {
+                _savedHapticsEnabled = haptics;
+            }
         }
 
         private static void AddSection(Panel parent, string title, Panel content)
@@ -319,6 +550,13 @@ namespace User.BDHExternalControls
         {
             lock (_hapticsLock)
             {
+                if (_automaticSettings.Values[settingName].Automatic)
+                {
+                    SimHub.Logging.Current.Info(
+                        "BDH External Controls: manual action ignored for automatic setting " + settingName + ".");
+                    return;
+                }
+
                 DevicePlugin bdhPlugin = manager.GetPlugin<DevicePlugin>();
                 if (bdhPlugin == null || bdhPlugin.Settings == null || bdhPlugin.DeviceController == null)
                 {
@@ -386,33 +624,37 @@ namespace User.BDHExternalControls
                     return;
                 }
 
+                RefreshAutomaticHaptics();
                 bdhPlugin.Settings.IsEnabled = _savedHapticsEnabled;
                 _hapticsRestorePending = false;
                 SendSettings(bdhPlugin, "restored haptics setting");
             }
         }
 
-        private static void SendSettings(DevicePlugin bdhPlugin, string settingName)
+        private static bool SendSettings(DevicePlugin bdhPlugin, string settingName)
         {
             if (bdhPlugin.DeviceController == null)
             {
                 SimHub.Logging.Current.Error(
                     "BDH External Controls: cannot send " + settingName + " because the BDH device controller is unavailable.");
-                return;
+                return false;
             }
 
             if (!bdhPlugin.DeviceController.IsConnected)
             {
                 SimHub.Logging.Current.Warn(
                     "BDH External Controls: " + settingName + " changed, but the shifter is not connected.");
-                return;
+                return false;
             }
 
             if (!bdhPlugin.DeviceController.SendSettings())
             {
                 SimHub.Logging.Current.Error(
                     "BDH External Controls: failed to send " + settingName + " to the shifter.");
+                return false;
             }
+
+            return true;
         }
 
         private static int Clamp(int value)
@@ -421,4 +663,42 @@ namespace User.BDHExternalControls
         }
     }
 
+    public sealed class AutomaticSettings
+    {
+        public Dictionary<string, AutomaticValue> Values { get; set; } =
+            new Dictionary<string, AutomaticValue>();
+
+        public AutomaticSettings()
+        {
+            EnsureDefaults();
+        }
+
+        public void EnsureDefaults()
+        {
+            if (Values == null)
+            {
+                Values = new Dictionary<string, AutomaticValue>();
+            }
+
+            foreach (string name in new[]
+            {
+                "Clutch Biting Point", "Grinding Strength", "Retention Strength",
+                "Unengaged RPM Strength", "Engaged RPM Strength", "Spring Strength",
+                "Haptics", "Invert Orientation"
+            })
+            {
+                if (!Values.ContainsKey(name))
+                {
+                    Values.Add(name, new AutomaticValue());
+                }
+            }
+        }
+    }
+
+    public sealed class AutomaticValue
+    {
+        public bool Automatic { get; set; }
+        public ExpressionValue Formula { get; set; } = new ExpressionValue("", Interpreter.NCalc);
+        internal bool ErrorReported;
+    }
 }

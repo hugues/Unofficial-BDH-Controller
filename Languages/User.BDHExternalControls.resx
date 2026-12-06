@@ -13,6 +13,9 @@
   <data name="BDHExternalControls_Enable" xml:space="preserve"><value>Enable {0}</value></data>
   <data name="BDHExternalControls_Disable" xml:space="preserve"><value>Disable {0}</value></data>
   <data name="BDHExternalControls_Toggle" xml:space="preserve"><value>Toggle {0}</value></data>
+  <data name="BDHExternalControls_Automatic" xml:space="preserve"><value>Automatic value</value></data>
+  <data name="BDHExternalControls_FormulaNumericHint" xml:space="preserve"><value>Enter a constant or formula returning a value from 0 to 1000.</value></data>
+  <data name="BDHExternalControls_FormulaBooleanHint" xml:space="preserve"><value>Enter a constant or formula returning true/false or 1/0.</value></data>
   <data name="BDHExternalControls_ClutchBitingPoint" xml:space="preserve"><value>Clutch Biting Point</value></data>
   <data name="BDHExternalControls_GrindingStrength" xml:space="preserve"><value>Grinding Strength</value></data>
   <data name="BDHExternalControls_RetentionStrength" xml:space="preserve"><value>Retention Strength</value></data>

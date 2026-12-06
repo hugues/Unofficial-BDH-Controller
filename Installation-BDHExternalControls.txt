@@ -1,4 +1,4 @@
-BDH External Controls 0.5.5.6 - version d'essai
+BDH External Controls 0.5.5.7 - version d'essai
 
 1. Fermez SimHub.
 2. Copiez User.BDHExternalControls.dll dans le dossier d'installation SimHub,
@@ -9,6 +9,18 @@ BDH External Controls 0.5.5.6 - version d'essai
 5. Utilisez l'editeur de commande pour associer "Temporary Disable Haptics".
 6. Ouvrez les sections de la page pour associer les autres commandes.
    "Augmenter" et "Diminuer" modifient la valeur de 10.
+7. Pour un parametre, utilisez d'abord l'editeur de formule SimHub pour saisir
+   une constante ou une formule NCalc/JavaScript, puis cochez "Valeur
+   automatique". Tant que la formule est vide, aucune valeur n'est appliquee.
+   Une valeur numerique est arrondie et limitee entre 0 et 1000 ; une option
+   booleenne accepte true, false, 1 ou 0. Les commandes manuelles de ce
+   parametre sont ignorees tant que son mode automatique est actif.
+   Par exemple, utilisez 500 en NCalc ou "return 500;" en JavaScript.
+   Les formules sont enregistrees a la fermeture normale de SimHub.
+   Si une formule est invalide, la derniere valeur est conservee et une erreur
+   est inscrite dans le journal SimHub.
+   NCalc a ete teste hors SimHub ; l'execution JavaScript et les changements
+   sur le levier restent a valider dans SimHub avec cette version d'essai.
 
 La commande doit emettre un appui maintenu et un relachement. Si SimHub ne
 reconnait pas directement l'axe analogique de la pedale comme une commande
@@ -17,6 +29,8 @@ axe-vers-bouton externe ; cette prise en charge n'a pas ete verifiee ici.
 
 Les effets haptiques reviennent a leur etat precedent au relachement. La
 propriete TemporaryHapticsDisableActive indique si la commande est maintenue.
+En mode automatique pour les effets haptiques, la derniere valeur automatique
+est appliquee au relachement.
 
 Pour revenir en arriere, fermez SimHub et reinstallez le DLL et les fichiers
 de langue de la version precedente du compagnon. Le firmware et le plugin BDH

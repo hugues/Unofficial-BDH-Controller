@@ -13,6 +13,9 @@
   <data name="BDHExternalControls_Enable" xml:space="preserve"><value>Activer : {0}</value></data>
   <data name="BDHExternalControls_Disable" xml:space="preserve"><value>Désactiver : {0}</value></data>
   <data name="BDHExternalControls_Toggle" xml:space="preserve"><value>Basculer : {0}</value></data>
+  <data name="BDHExternalControls_Automatic" xml:space="preserve"><value>Valeur automatique</value></data>
+  <data name="BDHExternalControls_FormulaNumericHint" xml:space="preserve"><value>Indiquez une constante ou une formule produisant une valeur de 0 à 1000.</value></data>
+  <data name="BDHExternalControls_FormulaBooleanHint" xml:space="preserve"><value>Indiquez une constante ou une formule produisant true/false ou 1/0.</value></data>
   <data name="BDHExternalControls_ClutchBitingPoint" xml:space="preserve"><value>Point de patinage de l'embrayage</value></data>
   <data name="BDHExternalControls_GrindingStrength" xml:space="preserve"><value>Intensité du craquement</value></data>
   <data name="BDHExternalControls_RetentionStrength" xml:space="preserve"><value>Force de rétention</value></data>
