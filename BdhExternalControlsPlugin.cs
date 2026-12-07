@@ -392,14 +392,26 @@ namespace User.BDHExternalControls
             var layout = new Grid { Margin = new Thickness(0, 12, 0, 12) };
             layout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             layout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(4, GridUnitType.Star) });
-            var defaultSection = new StackPanel { Margin = new Thickness(0, 0, 16, 0) };
-            defaultSection.Children.Add(new TextBlock
+            layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            var heading = new TextBlock
             {
                 Text = title,
+                FontSize = 16,
                 FontWeight = FontWeights.SemiBold,
                 TextWrapping = TextWrapping.Wrap,
                 Margin = new Thickness(0, 0, 0, 8)
-            });
+            };
+            Grid.SetColumnSpan(heading, 2);
+            layout.Children.Add(heading);
+            var separator = new Separator { Margin = new Thickness(0, 0, 0, 12) };
+            Grid.SetRow(separator, 1);
+            Grid.SetColumnSpan(separator, 2);
+            layout.Children.Add(separator);
+
+            var defaultSection = new StackPanel { Margin = new Thickness(0, 0, 16, 0) };
+            Grid.SetRow(defaultSection, 2);
             defaultSection.Children.Add(new TextBlock
             {
                 Text = SLoc.GetValue("BDHExternalControls_DefaultValue", "Default value"),
@@ -553,6 +565,7 @@ namespace User.BDHExternalControls
             layout.Children.Add(defaultSection);
 
             var conditionsSection = new StackPanel();
+            Grid.SetRow(conditionsSection, 2);
             Grid.SetColumn(conditionsSection, 1);
             layout.Children.Add(conditionsSection);
             parent.Children.Add(layout);
