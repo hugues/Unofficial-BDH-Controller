@@ -5,7 +5,7 @@ param(
 )
 
 $projectRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
-$binDir = Join-Path $projectRoot "bin/Release/net48"
+$binDir = Join-Path $projectRoot "bin/Release/net481"
 $releaseDir = Join-Path $projectRoot $OutputDir
 
 # Create release directory if it doesn't exist

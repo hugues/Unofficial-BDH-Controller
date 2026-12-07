@@ -30,7 +30,7 @@
 ## ⚙️ Prérequis
 
 - **SimHub 10.0+** (vérifiez votre version)
-- **.NET Framework 4.8+** (généralement inclus avec Windows)
+- **.NET Framework 4.8.1** installé sur la machine qui exécute SimHub
 - **BDH Active Shifter Plugin** (ce plugin en dépend)
 
 ## ✨ Fonctionnalités

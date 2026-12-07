@@ -7,6 +7,9 @@ Après chaque modification du code, les binaires sont automatiquement compilés 
 - `User.BDHExternalControls.pdb` - Symboles de débogage
 - `fr/User.BDHExternalControls.resources.dll` - Ressources de localisation française
 
+Le plugin cible .NET Framework 4.8.1, requis sur la machine qui exécute SimHub.
+Pour compiler, installez un SDK .NET et les assemblies de référence .NET Framework 4.8.1.
+
 Les packages sont stockés dans le dossier `releases/` avec un nom incluant:
 - Le commit hash court (premiers 7 caractères)
 - L'horodatage (YYYY-MM-DD_HH-MM-SS)
@@ -61,7 +64,7 @@ BDH-Active RevEng/
 │   └── User.BDHExternalControls_<hash>_<timestamp>.zip
 ├── bin/
 │   └── Release/
-│       └── net48/
+│       └── net481/
 │           ├── User.BDHExternalControls.dll
 │           ├── User.BDHExternalControls.pdb
 │           └── fr/

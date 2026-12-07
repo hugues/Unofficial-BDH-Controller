@@ -1,4 +1,6 @@
-BDH External Controls 0.5.5.7 - version d'essai
+BDH External Controls 0.5.5.8
+
+Prerequis : .NET Framework 4.8.1 doit etre installe sur la machine SimHub.
 
 1. Fermez SimHub.
 2. Copiez User.BDHExternalControls.dll dans le dossier d'installation SimHub,
@@ -6,8 +8,10 @@ BDH External Controls 0.5.5.7 - version d'essai
 3. Copiez les deux fichiers du dossier Languages dans le dossier Languages
    de SimHub. Ne remplacez pas User.ActiveShifter.dll.
 4. Relancez SimHub et ouvrez BDH External Controls dans le menu lateral.
-5. Utilisez l'editeur de commande pour associer "Temporary Disable Haptics".
-6. Ouvrez les sections de la page pour associer les autres commandes.
+5. Dans l'onglet "Commandes", associez "Temporary Disable Haptics" et
+   ouvrez les sections pour associer les autres commandes.
+6. Dans l'onglet "Parametres", ouvrez les sections pour modifier les valeurs
+   et les conditions. Chaque condition est affichee sur une ligne.
    "Augmenter" et "Diminuer" modifient la valeur de 10.
 7. Pour un parametre, utilisez d'abord l'editeur de formule SimHub pour saisir
    une constante ou une formule NCalc/JavaScript, puis cochez "Valeur

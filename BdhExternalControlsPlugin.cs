@@ -16,7 +16,7 @@ using WoteverLocalization;
 
 namespace User.BDHExternalControls
 {
-    [PluginName("BDH External Controls 0.5.5.7 (test)")]
+    [PluginName("BDH External Controls 0.5.5.8")]
     [PluginDescription("External SimHub actions for BDH Active Shifter settings.")]
     [PluginAuthor("Local prototype")]
     public sealed class BdhExternalControlsPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
@@ -58,14 +58,15 @@ namespace User.BDHExternalControls
         public Control GetWPFSettingsControl(PluginManager pluginManager)
         {
             var content = new StackPanel { Margin = new Thickness(24) };
-            content.Children.Add(new TextBlock
+            var bindings = new StackPanel { Margin = new Thickness(24) };
+            bindings.Children.Add(new TextBlock
             {
                 Text = SLoc.GetValue("BDHExternalControls_Title", "Temporary haptics control"),
                 FontSize = 20,
                 FontWeight = FontWeights.SemiBold,
                 Margin = new Thickness(0, 0, 0, 12)
             });
-            content.Children.Add(new TextBlock
+            bindings.Children.Add(new TextBlock
             {
                 Text = SLoc.GetValue(
                     "BDHExternalControls_Description",
@@ -73,12 +74,12 @@ namespace User.BDHExternalControls
                 TextWrapping = TextWrapping.Wrap,
                 Margin = new Thickness(0, 0, 0, 16)
             });
-            content.Children.Add(new ControlsEditor
+            bindings.Children.Add(new ControlsEditor
             {
                 ActionName = nameof(BdhExternalControlsPlugin) + "." + TemporaryHapticsInput,
                 FriendlyName = SLoc.GetValue("BDHExternalControls_Input", "Temporary Disable Haptics")
             });
-            content.Children.Add(new TextBlock
+            bindings.Children.Add(new TextBlock
             {
                 Text = SLoc.GetValue(
                     "BDHExternalControls_InputHint",
@@ -87,21 +88,36 @@ namespace User.BDHExternalControls
                 Margin = new Thickness(0, 16, 0, 0)
             });
 
-            AddNumericSection(content, "Clutch Biting Point", "ClutchBitingPoint");
-            AddNumericSection(content, "Grinding Strength", "GrindingStrength");
-            AddNumericSection(content, "Retention Strength", "RetentionStrength");
-            AddNumericSection(content, "Unengaged RPM Strength", "UnengagedRpmStrength");
-            AddNumericSection(content, "Engaged RPM Strength", "EngagedRpmStrength");
-            AddNumericSection(content, "Spring Strength", "SpringStrength");
+            AddNumericSection(content, bindings, "Clutch Biting Point", "ClutchBitingPoint");
+            AddNumericSection(content, bindings, "Grinding Strength", "GrindingStrength");
+            AddNumericSection(content, bindings, "Retention Strength", "RetentionStrength");
+            AddNumericSection(content, bindings, "Unengaged RPM Strength", "UnengagedRpmStrength");
+            AddNumericSection(content, bindings, "Engaged RPM Strength", "EngagedRpmStrength");
+            AddNumericSection(content, bindings, "Spring Strength", "SpringStrength");
 
-            AddHapticsSection(content);
-            AddBooleanSection(content, "Invert Orientation", "InvertOrientation");
+            AddHapticsSection(content, bindings);
+            AddBooleanSection(content, bindings, "Invert Orientation", "InvertOrientation");
 
-            return new ScrollViewer
+            var tabs = new TabControl();
+            tabs.Items.Add(new TabItem
             {
-                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-                Content = content
-            };
+                Header = SLoc.GetValue("BDHExternalControls_SettingsTab", "Settings"),
+                Content = new ScrollViewer
+                {
+                    VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                    Content = content
+                }
+            });
+            tabs.Items.Add(new TabItem
+            {
+                Header = SLoc.GetValue("BDHExternalControls_BindingsTab", "Bindings"),
+                Content = new ScrollViewer
+                {
+                    VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                    Content = bindings
+                }
+            });
+            return tabs;
         }
 
         public void Init(PluginManager pluginManager)
@@ -267,31 +283,36 @@ namespace User.BDHExternalControls
 
         private void AddNumericSection(
             Panel parent,
+            Panel bindings,
             string actionName,
             string localizationKey)
         {
             string title = SLoc.GetValue("BDHExternalControls_" + localizationKey, actionName);
             var panel = new StackPanel();
             AddAutomaticEditor(panel, actionName, false);
-            AddEditor(panel, "Increase " + actionName,
-                string.Format(SLoc.GetValue("BDHExternalControls_Increase", "Increase {0}"), title));
-            AddEditor(panel, "Decrease " + actionName,
-                string.Format(SLoc.GetValue("BDHExternalControls_Decrease", "Decrease {0}"), title));
             AddSection(parent, title, panel);
+            var bindingPanel = new StackPanel();
+            AddEditor(bindingPanel, "Increase " + actionName,
+                string.Format(SLoc.GetValue("BDHExternalControls_Increase", "Increase {0}"), title));
+            AddEditor(bindingPanel, "Decrease " + actionName,
+                string.Format(SLoc.GetValue("BDHExternalControls_Decrease", "Decrease {0}"), title));
+            AddSection(bindings, title, bindingPanel);
         }
 
-        private void AddBooleanSection(Panel parent, string actionName, string localizationKey)
+        private void AddBooleanSection(Panel parent, Panel bindings, string actionName, string localizationKey)
         {
             string title = SLoc.GetValue("BDHExternalControls_" + localizationKey, actionName);
             var panel = new StackPanel();
             AddAutomaticEditor(panel, actionName, true);
-            AddEditor(panel, "Enable " + actionName,
-                string.Format(SLoc.GetValue("BDHExternalControls_Enable", "Enable {0}"), title));
-            AddEditor(panel, "Disable " + actionName,
-                string.Format(SLoc.GetValue("BDHExternalControls_Disable", "Disable {0}"), title));
-            AddEditor(panel, "Toggle " + actionName,
-                string.Format(SLoc.GetValue("BDHExternalControls_Toggle", "Toggle {0}"), title));
             AddSection(parent, title, panel);
+            var bindingPanel = new StackPanel();
+            AddEditor(bindingPanel, "Enable " + actionName,
+                string.Format(SLoc.GetValue("BDHExternalControls_Enable", "Enable {0}"), title));
+            AddEditor(bindingPanel, "Disable " + actionName,
+                string.Format(SLoc.GetValue("BDHExternalControls_Disable", "Disable {0}"), title));
+            AddEditor(bindingPanel, "Toggle " + actionName,
+                string.Format(SLoc.GetValue("BDHExternalControls_Toggle", "Toggle {0}"), title));
+            AddSection(bindings, title, bindingPanel);
         }
 
         private void AddBooleanGlobalSection(Panel parent, string displayName, string settingKey)
@@ -310,10 +331,11 @@ namespace User.BDHExternalControls
             AddSection(parent, title, panel);
         }
 
-        private void AddHapticsSection(Panel parent)
+        private void AddHapticsSection(Panel parent, Panel bindings)
         {
             string title = SLoc.GetValue("BDHExternalControls_HapticsSection", "Haptics Control");
             var panel = new StackPanel();
+            var bindingPanel = new StackPanel();
             
             panel.Children.Add(new TextBlock
             {
@@ -324,11 +346,11 @@ namespace User.BDHExternalControls
             
             AddAutomaticEditor(panel, "Global Haptics Enable", true);
             
-            AddEditor(panel, "Enable Global Haptics Enable",
+            AddEditor(bindingPanel, "Enable Global Haptics Enable",
                 SLoc.GetValue("BDHExternalControls_EnableGlobalHaptics", "Enable global haptics"));
-            AddEditor(panel, "Disable Global Haptics Enable",
+            AddEditor(bindingPanel, "Disable Global Haptics Enable",
                 SLoc.GetValue("BDHExternalControls_DisableGlobalHaptics", "Disable global haptics"));
-            AddEditor(panel, "Toggle Global Haptics Enable",
+            AddEditor(bindingPanel, "Toggle Global Haptics Enable",
                 SLoc.GetValue("BDHExternalControls_ToggleGlobalHaptics", "Toggle global haptics"));
             
             panel.Children.Add(new Separator { Margin = new Thickness(0, 12, 0, 12) });
@@ -342,14 +364,15 @@ namespace User.BDHExternalControls
             
             AddAutomaticEditor(panel, "Haptics", true);
             
-            AddEditor(panel, "Enable Haptics",
+            AddEditor(bindingPanel, "Enable Haptics",
                 SLoc.GetValue("BDHExternalControls_EnableHaptics", "Enable haptics"));
-            AddEditor(panel, "Disable Haptics",
+            AddEditor(bindingPanel, "Disable Haptics",
                 SLoc.GetValue("BDHExternalControls_DisableHaptics", "Disable haptics"));
-            AddEditor(panel, "Toggle Haptics",
+            AddEditor(bindingPanel, "Toggle Haptics",
                 SLoc.GetValue("BDHExternalControls_ToggleHaptics", "Toggle haptics"));
             
             AddSection(parent, title, panel);
+            AddSection(bindings, title, bindingPanel);
         }
 
         private void AddAutomaticEditor(Panel panel, string name, bool isBoolean)
@@ -470,7 +493,31 @@ namespace User.BDHExternalControls
                 FontWeight = FontWeights.SemiBold,
                 Margin = new Thickness(0, 12, 0, 8)
             });
-            
+
+            var conditionHeaders = CreateConditionRow();
+            conditionHeaders.Children.Add(new TextBlock
+            {
+                Text = SLoc.GetValue("BDHExternalControls_ConditionActiveColumn", "Active"),
+                FontWeight = FontWeights.SemiBold
+            });
+            var testHeader = new TextBlock
+            {
+                Text = SLoc.GetValue("BDHExternalControls_ConditionColumn", "Condition"),
+                FontWeight = FontWeights.SemiBold,
+                Margin = new Thickness(0, 0, 8, 0)
+            };
+            Grid.SetColumn(testHeader, 1);
+            conditionHeaders.Children.Add(testHeader);
+            var valueHeader = new TextBlock
+            {
+                Text = SLoc.GetValue("BDHExternalControls_ValueColumn", "Value formula"),
+                FontWeight = FontWeights.SemiBold,
+                Margin = new Thickness(0, 0, 8, 0)
+            };
+            Grid.SetColumn(valueHeader, 2);
+            conditionHeaders.Children.Add(valueHeader);
+            panel.Children.Add(conditionHeaders);
+
             var conditionsPanel = new StackPanel { Margin = new Thickness(0, 0, 0, 8) };
             
             foreach (var condition in setting.Conditions)
@@ -498,26 +545,28 @@ namespace User.BDHExternalControls
             panel.Children.Add(addConditionButton);
         }
 
+        private static Grid CreateConditionRow()
+        {
+            var row = new Grid { Margin = new Thickness(0, 4, 0, 4) };
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(70) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(80) });
+            return row;
+        }
+
         private void AddConditionEditor(StackPanel parent, string settingName, ConditionalValue setting, Condition condition, bool isBoolean)
         {
-            var conditionBorder = new Border
-            {
-                BorderBrush = Brushes.LightGray,
-                BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(4),
-                Padding = new Thickness(8),
-                Margin = new Thickness(0, 4, 0, 4),
-                Background = new SolidColorBrush(Color.FromArgb(255, 250, 250, 250))
-            };
-            
-            var conditionPanel = new StackPanel();
+            var conditionRow = CreateConditionRow();
             
             var enableCheckBox = new CheckBox
             {
-                Content = SLoc.GetValue("BDHExternalControls_ConditionEnabled", "Condition enabled"),
                 IsChecked = condition.Enabled,
-                Margin = new Thickness(0, 0, 0, 8)
+                VerticalAlignment = VerticalAlignment.Center,
+                ToolTip = SLoc.GetValue("BDHExternalControls_ConditionEnabled", "Condition enabled")
             };
+            System.Windows.Automation.AutomationProperties.SetName(enableCheckBox,
+                SLoc.GetValue("BDHExternalControls_ConditionEnabled", "Condition enabled"));
             enableCheckBox.Checked += (sender, args) =>
             {
                 lock (_hapticsLock)
@@ -532,22 +581,17 @@ namespace User.BDHExternalControls
                     condition.Enabled = false;
                 }
             };
-            conditionPanel.Children.Add(enableCheckBox);
-            
-            conditionPanel.Children.Add(new TextBlock
-            {
-                Text = SLoc.GetValue("BDHExternalControls_ConditionTest", "Condition test (must return true/false)"),
-                Margin = new Thickness(0, 0, 0, 4),
-                FontSize = 11
-            });
+            conditionRow.Children.Add(enableCheckBox);
             
             var conditionPicker = new FormulaPicker
             {
                 Expression = condition.ConditionFormula,
                 NCalcEngine = _formulaEngine,
                 EditPropertyName = settingName + "_Condition",
-                Margin = new Thickness(0, 0, 0, 8)
+                Margin = new Thickness(0, 0, 8, 0),
+                ToolTip = SLoc.GetValue("BDHExternalControls_ConditionTest", "Condition test (must return true/false)")
             };
+            Grid.SetColumn(conditionPicker, 1);
             DependencyPropertyDescriptor.FromProperty(FormulaPickerBase.ExpressionProperty, typeof(FormulaPicker))
                 .AddValueChanged(conditionPicker, (sender, args) =>
                 {
@@ -556,24 +600,19 @@ namespace User.BDHExternalControls
                         condition.ConditionFormula = conditionPicker.Expression;
                     }
                 });
-            conditionPanel.Children.Add(conditionPicker);
-            
-            conditionPanel.Children.Add(new TextBlock
-            {
-                Text = isBoolean
-                    ? SLoc.GetValue("BDHExternalControls_ValueFormulaBool", "Value if condition is true (true/false or 1/0)")
-                    : SLoc.GetValue("BDHExternalControls_ValueFormula", "Value if condition is true (0-1000)"),
-                Margin = new Thickness(0, 0, 0, 4),
-                FontSize = 11
-            });
+            conditionRow.Children.Add(conditionPicker);
             
             var valuePicker = new FormulaPicker
             {
                 Expression = condition.ValueFormula,
                 NCalcEngine = _formulaEngine,
                 EditPropertyName = settingName + "_Value",
-                Margin = new Thickness(0, 0, 0, 8)
+                Margin = new Thickness(0, 0, 8, 0),
+                ToolTip = isBoolean
+                    ? SLoc.GetValue("BDHExternalControls_ValueFormulaBool", "Value if condition is true (true/false or 1/0)")
+                    : SLoc.GetValue("BDHExternalControls_ValueFormula", "Value if condition is true (0-1000)")
             };
+            Grid.SetColumn(valuePicker, 2);
             DependencyPropertyDescriptor.FromProperty(FormulaPickerBase.ExpressionProperty, typeof(FormulaPicker))
                 .AddValueChanged(valuePicker, (sender, args) =>
                 {
@@ -582,7 +621,7 @@ namespace User.BDHExternalControls
                         condition.ValueFormula = valuePicker.Expression;
                     }
                 });
-            conditionPanel.Children.Add(valuePicker);
+            conditionRow.Children.Add(valuePicker);
             
             var deleteButton = new Button
             {
@@ -591,18 +630,17 @@ namespace User.BDHExternalControls
                 Margin = new Thickness(0, 0, 0, 0),
                 Padding = new Thickness(8, 4, 8, 4)
             };
+            Grid.SetColumn(deleteButton, 3);
             deleteButton.Click += (sender, args) =>
             {
                 lock (_hapticsLock)
                 {
                     setting.Conditions.Remove(condition);
-                    parent.Children.Remove(conditionBorder);
+                    parent.Children.Remove(conditionRow);
                 }
             };
-            conditionPanel.Children.Add(deleteButton);
-            
-            conditionBorder.Child = conditionPanel;
-            parent.Children.Add(conditionBorder);
+            conditionRow.Children.Add(deleteButton);
+            parent.Children.Add(conditionRow);
         }
 
         private bool UpdateAutomaticSettings(DeviceSettings settings)
