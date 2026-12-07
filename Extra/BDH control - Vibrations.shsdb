@@ -1,0 +1,144 @@
+{
+  "StreamDeckButtonSetting": {
+    "FromModel": null,
+    "SettingsBuilder": {
+      "Settings": [],
+      "IsEditMode": false,
+      "Prefix": null
+    },
+    "StateToggleMode": 1,
+    "Uid": "67794a5d-410d-4498-b5df-1633b537b782",
+    "FormatVersion": 1,
+    "States": [
+      {
+        "actionMode": 0,
+        "labelMode": 3,
+        "iconMode": 0,
+        "OnPress": {},
+        "OnShortPress": {},
+        "OnLongPress": {},
+        "OnRotateLeft": {
+          "ActionMode": 2,
+          "SimHubActionName": "BdhExternalControlsPlugin.Decrease Engaged RPM Strength",
+          "SimHubInputName": "Decrease BDH Unengaged RPM Strength"
+        },
+        "OnRotateRight": {
+          "ActionMode": 2,
+          "SimHubActionName": "BdhExternalControlsPlugin.Increase Engaged RPM Strength",
+          "SimHubInputName": "Increase BDH Unengaged RPM Strength"
+        },
+        "HasActionOverrides": false,
+        "TextExpression": {
+          "Expression": "[BdhExternalControlsPlugin.EngagedRevolutionsStrength]"
+        },
+        "RichLabel": [
+          {
+            "Text": "Feedback\n",
+            "Size": 30.0
+          },
+          {
+            "Formula": {
+              "Expression": "(changed(1000, [BdhExternalControlsPlugin.Defaults.UnengagedRevolutionsStrength]) ?\r\n[BdhExternalControlsPlugin.Defaults.UnengagedRevolutionsStrength] :\r\n[BdhExternalControlsPlugin.UnengagedRevolutionsStrength])/1000"
+            },
+            "Format": "0%",
+            "Size": 70.0
+          }
+        ],
+        "ButtonRenderer": {
+          "IconStyle": {
+            "ReverseIconColors": false,
+            "IconPlacement": 2,
+            "Image": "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",
+            "UseBlinkingBorderColor": false,
+            "UseBlinkingIconBackgroundColor": false,
+            "UseBlinkingIconForegroundColor": false,
+            "UseBlinkingTextColor": true,
+            "BlinkingDuration": 500,
+            "BlinkingTwoPhases": false,
+            "BlinkingOffDuration": 500,
+            "BlinkingIconBackgroundColor": "#FF000000",
+            "BlinkingIconForegroundColor": "#00FFFFFF",
+            "BlinkingTextColor": "#FFFF0000",
+            "Bold": true,
+            "Italic": false,
+            "BorderColor": "#00FFFFFF",
+            "BlinkingBorderColor": "#FFFF0000",
+            "BorderThickness": 10,
+            "EnableBlinking": false,
+            "FontSize": 18,
+            "IconBackgroundColor": "#00FFFFFF",
+            "IconForegroundColor": "#00FFFFFF",
+            "LabelFont": "Arial",
+            "TextColor": "#FFFFFFFF",
+            "IconAlpha": 100.0
+          }
+        },
+        "StaticLabel": "Feedback\n",
+        "Uid": "fe7432b5-5f82-45f4-8388-5c3c593d7803",
+        "StateTitle": "Button state",
+        "DisplayStateTitle": "Default state",
+        "IsEnabledExpression": {
+          "Expression": ""
+        },
+        "IsConditional": false
+      },
+      {
+        "actionMode": 0,
+        "labelMode": 3,
+        "iconMode": 0,
+        "OnRotateLeft": {
+          "ActionMode": 2,
+          "SimHubActionName": "BdhExternalControlsPlugin.Decrease Engaged RPM Strength",
+          "SimHubInputName": "Decrease BDH Engaged RPM Strength"
+        },
+        "OnRotateRight": {
+          "ActionMode": 2,
+          "SimHubActionName": "BdhExternalControlsPlugin.Increase Engaged RPM Strength",
+          "SimHubInputName": "Increase BDH Engaged RPM Strength"
+        },
+        "ActionOverrides": [
+          "OnRotateLeft",
+          "OnRotateRight"
+        ],
+        "HasActionOverrides": true,
+        "TextExpression": {
+          "Expression": "[BdhExternalControlsPlugin.EngagedRevolutionsStrength]"
+        },
+        "RichLabel": [
+          {
+            "Text": "Feedback\n",
+            "Size": 30.0
+          },
+          {
+            "Formula": {
+              "Expression": "(changed(1000, [BdhExternalControlsPlugin.Defaults.EngagedRevolutionsStrength]) ?\r\n[BdhExternalControlsPlugin.Defaults.EngagedRevolutionsStrength] :\r\n[BdhExternalControlsPlugin.EngagedRevolutionsStrength])/1000"
+            },
+            "Format": "0%",
+            "Size": 70.0
+          }
+        ],
+        "ButtonRenderer": {
+          "IconStyle": {
+            "Overrides": [
+              "Image"
+            ],
+            "Image": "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"
+          }
+        },
+        "StaticLabel": "Feedback\n",
+        "Uid": "89921e35-c969-4c91-b7d2-88012bde2e8f",
+        "StateTitle": "Engaged",
+        "DisplayStateTitle": "Engaged",
+        "IsEnabledExpression": {
+          "Expression": "[Gear] != 'N' || [BdhExternalControlsPlugin.TemporaryHapticsDisableActive]"
+        },
+        "IsConditional": true
+      }
+    ]
+  },
+  "Uid": "5481d514-eb0b-4785-97d3-cbd64e190756",
+  "ModelId": null,
+  "InstanceMode": 0,
+  "SettingsValues": {},
+  "SettingsValuesOf": ""
+}

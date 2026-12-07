@@ -1,0 +1,144 @@
+{
+  "StreamDeckButtonSetting": {
+    "FromModel": null,
+    "SettingsBuilder": {
+      "Settings": [],
+      "IsEditMode": false,
+      "Prefix": null
+    },
+    "StateToggleMode": 1,
+    "Uid": "67794a5d-410d-4498-b5df-1633b537b782",
+    "FormatVersion": 1,
+    "States": [
+      {
+        "actionMode": 0,
+        "labelMode": 3,
+        "iconMode": 0,
+        "OnPress": {},
+        "OnShortPress": {},
+        "OnLongPress": {},
+        "OnRotateLeft": {
+          "ActionMode": 2,
+          "SimHubActionName": "BdhExternalControlsPlugin.Decrease Grinding Strength",
+          "SimHubInputName": "Decrease BDH Grinding Strenght"
+        },
+        "OnRotateRight": {
+          "ActionMode": 2,
+          "SimHubActionName": "BdhExternalControlsPlugin.Increase Grinding Strength",
+          "SimHubInputName": "Increase BDH Grinding Strenght"
+        },
+        "HasActionOverrides": false,
+        "TextExpression": {
+          "Expression": "[BdhExternalControlsPlugin.EngagedRevolutionsStrength]"
+        },
+        "RichLabel": [
+          {
+            "Text": "Grinding\n",
+            "Size": 40.0
+          },
+          {
+            "Formula": {
+              "Expression": "(changed(1000, [BdhExternalControlsPlugin.Defaults.GrindingStrength]) ?\r\n[BdhExternalControlsPlugin.Defaults.GrindingStrength] :\r\n[BdhExternalControlsPlugin.GrindingStrength])/1000"
+            },
+            "Format": "0%",
+            "Size": 70.0
+          }
+        ],
+        "ButtonRenderer": {
+          "IconStyle": {
+            "ReverseIconColors": false,
+            "IconPlacement": 2,
+            "Image": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+PGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRkZGRkZGIiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PGxpbmUgeDE9IjE4IiB5MT0iNSIgeDI9IjE4IiB5Mj0iMjQiLz48Y2lyY2xlIGN4PSIxOCIgY3k9IjMzIiByPSI4Ii8+PGNpcmNsZSBjeD0iMTgiIGN5PSIzMyIgcj0iMi41Ii8+PGxpbmUgeDE9IjM4IiB5MT0iOCIgeDI9IjM4IiB5Mj0iMjYiLz48cGF0aCBkPSJNMzMgMTMgTDM4IDggTDQzIDEzIi8+PC9nPjwvc3ZnPg0K",
+            "UseBlinkingBorderColor": false,
+            "UseBlinkingIconBackgroundColor": false,
+            "UseBlinkingIconForegroundColor": false,
+            "UseBlinkingTextColor": true,
+            "BlinkingDuration": 500,
+            "BlinkingTwoPhases": false,
+            "BlinkingOffDuration": 500,
+            "BlinkingIconBackgroundColor": "#FF000000",
+            "BlinkingIconForegroundColor": "#00FFFFFF",
+            "BlinkingTextColor": "#FFFF0000",
+            "Bold": true,
+            "Italic": false,
+            "BorderColor": "#00FFFFFF",
+            "BlinkingBorderColor": "#FFFF0000",
+            "BorderThickness": 10,
+            "EnableBlinking": false,
+            "FontSize": 18,
+            "IconBackgroundColor": "#00FFFFFF",
+            "IconForegroundColor": "#00FFFFFF",
+            "LabelFont": "Arial",
+            "TextColor": "#FFFFFFFF",
+            "IconAlpha": 100.0
+          }
+        },
+        "StaticLabel": "Grinding\n",
+        "Uid": "fe7432b5-5f82-45f4-8388-5c3c593d7803",
+        "StateTitle": "Button state",
+        "DisplayStateTitle": "Default state",
+        "IsEnabledExpression": {
+          "Expression": ""
+        },
+        "IsConditional": false
+      },
+      {
+        "actionMode": 0,
+        "labelMode": 3,
+        "iconMode": 0,
+        "OnRotateLeft": {
+          "ActionMode": 2,
+          "SimHubActionName": "BdhExternalControlsPlugin.Decrease Retention Strength",
+          "SimHubInputName": "Decrease BDH Retention Strenght"
+        },
+        "OnRotateRight": {
+          "ActionMode": 2,
+          "SimHubActionName": "BdhExternalControlsPlugin.Increase Retention Strength",
+          "SimHubInputName": "Increase BDH Retention Strenght"
+        },
+        "ActionOverrides": [
+          "OnRotateLeft",
+          "OnRotateRight"
+        ],
+        "HasActionOverrides": true,
+        "TextExpression": {
+          "Expression": "[BdhExternalControlsPlugin.EngagedRevolutionsStrength]"
+        },
+        "RichLabel": [
+          {
+            "Text": "Retention\n",
+            "Size": 40.0
+          },
+          {
+            "Formula": {
+              "Expression": "(changed(1000, [BdhExternalControlsPlugin.Defaults.RetentionStrength]) ?\r\n[BdhExternalControlsPlugin.Defaults.RetentionStrength] :\r\n[BdhExternalControlsPlugin.RetentionStrength])/1000"
+            },
+            "Format": "0%",
+            "Size": 70.0
+          }
+        ],
+        "ButtonRenderer": {
+          "IconStyle": {
+            "Overrides": [
+              "Image"
+            ],
+            "Image": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+PGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRkZGRkZGIiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PGxpbmUgeDE9IjE4IiB5MT0iNSIgeDI9IjE4IiB5Mj0iMjQiLz48Y2lyY2xlIGN4PSIxOCIgY3k9IjMzIiByPSI4Ii8+PGNpcmNsZSBjeD0iMTgiIGN5PSIzMyIgcj0iMi41Ii8+PGxpbmUgeDE9IjM4IiB5MT0iOCIgeDI9IjM4IiB5Mj0iMjYiLz48cGF0aCBkPSJNMzMgMjEgTDM4IDI2IEw0MyAyMSIvPjwvZz48L3N2Zz4NCg=="
+          }
+        },
+        "StaticLabel": "Retention\n",
+        "Uid": "c0ccde3c-a697-47a3-84a2-120cbf6d5518",
+        "StateTitle": "Button state",
+        "DisplayStateTitle": "Button state",
+        "IsEnabledExpression": {
+          "Expression": "[Gear] != 'N' || [BdhExternalControlsPlugin.TemporaryHapticsDisableActive]"
+        },
+        "IsConditional": true
+      }
+    ]
+  },
+  "Uid": "5481d514-eb0b-4785-97d3-cbd64e190756",
+  "ModelId": null,
+  "InstanceMode": 0,
+  "SettingsValues": {},
+  "SettingsValuesOf": ""
+}

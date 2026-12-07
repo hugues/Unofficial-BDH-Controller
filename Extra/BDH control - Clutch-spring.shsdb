@@ -1,0 +1,353 @@
+{
+  "StreamDeckButtonSetting": {
+    "FromModel": null,
+    "SettingsBuilder": {
+      "Settings": [],
+      "IsEditMode": false,
+      "Prefix": null
+    },
+    "StateToggleMode": 0,
+    "Uid": "67794a5d-410d-4498-b5df-1633b537b782",
+    "Drawings": [
+      {
+        "Type": "StateIcon",
+        "CustomPosition": false,
+        "Name": "State icon",
+        "Visible": true,
+        "X": 0.0,
+        "Y": 0.0,
+        "Width": 144.0,
+        "Height": 144.0,
+        "Opacity": 100.0,
+        "Uid": "dc7362ec-f853-4e1d-93f7-e0aa2a592b5f",
+        "ShownByDefault": true
+      },
+      {
+        "Type": "StateLabel",
+        "CustomPosition": false,
+        "Name": "State label",
+        "Visible": true,
+        "X": 0.0,
+        "Y": 52.0,
+        "Width": 144.0,
+        "Height": 40.0,
+        "Opacity": 100.0,
+        "Uid": "2c5aefbe-35cf-44fd-b0d5-937bdc98f29b",
+        "ShownByDefault": true
+      },
+      {
+        "Type": "ProgressBar",
+        "Value": 900.0,
+        "Minimum": 0.0,
+        "Maximum": 1000.0,
+        "Direction": 2,
+        "TrackColor": "#FF000000",
+        "FillColor": "#FFC0C0C0",
+        "UseGradient": true,
+        "UseMiddleColor": false,
+        "MiddleColor": "#FFFFB300",
+        "EndColor": "#FFE53935",
+        "CornerRadius": 4.0,
+        "Segments": 0,
+        "SegmentGap": 0.0,
+        "ShowTicks": false,
+        "MajorTicks": 10,
+        "MinorTicks": 0,
+        "TickColor": "#FFFFFFFF",
+        "TickLength": 13.0,
+        "TickThickness": 0.5,
+        "MinorTickLength": 5.0,
+        "MinorTickThickness": 1.0,
+        "TickOffset": 3.0,
+        "MinorTickOffset": 0.0,
+        "TickPlacement": 0,
+        "Name": "Bite point",
+        "Visible": true,
+        "X": 15.0,
+        "Y": 10.0,
+        "Width": 10.0,
+        "Height": 80.0,
+        "Opacity": 100.0,
+        "Uid": "0dac417d-c34e-426e-b6e2-128cc6175818",
+        "ShownByDefault": true,
+        "Bindings": {
+          "Value": {
+            "Formula": {
+              "Expression": "[BdhExternalControlsPlugin.ClutchBitingPoint]"
+            }
+          }
+        }
+      },
+      {
+        "Type": "ProgressBar",
+        "Value": 50.0,
+        "Minimum": 0.0,
+        "Maximum": 100.0,
+        "Direction": 2,
+        "TrackColor": "#00FFFFFF",
+        "FillColor": "#FF2ECC40",
+        "UseGradient": false,
+        "UseMiddleColor": false,
+        "MiddleColor": "#FFFFB300",
+        "EndColor": "#FFE53935",
+        "CornerRadius": 4.0,
+        "Segments": 1,
+        "SegmentGap": 0.0,
+        "ShowTicks": false,
+        "MajorTicks": 5,
+        "MinorTicks": 0,
+        "TickColor": "#FFFFFFFF",
+        "TickLength": 8.0,
+        "TickThickness": 2.0,
+        "MinorTickLength": 5.0,
+        "MinorTickThickness": 1.0,
+        "TickOffset": 0.0,
+        "MinorTickOffset": 0.0,
+        "TickPlacement": 0,
+        "Name": "Clutch",
+        "Visible": true,
+        "X": 30.0,
+        "Y": 10.0,
+        "Width": 10.0,
+        "Height": 80.0,
+        "Opacity": 100.0,
+        "Uid": "d2f10974-70d1-452b-a0f5-25f80d382c3d",
+        "ShownByDefault": true,
+        "Bindings": {
+          "FillColor": {
+            "Formula": {
+              "Expression": "maptwocolors(\r\nabs([Clutch]-([BdhExternalControlsPlugin.ClutchBitingPoint]/1000),\r\n0, .05, '#f00', '#ff0'\r\n)"
+            }
+          },
+          "Value": {
+            "Formula": {
+              "Expression": "[Clutch]"
+            }
+          }
+        }
+      },
+      {
+        "Type": "ProgressBar",
+        "Value": 30000.0,
+        "Minimum": 0.0,
+        "Maximum": 65536.0,
+        "Direction": 2,
+        "TrackColor": "#00FFFFFF",
+        "FillColor": "#FF2ECC40",
+        "UseGradient": false,
+        "UseMiddleColor": false,
+        "MiddleColor": "#FFFFB300",
+        "EndColor": "#FFE53935",
+        "CornerRadius": 4.0,
+        "Segments": 1,
+        "SegmentGap": 0.0,
+        "ShowTicks": false,
+        "MajorTicks": 5,
+        "MinorTicks": 0,
+        "TickColor": "#FFFFFFFF",
+        "TickLength": 8.0,
+        "TickThickness": 2.0,
+        "MinorTickLength": 5.0,
+        "MinorTickThickness": 1.0,
+        "TickOffset": 0.0,
+        "MinorTickOffset": 0.0,
+        "TickPlacement": 0,
+        "Name": "vJoy",
+        "Visible": true,
+        "X": 45.0,
+        "Y": 10.0,
+        "Width": 10.0,
+        "Height": 80.0,
+        "Opacity": 100.0,
+        "Uid": "057ec615-bfab-4c4a-a7fa-cd20a264f58f",
+        "ShownByDefault": true,
+        "Bindings": {
+          "FillColor": {
+            "Formula": {
+              "Expression": "maptwocolors(\r\nabs(([JoystickPlugin.vJoy_Device_Z] / 65535) - \r\n([BdhExternalControlsPlugin.ClutchBitingPoint]/1000)),\r\n0, .05, '#f00', '#ff0'\r\n)"
+            }
+          },
+          "Value": {
+            "Formula": {
+              "Expression": "[JoystickPlugin.vJoy_Device_Z]"
+            }
+          }
+        }
+      },
+      {
+        "Type": "Rectangle",
+        "FillColor": "#00FFFFFF",
+        "BorderColor": "#FFFFFFFF",
+        "BorderThickness": 6.0,
+        "CornerRadius": 0.0,
+        "InnerCornerRadius": 8.0,
+        "Name": "Rectangle 1",
+        "Visible": true,
+        "X": 0.0,
+        "Y": 0.0,
+        "Width": 200.0,
+        "Height": 100.0,
+        "Opacity": 100.0,
+        "Uid": "7e38c7ad-c8c6-4295-815c-c72bb5d37972",
+        "ShownByDefault": true,
+        "Bindings": {
+          "Visible": {
+            "Formula": {
+              "Expression": "[Clutch] >= ([BdhExternalControlsPlugin.ClutchBitingPoint]/10)"
+            }
+          }
+        }
+      }
+    ],
+    "FormatVersion": 1,
+    "States": [
+      {
+        "actionMode": 0,
+        "labelMode": 3,
+        "iconMode": 0,
+        "OnPress": {},
+        "OnShortPress": {},
+        "OnLongPress": {},
+        "OnRotateLeft": {
+          "ActionMode": 2,
+          "SimHubActionName": "BdhExternalControlsPlugin.Decrease Clutch Biting Point",
+          "SimHubInputName": "Decrease BDH Clutch Bite Point"
+        },
+        "OnRotateRight": {
+          "ActionMode": 2,
+          "SimHubActionName": "BdhExternalControlsPlugin.Increase Clutch Biting Point",
+          "SimHubInputName": "Increase BDH Clutch Bite Point"
+        },
+        "HasActionOverrides": false,
+        "TextExpression": {
+          "Expression": "[BdhExternalControlsPlugin.EngagedRevolutionsStrength]"
+        },
+        "RichLabel": [
+          {
+            "Formula": {
+              "Expression": "changed(1000, [JoystickPlugin.vJoy_Device_Z]) ?\r\n'Clutch':'Bite Point'"
+            },
+            "Size": 30.0
+          },
+          {
+            "Text": "\n"
+          },
+          {
+            "Text": " ",
+            "Size": 50.0
+          },
+          {
+            "Formula": {
+              "Expression": "changed(1000, [JoystickPlugin.vJoy_Device_Z]) ?\r\n[JoystickPlugin.vJoy_Device_Z]/65536 :\r\n[BdhExternalControlsPlugin.Defaults.ClutchBitingPoint]/1000"
+            },
+            "Format": "0%",
+            "Size": 70.0
+          }
+        ],
+        "ButtonRenderer": {
+          "IconStyle": {
+            "ReverseIconColors": false,
+            "IconPlacement": 2,
+            "Image": "PHN2ZyB3aWR0aD0iMTQ0IiBoZWlnaHQ9IjE0NCIgdmlld0JveD0iMCAwIDE0NCAxNDQiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxwYXRoIGQ9Ik02MS4xMjEzIDU5LjEyMTNDNTkuOTQ5NyA2MC4yOTI5IDU4LjA1MDMgNjAuMjkyOSA1Ni44Nzg3IDU5LjEyMTNDNTUuNzA3MSA1Ny45NDk3IDU1LjcwNzEgNTYuMDUwMyA1Ni44Nzg3IDU0Ljg3ODdMNjkuODc4NyA0MS44Nzg3QzcxLjA1MDMgNDAuNzA3MSA3Mi45NDk3IDQwLjcwNzEgNzQuMTIxMyA0MS44Nzg3TDg3LjEyMTMgNTQuODc4N0M4OC4yOTI5IDU2LjA1MDMgODguMjkyOSA1Ny45NDk3IDg3LjEyMTMgNTkuMTIxM0M4NS45NDk3IDYwLjI5MjkgODQuMDUwMyA2MC4yOTI5IDgyLjg3ODcgNTkuMTIxM0w3MiA0OC4yNDI2TDYxLjEyMTMgNTkuMTIxM1oiIGZpbGw9IiMxNTE1MTUiLz4KPHBhdGggZD0iTTYxLjEyMTMgODQuODc4N0M1OS45NDk3IDgzLjcwNzEgNTguMDUwMyA4My43MDcxIDU2Ljg3ODcgODQuODc4N0M1NS43MDcxIDg2LjA1MDMgNTUuNzA3MSA4Ny45NDk3IDU2Ljg3ODcgODkuMTIxM0w2OS44Nzg3IDEwMi4xMjFDNzEuMDUwMyAxMDMuMjkzIDcyLjk0OTcgMTAzLjI5MyA3NC4xMjEzIDEwMi4xMjFMODcuMTIxMyA4OS4xMjEzQzg4LjI5MjkgODcuOTQ5NyA4OC4yOTI5IDg2LjA1MDMgODcuMTIxMyA4NC44Nzg3Qzg1Ljk0OTcgODMuNzA3MSA4NC4wNTAzIDgzLjcwNzEgODIuODc4NyA4NC44Nzg3TDcyIDk1Ljc1NzRMNjEuMTIxMyA4NC44Nzg3WiIgZmlsbD0iIzE1MTUxNSIvPgo8L3N2Zz4K",
+            "UseBlinkingBorderColor": false,
+            "UseBlinkingIconBackgroundColor": false,
+            "UseBlinkingIconForegroundColor": false,
+            "UseBlinkingTextColor": true,
+            "BlinkingDuration": 500,
+            "BlinkingTwoPhases": false,
+            "BlinkingOffDuration": 500,
+            "BlinkingIconBackgroundColor": "#FF000000",
+            "BlinkingIconForegroundColor": "#00FFFFFF",
+            "BlinkingTextColor": "#FFFF0000",
+            "Bold": true,
+            "Italic": false,
+            "BorderColor": "#00FFFFFF",
+            "BlinkingBorderColor": "#FFFF0000",
+            "BorderThickness": 10,
+            "EnableBlinking": false,
+            "FontSize": 18,
+            "IconBackgroundColor": "#00FFFFFF",
+            "IconForegroundColor": "#00FFFFFF",
+            "LabelFont": "Arial",
+            "TextColor": "#FFFFFFFF",
+            "IconAlpha": 100.0
+          }
+        },
+        "StaticLabel": "\n ",
+        "Uid": "fe7432b5-5f82-45f4-8388-5c3c593d7803",
+        "StateTitle": "Button state",
+        "DisplayStateTitle": "Default state",
+        "IsEnabledExpression": {
+          "Expression": ""
+        },
+        "IsConditional": false
+      },
+      {
+        "actionMode": 0,
+        "labelMode": 3,
+        "iconMode": 0,
+        "OnRotateLeft": {
+          "ActionMode": 2,
+          "SimHubActionName": "BdhExternalControlsPlugin.Decrease Clutch Biting Point",
+          "SimHubInputName": "Decrease BDH Spring Strength"
+        },
+        "OnRotateRight": {
+          "ActionMode": 2,
+          "SimHubActionName": "BdhExternalControlsPlugin.Increase Clutch Biting Point",
+          "SimHubInputName": "Increase BDH Spring Strength"
+        },
+        "ActionOverrides": [
+          "OnRotateLeft",
+          "OnRotateRight"
+        ],
+        "HasActionOverrides": true,
+        "TextExpression": {
+          "Expression": "[BdhExternalControlsPlugin.EngagedRevolutionsStrength]"
+        },
+        "RichLabel": [
+          {
+            "Text": "Spring\n",
+            "Size": 40.0
+          },
+          {
+            "Text": " ",
+            "Size": 50.0
+          },
+          {
+            "Formula": {
+              "Expression": "[BdhExternalControlsPlugin.SpringStrength]/1000"
+            },
+            "Format": "0%",
+            "Size": 70.0
+          }
+        ],
+        "ButtonRenderer": {
+          "IconStyle": {
+            "Overrides": [
+              "Image"
+            ],
+            "Image": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+PGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRkZGRkZGIiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PGxpbmUgeDE9IjE0IiB5MT0iNiIgeDI9IjM0IiB5Mj0iNiIvPjxsaW5lIHgxPSIxNCIgeTE9IjQyIiB4Mj0iMzQiIHkyPSI0MiIvPjxwYXRoIGQ9Ik0yNCA2IFYxMCBMMTYgMTQgTDMyIDE5IEwxNiAyNCBMMzIgMjkgTDE2IDM0IEwyNCAzOCBWNDIiLz48L2c+PC9zdmc+DQo="
+          }
+        },
+        "StaticLabel": "Spring\n ",
+        "Uid": "efaebb50-711f-4b37-a327-b552fe893980",
+        "DrawingExceptions": [
+          "d2f10974-70d1-452b-a0f5-25f80d382c3d",
+          "0dac417d-c34e-426e-b6e2-128cc6175818",
+          "057ec615-bfab-4c4a-a7fa-cd20a264f58f"
+        ],
+        "StateTitle": "Button state",
+        "DisplayStateTitle": "Button state",
+        "IsEnabledExpression": {
+          "Expression": ""
+        },
+        "IsConditional": true
+      }
+    ]
+  },
+  "Uid": "5481d514-eb0b-4785-97d3-cbd64e190756",
+  "ModelId": null,
+  "InstanceMode": 0,
+  "SettingsValues": {},
+  "SettingsValuesOf": ""
+}
