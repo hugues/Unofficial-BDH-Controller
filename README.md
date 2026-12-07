@@ -7,9 +7,18 @@ This plugin allows extended SimHub controls over your BDH H-Pattern Active Shi
 ## Key features
 
 - Exposes the main available properties from the official BDH Plugin
+
+    <img width="800" alt="BDH Properties" src="Extra/BDH Available properties.png" />
+  
 - Offers SimHub Actions for all available properties (increase/decrease or switch on/off/toggle),
   except for the orientation (for obvious reasons)
+
+    <img width="800" alt="BDH Controls" src="Extra/BDH Extended controls - bindings.png" />
+
 - Allows the user to define default values for all properties, and add any Conditional values based on Ncalc/javacript formulas
+
+    <img width="800" alt="BDH Extended values" src="Extra/BDH Extended simhub controls.png" />
+
 
 ## Examples
 
