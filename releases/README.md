@@ -49,6 +49,7 @@ Pour chaque paramètre (Clutch, Grinding, RPM, etc.):
   - Activation/désactivation par condition
   - Supprimer des conditions
 - La première condition activée qui fournit une valeur valide est mise en évidence ; aucune ligne n'est colorée si la valeur par défaut s'applique.
+- Faites glisser la poignée à gauche d'une condition pour modifier son ordre et donc sa priorité.
 
 ## 🔧 Paramètres configurables
 

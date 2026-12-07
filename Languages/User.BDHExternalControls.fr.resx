@@ -16,6 +16,7 @@
   <data name="BDHExternalControls_Disable" xml:space="preserve"><value>Désactiver : {0}</value></data>
   <data name="BDHExternalControls_Toggle" xml:space="preserve"><value>Basculer : {0}</value></data>
   <data name="BDHExternalControls_ConditionActiveColumn" xml:space="preserve"><value>Actif</value></data>
+  <data name="BDHExternalControls_ReorderCondition" xml:space="preserve"><value>Glisser pour réorganiser cette condition</value></data>
   <data name="BDHExternalControls_DefaultValue" xml:space="preserve"><value>Valeur par défaut</value></data>
   <data name="BDHExternalControls_EnableByDefault" xml:space="preserve"><value>Activé</value></data>
   <data name="BDHExternalControls_CurrentValue" xml:space="preserve"><value>Valeur courante</value></data>

@@ -11,6 +11,7 @@ using System.ComponentModel;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using User.ActiveShifter;
@@ -27,6 +28,7 @@ namespace User.BDHExternalControls
         private const int MaximumSetting = 1000;
         private const int AdjustmentStep = 10;
         private const string TemporaryHapticsInput = "Temporary Disable Haptics";
+        private const string ConditionDragFormat = "BDHExternalControls.ConditionRow";
         private static readonly Brush ActiveConditionBackground =
             new SolidColorBrush(Color.FromArgb(110, 30, 144, 255));
 
@@ -563,18 +565,20 @@ namespace User.BDHExternalControls
             });
 
             var conditionHeaders = CreateConditionRow();
-            conditionHeaders.Children.Add(new TextBlock
+            var activeHeader = new TextBlock
             {
                 Text = SLoc.GetValue("BDHExternalControls_ConditionActiveColumn", "Active"),
                 FontWeight = FontWeights.SemiBold
-            });
+            };
+            Grid.SetColumn(activeHeader, 1);
+            conditionHeaders.Children.Add(activeHeader);
             var testHeader = new TextBlock
             {
                 Text = SLoc.GetValue("BDHExternalControls_ConditionColumn", "Condition"),
                 FontWeight = FontWeights.SemiBold,
                 Margin = new Thickness(0, 0, 8, 0)
             };
-            Grid.SetColumn(testHeader, 1);
+            Grid.SetColumn(testHeader, 2);
             conditionHeaders.Children.Add(testHeader);
             var valueHeader = new TextBlock
             {
@@ -582,7 +586,7 @@ namespace User.BDHExternalControls
                 FontWeight = FontWeights.SemiBold,
                 Margin = new Thickness(0, 0, 8, 0)
             };
-            Grid.SetColumn(valueHeader, 2);
+            Grid.SetColumn(valueHeader, 3);
             conditionHeaders.Children.Add(valueHeader);
             conditionsSection.Children.Add(conditionHeaders);
 
@@ -628,6 +632,7 @@ namespace User.BDHExternalControls
         private static Grid CreateConditionRow()
         {
             var row = new Grid { Margin = new Thickness(0, 4, 0, 4) };
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(32) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(70) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -639,6 +644,90 @@ namespace User.BDHExternalControls
         {
             var conditionRow = CreateConditionRow();
             conditionRow.Tag = condition;
+            conditionRow.AllowDrop = true;
+
+            var dragHandle = new TextBlock
+            {
+                Text = "↕",
+                FontSize = 20,
+                Cursor = Cursors.SizeAll,
+                Background = Brushes.Transparent,
+                TextAlignment = TextAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                ToolTip = SLoc.GetValue("BDHExternalControls_ReorderCondition", "Drag to reorder this condition")
+            };
+            System.Windows.Automation.AutomationProperties.SetName(dragHandle,
+                SLoc.GetValue("BDHExternalControls_ReorderCondition", "Drag to reorder this condition"));
+            Point dragStart = new Point();
+            dragHandle.PreviewMouseLeftButtonDown += (sender, args) =>
+            {
+                dragStart = args.GetPosition(dragHandle);
+                dragHandle.CaptureMouse();
+                args.Handled = true;
+            };
+            dragHandle.PreviewMouseMove += (sender, args) =>
+            {
+                if (!dragHandle.IsMouseCaptured || args.LeftButton != MouseButtonState.Pressed)
+                {
+                    return;
+                }
+
+                Point position = args.GetPosition(dragHandle);
+                if (Math.Abs(position.X - dragStart.X) < SystemParameters.MinimumHorizontalDragDistance &&
+                    Math.Abs(position.Y - dragStart.Y) < SystemParameters.MinimumVerticalDragDistance)
+                {
+                    return;
+                }
+
+                dragHandle.ReleaseMouseCapture();
+                DragDrop.DoDragDrop(dragHandle, new DataObject(ConditionDragFormat, conditionRow), DragDropEffects.Move);
+                args.Handled = true;
+            };
+            dragHandle.PreviewMouseLeftButtonUp += (sender, args) => dragHandle.ReleaseMouseCapture();
+            conditionRow.Children.Add(dragHandle);
+
+            var dropIndicator = new Border
+            {
+                Background = Brushes.DodgerBlue,
+                Height = 3,
+                Visibility = Visibility.Collapsed,
+                IsHitTestVisible = false
+            };
+            Grid.SetColumnSpan(dropIndicator, 5);
+            Panel.SetZIndex(dropIndicator, 1);
+            conditionRow.PreviewDragOver += (sender, args) =>
+            {
+                var source = args.Data.GetData(ConditionDragFormat, false) as Grid;
+                if (source == null || !parent.Children.Contains(source))
+                {
+                    dropIndicator.Visibility = Visibility.Collapsed;
+                    args.Effects = DragDropEffects.None;
+                }
+                else
+                {
+                    dropIndicator.VerticalAlignment = args.GetPosition(conditionRow).Y < conditionRow.ActualHeight / 2
+                        ? VerticalAlignment.Top
+                        : VerticalAlignment.Bottom;
+                    dropIndicator.Visibility = Visibility.Visible;
+                    args.Effects = DragDropEffects.Move;
+                }
+                args.Handled = true;
+            };
+            conditionRow.DragLeave += (sender, args) => dropIndicator.Visibility = Visibility.Collapsed;
+            conditionRow.PreviewDrop += (sender, args) =>
+            {
+                dropIndicator.Visibility = Visibility.Collapsed;
+                var source = args.Data.GetData(ConditionDragFormat, false) as Grid;
+                bool afterTarget = args.GetPosition(conditionRow).Y >= conditionRow.ActualHeight / 2;
+                lock (_hapticsLock)
+                {
+                    args.Effects = MoveCondition(parent, setting, source, conditionRow, afterTarget)
+                        ? DragDropEffects.Move
+                        : DragDropEffects.None;
+                }
+                args.Handled = true;
+            };
             
             var enableCheckBox = new CheckBox
             {
@@ -646,6 +735,7 @@ namespace User.BDHExternalControls
                 VerticalAlignment = VerticalAlignment.Center,
                 ToolTip = SLoc.GetValue("BDHExternalControls_ConditionEnabled", "Condition enabled")
             };
+            Grid.SetColumn(enableCheckBox, 1);
             System.Windows.Automation.AutomationProperties.SetName(enableCheckBox,
                 SLoc.GetValue("BDHExternalControls_ConditionEnabled", "Condition enabled"));
             enableCheckBox.Checked += (sender, args) =>
@@ -674,7 +764,7 @@ namespace User.BDHExternalControls
                 Margin = new Thickness(0, 0, 8, 0),
                 ToolTip = SLoc.GetValue("BDHExternalControls_ConditionTest", "Condition test (must return true/false)")
             };
-            Grid.SetColumn(conditionPicker, 1);
+            Grid.SetColumn(conditionPicker, 2);
             DependencyPropertyDescriptor.FromProperty(FormulaPickerBase.ExpressionProperty, typeof(FormulaPicker))
                 .AddValueChanged(conditionPicker, (sender, args) =>
                 {
@@ -696,7 +786,7 @@ namespace User.BDHExternalControls
                     ? SLoc.GetValue("BDHExternalControls_ValueFormulaBool", "Value if condition is true (true/false or 1/0)")
                     : SLoc.GetValue("BDHExternalControls_ValueFormula", "Value if condition is true (0-1000)")
             };
-            Grid.SetColumn(valuePicker, 2);
+            Grid.SetColumn(valuePicker, 3);
             DependencyPropertyDescriptor.FromProperty(FormulaPickerBase.ExpressionProperty, typeof(FormulaPicker))
                 .AddValueChanged(valuePicker, (sender, args) =>
                 {
@@ -715,7 +805,7 @@ namespace User.BDHExternalControls
                 Margin = new Thickness(0, 0, 0, 0),
                 Padding = new Thickness(8, 4, 8, 4)
             };
-            Grid.SetColumn(deleteButton, 3);
+            Grid.SetColumn(deleteButton, 4);
             deleteButton.Click += (sender, args) =>
             {
                 lock (_hapticsLock)
@@ -726,7 +816,44 @@ namespace User.BDHExternalControls
                 }
             };
             conditionRow.Children.Add(deleteButton);
+            conditionRow.Children.Add(dropIndicator);
             parent.Children.Add(conditionRow);
+        }
+
+        private static bool MoveCondition(StackPanel parent, ConditionalValue setting, Grid source, Grid target, bool afterTarget)
+        {
+            if (source == null || target == null)
+            {
+                return false;
+            }
+
+            int oldIndex = parent.Children.IndexOf(source);
+            int targetIndex = parent.Children.IndexOf(target);
+            if (oldIndex < 0 || targetIndex < 0 ||
+                oldIndex >= setting.Conditions.Count || targetIndex >= setting.Conditions.Count ||
+                !ReferenceEquals(setting.Conditions[oldIndex], source.Tag) ||
+                !ReferenceEquals(setting.Conditions[targetIndex], target.Tag))
+            {
+                return false;
+            }
+
+            int newIndex = targetIndex + (afterTarget ? 1 : 0);
+            if (oldIndex < newIndex)
+            {
+                newIndex--;
+            }
+            if (newIndex == oldIndex)
+            {
+                return false;
+            }
+
+            Condition condition = setting.Conditions[oldIndex];
+            setting.Conditions.RemoveAt(oldIndex);
+            setting.Conditions.Insert(newIndex, condition);
+            parent.Children.RemoveAt(oldIndex);
+            parent.Children.Insert(newIndex, source);
+            setting.ActiveCondition = null;
+            return true;
         }
 
         private bool UpdateAutomaticSettings(DeviceSettings settings)
