@@ -26,3 +26,8 @@ This plugin allows extended SimHub controls over your BDH H-Pattern Active Shi
 - Lowers the grind effects to match current RPM
 - Disable the grind effects (value set to 0) when the engine is Off, or no game is launched
 - De-activates the haptics when launching any unsupported game such as truck simulators
+
+### StreamDeck integration
+
+- <img width="400" alt="BDH StreamDeck+ 1" src="Extra/Streamdeck + - Sample 1.png" />
+- <img width="400" alt="BDH StreamDeck+ 2" src="Extra/Streamdeck + - Sample 2.png" />
