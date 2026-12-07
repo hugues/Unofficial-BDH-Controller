@@ -1,4 +1,4 @@
-BDH External Controls 0.5.5.8
+BDH External Controls 0.5.5.9
 
 Prerequis : .NET Framework 4.8.1 doit etre installe sur la machine SimHub.
 
@@ -6,25 +6,26 @@ Prerequis : .NET Framework 4.8.1 doit etre installe sur la machine SimHub.
 2. Copiez User.BDHExternalControls.dll dans le dossier d'installation SimHub,
    en remplacant uniquement le DLL du compagnon s'il existe deja.
 3. Copiez les deux fichiers du dossier Languages dans le dossier Languages
-   de SimHub. Ne remplacez pas User.ActiveShifter.dll.
+   de SimHub et le fichier de fr dans le dossier fr de SimHub.
+   Ne remplacez pas User.ActiveShifter.dll.
 4. Relancez SimHub et ouvrez BDH External Controls dans le menu lateral.
 5. Dans l'onglet "Commandes", associez "Temporary Disable Haptics" et
-   ouvrez les sections pour associer les autres commandes.
-6. Dans l'onglet "Parametres", ouvrez les sections pour modifier les valeurs
-   et les conditions. Chaque condition est affichee sur une ligne.
-   "Augmenter" et "Diminuer" modifient la valeur de 10.
-7. Pour un parametre, utilisez d'abord l'editeur de formule SimHub pour saisir
-   une constante ou une formule NCalc/JavaScript, puis cochez "Valeur
-   automatique". Tant que la formule est vide, aucune valeur n'est appliquee.
-   Une valeur numerique est arrondie et limitee entre 0 et 1000 ; une option
-   booleenne accepte true, false, 1 ou 0. Les commandes manuelles de ce
-   parametre sont ignorees tant que son mode automatique est actif.
-   Par exemple, utilisez 500 en NCalc ou "return 500;" en JavaScript.
-   Les formules sont enregistrees a la fermeture normale de SimHub.
-   Si une formule est invalide, la derniere valeur est conservee et une erreur
-   est inscrite dans le journal SimHub.
-   NCalc a ete teste hors SimHub ; l'execution JavaScript et les changements
-   sur le levier restent a valider dans SimHub avec cette version d'essai.
+   les autres commandes souhaitees ; tous les blocs sont visibles.
+6. Dans l'onglet "Parametres", modifiez la valeur par defaut et consultez la
+   valeur courante de chaque parametre. "Augmenter" et "Diminuer" modifient
+   la valeur par defaut de 10.
+7. Ajoutez si besoin des conditions avec les editeurs de formule SimHub.
+   Une condition activee dont le test est vrai fournit sa valeur NCalc ou
+   JavaScript si celle-ci est valide. La premiere condition valide est
+   prioritaire et mise en evidence. Faites glisser sa poignee pour modifier
+   l'ordre ; si aucune condition ne s'applique, la valeur par defaut est
+   utilisee. Les valeurs numeriques sont arrondies et limitees entre 0 et
+   1000 ; les valeurs booleennes acceptent true, false, 1 ou 0.
+   Les reglages sont enregistres a la fermeture normale de SimHub. Les
+   formules invalides sont signalees dans le journal SimHub.
+   La compilation et les interactions WPF ont ete verifiees hors SimHub ;
+   l'execution des formules et les changements sur le levier restent a
+   verifier dans SimHub.
 
 La commande doit emettre un appui maintenu et un relachement. Si SimHub ne
 reconnait pas directement l'axe analogique de la pedale comme une commande

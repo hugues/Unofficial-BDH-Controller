@@ -2,30 +2,34 @@
 
 ## 📦 Installation
 
-1. **Extraire le contenu du ZIP** dans votre dossier SimHub plugins:
+1. **Fermer SimHub**, puis copier `User.BDHExternalControls.dll` dans le dossier d'installation SimHub :
    ```
-   C:\Program Files (x86)\SimHub\Plugins\
-   ```
-
-2. **Structure attendue après extraction:**
-   ```
-   Plugins/
-   └── User.BDHExternalControls/
-       ├── User.BDHExternalControls.dll
-       ├── User.BDHExternalControls.pdb  (optionnel, pour débogage)
-       └── fr/
-           └── User.BDHExternalControls.resources.dll
+   C:\Program Files (x86)\SimHub\
    ```
 
-3. **Redémarrer SimHub** pour charger le plugin
+2. Copier les deux fichiers du dossier `Languages` dans le dossier `Languages` de SimHub et le fichier de `fr` dans son dossier `fr`. Ne remplacez pas `User.ActiveShifter.dll`.
+
+3. **Contenu de l'archive :**
+   ```
+   User.BDHExternalControls.dll
+   User.BDHExternalControls.pdb  (optionnel, pour débogage)
+   fr/User.BDHExternalControls.resources.dll
+   Languages/User.BDHExternalControls.resx
+   Languages/User.BDHExternalControls.fr.resx
+   Installation-BDHExternalControls.txt
+   ```
+
+4. **Redémarrer SimHub** pour charger le plugin
 
 ## 📋 Contenu du package
 
 | Fichier | Description |
 |---------|-------------|
-| `User.BDHExternalControls.dll` | Plugin principal (39 KB) |
-| `User.BDHExternalControls.pdb` | Symboles de débogage (15 KB) |
-| `fr/User.BDHExternalControls.resources.dll` | Ressources localisées français (6.5 KB) |
+| `User.BDHExternalControls.dll` | Plugin principal |
+| `User.BDHExternalControls.pdb` | Symboles de débogage |
+| `fr/User.BDHExternalControls.resources.dll` | Ressources localisées français |
+| `Languages/` | Fichiers de langue SimHub |
+| `Installation-BDHExternalControls.txt` | Instructions d'installation |
 
 ## ⚙️ Prérequis
 
@@ -63,8 +67,8 @@ L'onglet **Commandes** affiche toutes les associations dans des blocs séparés,
 | Unengaged RPM Strength | Numérique | 0 | Force au débrayage à haut régime |
 | Engaged RPM Strength | Numérique | 0 | Force à l'enclenchement |
 | Spring Strength | Numérique | 0 | Force du ressort de rappel |
-| Haptics | Booléen | Activé | Activer/désactiver les retours haptiques |
-| Global Haptics Enable | Booléen | Activé | Paramètre global pour les haptiques |
+| Haptics | Booléen | Désactivé | Activer/désactiver les retours haptiques |
+| Global Haptics Enable | Booléen | Désactivé | Paramètre global pour les haptiques |
 
 ## 📝 Exemple de condition
 
@@ -124,15 +128,15 @@ En cas de problème:
 
 Pour mettre à jour:
 1. Télécharger le nouveau package
-2. Remplacer les fichiers dans le dossier `Plugins/User.BDHExternalControls/`
+2. Remplacer le DLL dans le dossier SimHub et les fichiers de langue dans ses dossiers `Languages` et `fr`
 3. Redémarrer SimHub
 
 ## 📄 Licence
 
 Développé comme prototype pour le BDH Active Shifter
-Version: 0.5.5.7+
+Version: 0.5.5.9
 
 ---
 
-**Version du package:** Voir le nom du fichier ZIP (format: `<commit_hash>_<timestamp>`)
+**Version du package:** Voir le numéro de version dans le nom du ZIP de release.
 **Dernière mise à jour:** Vérifiez la date de modification du fichier ZIP
