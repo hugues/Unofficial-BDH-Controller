@@ -42,6 +42,7 @@
 ### Système de conditions avancé
 Pour chaque paramètre (Clutch, Grinding, RPM, etc.):
 - **Valeur par défaut** configurable
+- **Valeur courante** en lecture seule, actualisée automatiquement : réglage du plugin BDH (ou indisponible si celui-ci est absent), ou état global pour les haptiques
 - **Conditions multiples** avec:
   - Test de condition (formule NCalc)
   - Valeur si condition vraie

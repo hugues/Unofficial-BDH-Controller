@@ -16,6 +16,15 @@
   <data name="BDHExternalControls_Disable" xml:space="preserve"><value>Désactiver : {0}</value></data>
   <data name="BDHExternalControls_Toggle" xml:space="preserve"><value>Basculer : {0}</value></data>
   <data name="BDHExternalControls_ConditionActiveColumn" xml:space="preserve"><value>Actif</value></data>
+  <data name="BDHExternalControls_DefaultValue" xml:space="preserve"><value>Valeur par défaut</value></data>
+  <data name="BDHExternalControls_EnableByDefault" xml:space="preserve"><value>Activé</value></data>
+  <data name="BDHExternalControls_CurrentValue" xml:space="preserve"><value>Valeur courante</value></data>
+  <data name="BDHExternalControls_Unavailable" xml:space="preserve"><value>Indisponible</value></data>
+  <data name="BDHExternalControls_Enabled" xml:space="preserve"><value>Activé</value></data>
+  <data name="BDHExternalControls_Disabled" xml:space="preserve"><value>Désactivé</value></data>
+  <data name="BDHExternalControls_Conditions" xml:space="preserve"><value>Conditions</value></data>
+  <data name="BDHExternalControls_GlobalHapticsLabel" xml:space="preserve"><value>Activation globale des effets haptiques</value></data>
+  <data name="BDHExternalControls_HapticsLabel" xml:space="preserve"><value>Effets haptiques</value></data>
   <data name="BDHExternalControls_ConditionColumn" xml:space="preserve"><value>Condition</value></data>
   <data name="BDHExternalControls_ValueColumn" xml:space="preserve"><value>Formule de valeur</value></data>
   <data name="BDHExternalControls_Automatic" xml:space="preserve"><value>Valeur automatique</value></data>
