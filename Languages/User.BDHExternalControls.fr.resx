@@ -28,5 +28,4 @@
   <data name="BDHExternalControls_EngagedRpmStrength" xml:space="preserve"><value>Intensité du régime avec rapport engagé</value></data>
   <data name="BDHExternalControls_SpringStrength" xml:space="preserve"><value>Force du ressort</value></data>
   <data name="BDHExternalControls_Haptics" xml:space="preserve"><value>Effets haptiques</value></data>
-  <data name="BDHExternalControls_InvertOrientation" xml:space="preserve"><value>Inversion de l'orientation</value></data>
 </root>

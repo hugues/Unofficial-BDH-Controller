@@ -28,5 +28,4 @@
   <data name="BDHExternalControls_EngagedRpmStrength" xml:space="preserve"><value>Engaged RPM Strength</value></data>
   <data name="BDHExternalControls_SpringStrength" xml:space="preserve"><value>Spring Strength</value></data>
   <data name="BDHExternalControls_Haptics" xml:space="preserve"><value>Haptics</value></data>
-  <data name="BDHExternalControls_InvertOrientation" xml:space="preserve"><value>Invert Orientation</value></data>
 </root>

@@ -60,7 +60,6 @@ Pour chaque paramètre (Clutch, Grinding, RPM, etc.):
 | Spring Strength | Numérique | 0 | Force du ressort de rappel |
 | Haptics | Booléen | Activé | Activer/désactiver les retours haptiques |
 | Global Haptics Enable | Booléen | Activé | Paramètre global pour les haptiques |
-| Invert Orientation | Booléen | Désactivé | Inverser l'orientation du levier |
 
 ## 📝 Exemple de condition
 

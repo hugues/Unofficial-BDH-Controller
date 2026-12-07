@@ -97,7 +97,6 @@ namespace User.BDHExternalControls
             AddNumericSection(content, bindings, "Spring Strength", "SpringStrength");
 
             AddHapticsSection(content, bindings);
-            AddBooleanSection(content, bindings, "Invert Orientation", "InvertOrientation");
 
             var tabs = new SHTabControl();
             tabs.Items.Add(new SHTabItem
@@ -137,7 +136,6 @@ namespace User.BDHExternalControls
                     bdhPlugin.DeviceController.IsConnected;
             }, false);
             RegisterSettingProperty("HapticsEnabled", settings => settings.IsEnabled, false);
-            RegisterSettingProperty("IsInverted", settings => settings.IsInverted, false);
             RegisterSettingProperty("ClutchBitingPoint", settings => settings.ClutchBitingPoint, -1);
             RegisterSettingProperty("GrindingStrength", settings => settings.GrindingStrength, -1);
             RegisterSettingProperty("RetentionStrength", settings => settings.RetentionStrength, -1);
@@ -159,7 +157,6 @@ namespace User.BDHExternalControls
             RegisterDefaultsProperty("SpringStrength", () => _automaticSettings.Values["Spring Strength"].DefaultValue, -1);
             RegisterDefaultsProperty("Haptics", () => _automaticSettings.Values["Haptics"].DefaultBoolean, false);
             RegisterDefaultsProperty("GlobalHapticsEnable", () => _automaticSettings.Values["Global Haptics Enable"].DefaultBoolean, false);
-            RegisterDefaultsProperty("IsInverted", () => _automaticSettings.Values["Invert Orientation"].DefaultBoolean, false);
 
             RegisterNumeric(
                 "Clutch Biting Point",
@@ -190,10 +187,6 @@ namespace User.BDHExternalControls
                 "Haptics",
                 settings => settings.IsEnabled,
                 (settings, value) => settings.IsEnabled = value);
-            RegisterBoolean(
-                "Invert Orientation",
-                settings => settings.IsInverted,
-                (settings, value) => settings.IsInverted = value);
 
             RegisterGlobalBoolean(
                 "Global Haptics Enable",
@@ -297,22 +290,6 @@ namespace User.BDHExternalControls
                 string.Format(SLoc.GetValue("BDHExternalControls_Increase", "Increase {0}"), title));
             AddEditor(bindingPanel, "Decrease " + actionName,
                 string.Format(SLoc.GetValue("BDHExternalControls_Decrease", "Decrease {0}"), title));
-            AddSection(bindings, title, bindingPanel);
-        }
-
-        private void AddBooleanSection(Panel parent, Panel bindings, string actionName, string localizationKey)
-        {
-            string title = SLoc.GetValue("BDHExternalControls_" + localizationKey, actionName);
-            var panel = new StackPanel();
-            AddAutomaticEditor(panel, actionName, true);
-            AddSection(parent, title, panel);
-            var bindingPanel = new StackPanel();
-            AddEditor(bindingPanel, "Enable " + actionName,
-                string.Format(SLoc.GetValue("BDHExternalControls_Enable", "Enable {0}"), title));
-            AddEditor(bindingPanel, "Disable " + actionName,
-                string.Format(SLoc.GetValue("BDHExternalControls_Disable", "Disable {0}"), title));
-            AddEditor(bindingPanel, "Toggle " + actionName,
-                string.Format(SLoc.GetValue("BDHExternalControls_Toggle", "Toggle {0}"), title));
             AddSection(bindings, title, bindingPanel);
         }
 
@@ -659,12 +636,6 @@ namespace User.BDHExternalControls
                 settings.EngagedRevolutionsStrength, value => settings.EngagedRevolutionsStrength = value);
             changed |= UpdateAutomaticNumeric("Spring Strength",
                 settings.SpringStrength, value => settings.SpringStrength = value);
-
-            if (TryAutomaticBoolean("Invert Orientation", out bool inverted) && settings.IsInverted != inverted)
-            {
-                settings.IsInverted = inverted;
-                changed = true;
-            }
 
             if (TryAutomaticBoolean("Global Haptics Enable", out bool globalHaptics))
             {
@@ -1143,7 +1114,7 @@ namespace User.BDHExternalControls
             {
                 "Clutch Biting Point", "Grinding Strength", "Retention Strength",
                 "Unengaged RPM Strength", "Engaged RPM Strength", "Spring Strength",
-                "Haptics", "Global Haptics Enable", "Invert Orientation"
+                "Haptics", "Global Haptics Enable"
             })
             {
                 if (!Values.ContainsKey(name))
