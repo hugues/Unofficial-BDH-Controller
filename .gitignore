@@ -5,3 +5,4 @@ extracted-*/
 payload-*/
 BDH-ActiveShifter-*.msi.zip
 User.BDHExternalControls-*-test.zip
+releases/*.zip
