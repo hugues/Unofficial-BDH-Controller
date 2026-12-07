@@ -71,14 +71,8 @@ namespace User.BDHExternalControls
             var content = new StackPanel { Margin = new Thickness(24), MinWidth = 760 };
             var bindings = new StackPanel { Margin = new Thickness(24) };
             var refreshValues = new List<Action<DeviceSettings>>();
-            bindings.Children.Add(new TextBlock
-            {
-                Text = SLoc.GetValue("BDHExternalControls_Title", "Temporary haptics control"),
-                FontSize = 20,
-                FontWeight = FontWeights.SemiBold,
-                Margin = new Thickness(0, 0, 0, 12)
-            });
-            bindings.Children.Add(new TextBlock
+            var temporaryHapticsBindings = new StackPanel();
+            temporaryHapticsBindings.Children.Add(new TextBlock
             {
                 Text = SLoc.GetValue(
                     "BDHExternalControls_Description",
@@ -86,12 +80,12 @@ namespace User.BDHExternalControls
                 TextWrapping = TextWrapping.Wrap,
                 Margin = new Thickness(0, 0, 0, 16)
             });
-            bindings.Children.Add(new ControlsEditor
+            temporaryHapticsBindings.Children.Add(new ControlsEditor
             {
                 ActionName = nameof(BdhExternalControlsPlugin) + "." + TemporaryHapticsInput,
                 FriendlyName = SLoc.GetValue("BDHExternalControls_Input", "Temporary Disable Haptics")
             });
-            bindings.Children.Add(new TextBlock
+            temporaryHapticsBindings.Children.Add(new TextBlock
             {
                 Text = SLoc.GetValue(
                     "BDHExternalControls_InputHint",
@@ -99,6 +93,9 @@ namespace User.BDHExternalControls
                 TextWrapping = TextWrapping.Wrap,
                 Margin = new Thickness(0, 16, 0, 0)
             });
+            AddSection(bindings,
+                SLoc.GetValue("BDHExternalControls_Title", "Temporary haptics control"),
+                temporaryHapticsBindings);
 
             AddNumericSection(content, bindings, refreshValues, "Clutch Biting Point", "ClutchBitingPoint", settings => settings.ClutchBitingPoint);
             AddNumericSection(content, bindings, refreshValues, "Grinding Strength", "GrindingStrength", settings => settings.GrindingStrength);
@@ -350,32 +347,33 @@ namespace User.BDHExternalControls
 
         private void AddHapticsSection(Panel parent, Panel bindings, List<Action<DeviceSettings>> refreshValues)
         {
-            string title = SLoc.GetValue("BDHExternalControls_HapticsSection", "Haptics Control");
-            var bindingPanel = new StackPanel();
+            string globalTitle = SLoc.GetValue("BDHExternalControls_GlobalHapticsLabel", "Global Haptics Enable");
+            string hapticsTitle = SLoc.GetValue("BDHExternalControls_HapticsLabel", "Haptics");
+            var globalBindings = new StackPanel();
+            var hapticsBindings = new StackPanel();
 
-            AddAutomaticEditor(parent, "Global Haptics Enable",
-                SLoc.GetValue("BDHExternalControls_GlobalHapticsLabel", "Global Haptics Enable"),
+            AddAutomaticEditor(parent, "Global Haptics Enable", globalTitle,
                 true, settings => _globalHapticsEnabled, false, refreshValues);
             
-            AddEditor(bindingPanel, "Enable Global Haptics Enable",
+            AddEditor(globalBindings, "Enable Global Haptics Enable",
                 SLoc.GetValue("BDHExternalControls_EnableGlobalHaptics", "Enable global haptics"));
-            AddEditor(bindingPanel, "Disable Global Haptics Enable",
+            AddEditor(globalBindings, "Disable Global Haptics Enable",
                 SLoc.GetValue("BDHExternalControls_DisableGlobalHaptics", "Disable global haptics"));
-            AddEditor(bindingPanel, "Toggle Global Haptics Enable",
+            AddEditor(globalBindings, "Toggle Global Haptics Enable",
                 SLoc.GetValue("BDHExternalControls_ToggleGlobalHaptics", "Toggle global haptics"));
             
-            AddAutomaticEditor(parent, "Haptics",
-                SLoc.GetValue("BDHExternalControls_HapticsLabel", "Haptics"),
+            AddAutomaticEditor(parent, "Haptics", hapticsTitle,
                 true, settings => settings.IsEnabled, true, refreshValues);
             
-            AddEditor(bindingPanel, "Enable Haptics",
+            AddEditor(hapticsBindings, "Enable Haptics",
                 SLoc.GetValue("BDHExternalControls_EnableHaptics", "Enable haptics"));
-            AddEditor(bindingPanel, "Disable Haptics",
+            AddEditor(hapticsBindings, "Disable Haptics",
                 SLoc.GetValue("BDHExternalControls_DisableHaptics", "Disable haptics"));
-            AddEditor(bindingPanel, "Toggle Haptics",
+            AddEditor(hapticsBindings, "Toggle Haptics",
                 SLoc.GetValue("BDHExternalControls_ToggleHaptics", "Toggle haptics"));
             
-            AddSection(bindings, title, bindingPanel);
+            AddSection(bindings, globalTitle, globalBindings);
+            AddSection(bindings, hapticsTitle, hapticsBindings);
         }
 
         private void AddAutomaticEditor(
@@ -395,17 +393,10 @@ namespace User.BDHExternalControls
             layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            var heading = new TextBlock
-            {
-                Text = title,
-                FontSize = 16,
-                FontWeight = FontWeights.SemiBold,
-                TextWrapping = TextWrapping.Wrap,
-                Margin = new Thickness(0, 0, 0, 8)
-            };
+            var heading = CreateSectionHeading(title);
             Grid.SetColumnSpan(heading, 2);
             layout.Children.Add(heading);
-            var separator = new Separator { Margin = new Thickness(0, 0, 0, 12) };
+            var separator = CreateSectionSeparator();
             Grid.SetRow(separator, 1);
             Grid.SetColumnSpan(separator, 2);
             layout.Children.Add(separator);
@@ -1077,12 +1068,28 @@ namespace User.BDHExternalControls
 
         private static void AddSection(Panel parent, string title, Panel content)
         {
-            parent.Children.Add(new Expander
+            var section = new StackPanel { Margin = new Thickness(0, 12, 0, 12) };
+            section.Children.Add(CreateSectionHeading(title));
+            section.Children.Add(CreateSectionSeparator());
+            section.Children.Add(content);
+            parent.Children.Add(section);
+        }
+
+        private static TextBlock CreateSectionHeading(string title)
+        {
+            return new TextBlock
             {
-                Header = title,
-                Content = content,
-                Margin = new Thickness(0, 12, 0, 0)
-            });
+                Text = title,
+                FontSize = 16,
+                FontWeight = FontWeights.SemiBold,
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 0, 0, 8)
+            };
+        }
+
+        private static Separator CreateSectionSeparator()
+        {
+            return new Separator { Margin = new Thickness(0, 0, 0, 12) };
         }
 
         private static void AddEditor(Panel parent, string actionName, string friendlyName)
