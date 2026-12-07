@@ -3,6 +3,7 @@ using SimHub.Plugins;
 using SimHub.Plugins.OutputPlugins.Dash.GLCDTemplating;
 using SimHub.Plugins.OutputPlugins.Dash.TemplatingCommon;
 using SimHub.Plugins.OutputPlugins.Dash.WPFUI;
+using SimHub.Plugins.Styles;
 using SimHub.Plugins.UI;
 using System;
 using System.Collections.Generic;
@@ -98,8 +99,8 @@ namespace User.BDHExternalControls
             AddHapticsSection(content, bindings);
             AddBooleanSection(content, bindings, "Invert Orientation", "InvertOrientation");
 
-            var tabs = new TabControl();
-            tabs.Items.Add(new TabItem
+            var tabs = new SHTabControl();
+            tabs.Items.Add(new SHTabItem
             {
                 Header = SLoc.GetValue("BDHExternalControls_SettingsTab", "Settings"),
                 Content = new ScrollViewer
@@ -108,7 +109,7 @@ namespace User.BDHExternalControls
                     Content = content
                 }
             });
-            tabs.Items.Add(new TabItem
+            tabs.Items.Add(new SHTabItem
             {
                 Header = SLoc.GetValue("BDHExternalControls_BindingsTab", "Bindings"),
                 Content = new ScrollViewer
