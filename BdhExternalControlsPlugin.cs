@@ -27,6 +27,8 @@ namespace User.BDHExternalControls
         private const int MaximumSetting = 1000;
         private const int AdjustmentStep = 10;
         private const string TemporaryHapticsInput = "Temporary Disable Haptics";
+        private static readonly Brush ActiveConditionBackground =
+            new SolidColorBrush(Color.FromArgb(110, 30, 144, 255));
 
         private readonly object _hapticsLock = new object();
         private bool _temporaryHapticsDisableHeld;
@@ -37,6 +39,11 @@ namespace User.BDHExternalControls
         private NCalcEngineBase _formulaEngine;
         private bool _automaticSendPending;
         private DateTime _nextAutomaticSendAttempt;
+
+        static BdhExternalControlsPlugin()
+        {
+            ActiveConditionBackground.Freeze();
+        }
 
         public PluginManager PluginManager { get; set; }
 
@@ -231,6 +238,13 @@ namespace User.BDHExternalControls
                 DevicePlugin bdhPlugin = pluginManager.GetPlugin<DevicePlugin>();
                 if (bdhPlugin == null || bdhPlugin.Settings == null)
                 {
+                    foreach (ConditionalValue setting in _automaticSettings.Values.Values)
+                    {
+                        if (setting != null)
+                        {
+                            setting.ActiveCondition = null;
+                        }
+                    }
                     return;
                 }
 
@@ -573,7 +587,18 @@ namespace User.BDHExternalControls
             conditionsSection.Children.Add(conditionHeaders);
 
             var conditionsPanel = new StackPanel { Margin = new Thickness(0, 0, 0, 8) };
-            
+            refreshValues.Add(settings =>
+            {
+                foreach (Grid row in conditionsPanel.Children)
+                {
+                    var condition = (Condition)row.Tag;
+                    row.Background = settings != null && condition.Enabled &&
+                        ReferenceEquals(setting.ActiveCondition, condition)
+                        ? ActiveConditionBackground
+                        : null;
+                }
+            });
+
             foreach (var condition in setting.Conditions)
             {
                 AddConditionEditor(conditionsPanel, name, setting, condition, isBoolean);
@@ -591,6 +616,7 @@ namespace User.BDHExternalControls
                 {
                     var newCondition = new Condition();
                     setting.Conditions.Add(newCondition);
+                    setting.ActiveCondition = null;
                     AddConditionEditor(conditionsPanel, name, setting, newCondition, isBoolean);
                 }
             };
@@ -612,6 +638,7 @@ namespace User.BDHExternalControls
         private void AddConditionEditor(StackPanel parent, string settingName, ConditionalValue setting, Condition condition, bool isBoolean)
         {
             var conditionRow = CreateConditionRow();
+            conditionRow.Tag = condition;
             
             var enableCheckBox = new CheckBox
             {
@@ -626,6 +653,7 @@ namespace User.BDHExternalControls
                 lock (_hapticsLock)
                 {
                     condition.Enabled = true;
+                    setting.ActiveCondition = null;
                 }
             };
             enableCheckBox.Unchecked += (sender, args) =>
@@ -633,6 +661,7 @@ namespace User.BDHExternalControls
                 lock (_hapticsLock)
                 {
                     condition.Enabled = false;
+                    setting.ActiveCondition = null;
                 }
             };
             conditionRow.Children.Add(enableCheckBox);
@@ -652,6 +681,7 @@ namespace User.BDHExternalControls
                     lock (_hapticsLock)
                     {
                         condition.ConditionFormula = conditionPicker.Expression;
+                        setting.ActiveCondition = null;
                     }
                 });
             conditionRow.Children.Add(conditionPicker);
@@ -673,6 +703,7 @@ namespace User.BDHExternalControls
                     lock (_hapticsLock)
                     {
                         condition.ValueFormula = valuePicker.Expression;
+                        setting.ActiveCondition = null;
                     }
                 });
             conditionRow.Children.Add(valuePicker);
@@ -690,6 +721,7 @@ namespace User.BDHExternalControls
                 lock (_hapticsLock)
                 {
                     setting.Conditions.Remove(condition);
+                    setting.ActiveCondition = null;
                     parent.Children.Remove(conditionRow);
                 }
             };
@@ -760,6 +792,7 @@ namespace User.BDHExternalControls
 
         private int EvaluateConditionalNumeric(string name, ConditionalValue setting)
         {
+            setting.ActiveCondition = null;
             foreach (var condition in setting.Conditions)
             {
                 if (!condition.Enabled)
@@ -770,6 +803,7 @@ namespace User.BDHExternalControls
                     object result = EvaluateFormula(name, condition.ValueFormula);
                     if (TryNumericValue(result, out double number))
                     {
+                        setting.ActiveCondition = condition;
                         setting.ErrorReported = false;
                         return (int)Math.Round(Math.Max(MinimumSetting, Math.Min(MaximumSetting, number)),
                             MidpointRounding.AwayFromZero);
@@ -786,6 +820,7 @@ namespace User.BDHExternalControls
 
         private bool EvaluateConditionalBoolean(string name, ConditionalValue setting)
         {
+            setting.ActiveCondition = null;
             foreach (var condition in setting.Conditions)
             {
                 if (!condition.Enabled)
@@ -796,11 +831,13 @@ namespace User.BDHExternalControls
                     object result = EvaluateFormula(name, condition.ValueFormula);
                     if (result is bool boolean)
                     {
+                        setting.ActiveCondition = condition;
                         setting.ErrorReported = false;
                         return boolean;
                     }
                     else if (TryNumericValue(result, out double number) && (number == 0 || number == 1))
                     {
+                        setting.ActiveCondition = condition;
                         setting.ErrorReported = false;
                         return number == 1;
                     }
@@ -1206,6 +1243,7 @@ namespace User.BDHExternalControls
         public int DefaultValue { get; set; } = 0;
         public bool DefaultBoolean { get; set; } = false;
         public List<Condition> Conditions { get; set; } = new List<Condition>();
+        internal Condition ActiveCondition;
         internal bool ErrorReported;
     }
 
