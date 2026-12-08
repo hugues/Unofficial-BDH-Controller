@@ -247,22 +247,21 @@ namespace User.BDHExternalControls
                         });
                     }
                     else
-                        {
-                            Application.Current?.Dispatcher.Invoke(() =>
-                            {
-                                officialPluginBlock.Text = "Not installed";
-                                officialPluginBlock.Foreground = new SolidColorBrush(Colors.Red);
-                            });
-                        }
-                    }
-                    catch
                     {
                         Application.Current?.Dispatcher.Invoke(() =>
                         {
-                            officialPluginBlock.Text = "Unable to verify";
-                            officialPluginBlock.Foreground = new SolidColorBrush(Colors.Orange);
+                            officialPluginBlock.Text = "Not installed";
+                            officialPluginBlock.Foreground = new SolidColorBrush(Colors.Red);
                         });
                     }
+                }
+                catch
+                {
+                    Application.Current?.Dispatcher.Invoke(() =>
+                    {
+                        officialPluginBlock.Text = "Unable to verify";
+                        officialPluginBlock.Foreground = new SolidColorBrush(Colors.Orange);
+                    });
                 }
             }
             catch
