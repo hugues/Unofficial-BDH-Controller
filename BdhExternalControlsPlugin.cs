@@ -801,27 +801,141 @@ namespace User.BDHExternalControls
                 FontWeight = FontWeights.SemiBold,
                 Margin = new Thickness(0, 4, 0, 4)
             });
-            var currentValue = new TextBlock
+            
+            if (isBoolean)
             {
-                Text = SLoc.GetValue("BDHExternalControls_Unavailable", "Unavailable"),
-                TextWrapping = TextWrapping.Wrap
-            };
-            defaultSection.Children.Add(currentValue);
-            refreshValues.Add(settings =>
-            {
-                if (requiresDevice && settings == null)
+                var currentValue = new TextBlock
                 {
-                    currentValue.Text = SLoc.GetValue("BDHExternalControls_Unavailable", "Unavailable");
-                    return;
-                }
+                    Text = SLoc.GetValue("BDHExternalControls_Unavailable", "Unavailable"),
+                    TextWrapping = TextWrapping.Wrap
+                };
+                defaultSection.Children.Add(currentValue);
+                refreshValues.Add(settings =>
+                {
+                    if (requiresDevice && settings == null)
+                    {
+                        currentValue.Text = SLoc.GetValue("BDHExternalControls_Unavailable", "Unavailable");
+                        return;
+                    }
 
-                object value = readCurrent(settings);
-                currentValue.Text = isBoolean
-                    ? ((bool)value
+                    object value = readCurrent(settings);
+                    currentValue.Text = ((bool)value
                         ? SLoc.GetValue("BDHExternalControls_Enabled", "Enabled")
-                        : SLoc.GetValue("BDHExternalControls_Disabled", "Disabled"))
-                    : Convert.ToString(value, CultureInfo.CurrentCulture);
-            });
+                        : SLoc.GetValue("BDHExternalControls_Disabled", "Disabled"));
+                });
+            }
+            else
+            {
+                var currentValuePanel = new StackPanel { Orientation = Orientation.Vertical, Margin = new Thickness(0, 0, 0, 8) };
+                
+                var currentButtonPanel = new Grid { Margin = new Thickness(0, 0, 0, 4) };
+                currentButtonPanel.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                currentButtonPanel.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                currentButtonPanel.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                
+                var decreaseCurrentButton = new Button
+                {
+                    Content = "-",
+                    Width = 30,
+                    Height = 30,
+                    Margin = new Thickness(0, 0, 4, 0),
+                    IsEnabled = !setting.AutoUpdateEnabled
+                };
+                
+                var currentTextBox = new TextBox
+                {
+                    Text = "0",
+                    MinWidth = 35,
+                    Height = 30,
+                    VerticalContentAlignment = VerticalAlignment.Center,
+                    Margin = new Thickness(0, 0, 4, 0),
+                    Padding = new Thickness(4),
+                    IsReadOnly = setting.AutoUpdateEnabled
+                };
+                Grid.SetColumn(currentTextBox, 1);
+                
+                var increaseCurrentButton = new Button
+                {
+                    Content = "+",
+                    Width = 30,
+                    Height = 30,
+                    IsEnabled = !setting.AutoUpdateEnabled
+                };
+                Grid.SetColumn(increaseCurrentButton, 2);
+                
+                decreaseCurrentButton.Click += (sender, args) =>
+                {
+                    lock (_hapticsLock)
+                    {
+                        if (!setting.AutoUpdateEnabled && int.TryParse(currentTextBox.Text, out int value))
+                        {
+                            int newValue = Clamp(value - AdjustmentStep);
+                            setting.OverrideValue = newValue;
+                            currentTextBox.Text = newValue.ToString();
+                            SendSettingToOfficialPlugin(name, newValue);
+                        }
+                    }
+                };
+                
+                increaseCurrentButton.Click += (sender, args) =>
+                {
+                    lock (_hapticsLock)
+                    {
+                        if (!setting.AutoUpdateEnabled && int.TryParse(currentTextBox.Text, out int value))
+                        {
+                            int newValue = Clamp(value + AdjustmentStep);
+                            setting.OverrideValue = newValue;
+                            currentTextBox.Text = newValue.ToString();
+                            SendSettingToOfficialPlugin(name, newValue);
+                        }
+                    }
+                };
+                
+                currentTextBox.TextChanged += (sender, args) =>
+                {
+                    if (!setting.AutoUpdateEnabled && int.TryParse(currentTextBox.Text, out int value))
+                    {
+                        lock (_hapticsLock)
+                        {
+                            int clampedValue = Clamp(value);
+                            setting.OverrideValue = clampedValue;
+                            if (clampedValue != value)
+                            {
+                                currentTextBox.Text = clampedValue.ToString();
+                            }
+                            SendSettingToOfficialPlugin(name, clampedValue);
+                        }
+                    }
+                };
+                
+                refreshValues.Add(settings =>
+                {
+                    if (requiresDevice && settings == null)
+                    {
+                        currentTextBox.Text = "0";
+                        return;
+                    }
+
+                    object value = readCurrent(settings);
+                    string valueStr = Convert.ToString(value, CultureInfo.CurrentCulture);
+                    
+                    if (!currentTextBox.IsKeyboardFocusWithin && currentTextBox.Text != valueStr)
+                    {
+                        currentTextBox.Text = valueStr;
+                    }
+                    
+                    decreaseCurrentButton.IsEnabled = !setting.AutoUpdateEnabled;
+                    increaseCurrentButton.IsEnabled = !setting.AutoUpdateEnabled;
+                    currentTextBox.IsReadOnly = setting.AutoUpdateEnabled;
+                });
+                
+                currentButtonPanel.Children.Add(decreaseCurrentButton);
+                currentButtonPanel.Children.Add(currentTextBox);
+                currentButtonPanel.Children.Add(increaseCurrentButton);
+                
+                currentValuePanel.Children.Add(currentButtonPanel);
+                defaultSection.Children.Add(currentValuePanel);
+            }
             layout.Children.Add(defaultSection);
 
             var conditionsSection = new StackPanel();
@@ -1589,12 +1703,57 @@ namespace User.BDHExternalControls
                 if (!setting.AutoUpdateEnabled)
                 {
                     int currentOverride = setting.OverrideValue ?? setting.DefaultValue;
-                    setting.OverrideValue = Clamp(currentOverride + delta);
+                    int newValue = Clamp(currentOverride + delta);
+                    setting.OverrideValue = newValue;
+                    
+                    SendSettingToOfficialPlugin(name, newValue);
                 }
                 else
                 {
                     setting.DefaultValue = Clamp(setting.DefaultValue + delta);
                 }
+            }
+        }
+
+        private void SendSettingToOfficialPlugin(string name, int value)
+        {
+            if (PluginManager == null)
+            {
+                return;
+            }
+
+            try
+            {
+                DevicePlugin plugin = PluginManager.GetPlugin<DevicePlugin>();
+                if (plugin?.Settings != null && plugin.DeviceController != null)
+                {
+                    switch (name)
+                    {
+                        case "Clutch Biting Point":
+                            plugin.Settings.ClutchBitingPoint = value;
+                            break;
+                        case "Grinding Strength":
+                            plugin.Settings.GrindingStrength = value;
+                            break;
+                        case "Retention Strength":
+                            plugin.Settings.RetentionStrength = value;
+                            break;
+                        case "Unengaged RPM Strength":
+                            plugin.Settings.UnengagedRevolutionsStrength = value;
+                            break;
+                        case "Engaged RPM Strength":
+                            plugin.Settings.EngagedRevolutionsStrength = value;
+                            break;
+                        case "Spring Strength":
+                            plugin.Settings.SpringStrength = value;
+                            break;
+                    }
+                    SendSettings(plugin, $"manual override {name}");
+                }
+            }
+            catch (Exception ex)
+            {
+                SimHub.Logging.Current.Error($"BDH Enhanced Controls: Failed to update official plugin setting {name}: {ex.Message}");
             }
         }
 
