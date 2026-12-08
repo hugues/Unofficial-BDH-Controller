@@ -15,6 +15,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using User.ActiveShifter;
 using WoteverLocalization;
@@ -603,6 +604,67 @@ namespace User.BDHExternalControls
             AddSection(bindings, hapticsTitle, hapticsBindings);
         }
 
+        private FrameworkElement CreateToggleSwitch(bool isChecked, Action<bool> onToggle)
+        {
+            var container = new Border
+            {
+                Width = 54,
+                Height = 28,
+                Background = new SolidColorBrush(isChecked ? Color.FromArgb(255, 76, 175, 80) : Color.FromArgb(255, 189, 189, 189)),
+                Cursor = Cursors.Hand,
+                CornerRadius = new CornerRadius(14)
+            };
+
+            var canvas = new Canvas { ClipToBounds = true };
+            container.Child = canvas;
+
+            var toggle = new System.Windows.Shapes.Ellipse
+            {
+                Width = 24,
+                Height = 24,
+                Fill = new SolidColorBrush(Colors.White)
+            };
+            
+            Canvas.SetLeft(toggle, isChecked ? 28 : 2);
+            Canvas.SetTop(toggle, 2);
+            canvas.Children.Add(toggle);
+
+            bool currentState = isChecked;
+
+            container.MouseLeftButtonDown += (sender, args) =>
+            {
+                currentState = !currentState;
+                onToggle(currentState);
+
+                var marginAnimation = new DoubleAnimation
+                {
+                    To = currentState ? 28 : 2,
+                    Duration = TimeSpan.FromMilliseconds(300),
+                    EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut }
+                };
+                
+                Storyboard.SetTarget(marginAnimation, toggle);
+                Storyboard.SetTargetProperty(marginAnimation, new PropertyPath(Canvas.LeftProperty));
+
+                var newBg = currentState ? Color.FromArgb(255, 76, 175, 80) : Color.FromArgb(255, 189, 189, 189);
+                var bgAnimation = new ColorAnimation
+                {
+                    To = newBg,
+                    Duration = TimeSpan.FromMilliseconds(300),
+                    EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut }
+                };
+                Storyboard.SetTarget(bgAnimation, container);
+                Storyboard.SetTargetProperty(bgAnimation, new PropertyPath("Background.Color"));
+
+                var sb = new Storyboard();
+                sb.Children.Add(marginAnimation);
+                sb.Children.Add(bgAnimation);
+                sb.Begin();
+            };
+
+            return container;
+        }
+
         private void AddAutomaticEditor(
             Panel parent,
             string name,
@@ -639,37 +701,35 @@ namespace User.BDHExternalControls
                 VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(0, 0, 8, 0)
             };
-            var autoUpdateCheckbox = new CheckBox
-            {
-                IsChecked = setting.AutoUpdateEnabled,
-                Margin = new Thickness(0, 0, 0, 0)
-            };
-            autoUpdateCheckbox.Checked += (sender, args) =>
-            {
-                lock (_hapticsLock)
+            
+            var toggleSwitch = CreateToggleSwitch(
+                isChecked: setting.AutoUpdateEnabled,
+                onToggle: (isEnabled) =>
                 {
-                    setting.AutoUpdateEnabled = true;
-                    setting.OverrideValue = null;
-                    setting.OverrideBoolean = null;
-                }
-            };
-            autoUpdateCheckbox.Unchecked += (sender, args) =>
-            {
-                lock (_hapticsLock)
-                {
-                    setting.AutoUpdateEnabled = false;
-                    if (isBoolean)
+                    lock (_hapticsLock)
                     {
-                        setting.OverrideBoolean = EvaluateConditionalBoolean(name, setting);
+                        setting.AutoUpdateEnabled = isEnabled;
+                        if (isEnabled)
+                        {
+                            setting.OverrideValue = null;
+                            setting.OverrideBoolean = null;
+                        }
+                        else
+                        {
+                            if (isBoolean)
+                            {
+                                setting.OverrideBoolean = EvaluateConditionalBoolean(name, setting);
+                            }
+                            else
+                            {
+                                setting.OverrideValue = EvaluateConditionalNumeric(name, setting);
+                            }
+                        }
                     }
-                    else
-                    {
-                        setting.OverrideValue = EvaluateConditionalNumeric(name, setting);
-                    }
-                }
-            };
+                });
+            
             autoUpdatePanel.Children.Add(autoUpdateLabel);
-            autoUpdatePanel.Children.Add(autoUpdateCheckbox);
+            autoUpdatePanel.Children.Add(toggleSwitch);
             defaultSection.Children.Add(autoUpdatePanel);
             
             defaultSection.Children.Add(new TextBlock
