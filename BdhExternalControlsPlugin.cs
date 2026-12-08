@@ -1145,12 +1145,14 @@ namespace User.BDHExternalControls
             changed |= UpdateAutomaticNumeric("Spring Strength",
                 settings.SpringStrength, value => settings.SpringStrength = value);
 
-            if (TryAutomaticBoolean("Global Haptics Enable", out bool globalHaptics))
+            ConditionalValue globalHapticsValue = _automaticSettings.Values["Global Haptics Enable"];
+            if (globalHapticsValue.AutoUpdateEnabled && TryAutomaticBoolean("Global Haptics Enable", out bool globalHaptics))
             {
                 _globalHapticsEnabled = globalHaptics;
             }
 
-            if (TryAutomaticBoolean("Haptics", out bool haptics))
+            ConditionalValue hapticsValue = _automaticSettings.Values["Haptics"];
+            if (hapticsValue.AutoUpdateEnabled && TryAutomaticBoolean("Haptics", out bool haptics))
             {
                 bool effectiveHaptics = haptics && _globalHapticsEnabled;
                 if (_temporaryHapticsDisableHeld || _hapticsRestorePending)
@@ -1170,6 +1172,11 @@ namespace User.BDHExternalControls
         private bool UpdateAutomaticNumeric(string name, int current, Action<int> write)
         {
             ConditionalValue setting = _automaticSettings.Values[name];
+            
+            if (!setting.AutoUpdateEnabled)
+            {
+                return false;
+            }
             
             int value = EvaluateConditionalNumeric(name, setting);
             if (value == current)
