@@ -604,8 +604,12 @@ namespace User.BDHExternalControls
             AddSection(bindings, hapticsTitle, hapticsBindings);
         }
 
-        private FrameworkElement CreateToggleSwitch(bool isChecked, Action<bool> onToggle)
+        private FrameworkElement CreateToggleSwitch(
+            Func<bool> readState,
+            Action onToggle,
+            out Action<bool> refreshState)
         {
+            bool isChecked = readState();
             var container = new Border
             {
                 Width = 54,
@@ -631,35 +635,48 @@ namespace User.BDHExternalControls
 
             bool currentState = isChecked;
 
-            container.MouseLeftButtonDown += (sender, args) =>
+            refreshState = state =>
             {
-                currentState = !currentState;
-                onToggle(currentState);
+                if (currentState == state)
+                {
+                    return;
+                }
+
+                currentState = state;
+                double previousPosition = Canvas.GetLeft(toggle);
+                var background = (SolidColorBrush)container.Background;
+                Color previousColor = background.Color;
+                toggle.BeginAnimation(Canvas.LeftProperty, null);
+                background.BeginAnimation(SolidColorBrush.ColorProperty, null);
+                Canvas.SetLeft(toggle, currentState ? 28 : 2);
+                var newBg = currentState ? Color.FromArgb(255, 76, 175, 80) : Color.FromArgb(255, 189, 189, 189);
+                background.Color = newBg;
 
                 var marginAnimation = new DoubleAnimation
                 {
+                    From = previousPosition,
                     To = currentState ? 28 : 2,
                     Duration = TimeSpan.FromMilliseconds(300),
+                    FillBehavior = FillBehavior.Stop,
                     EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut }
                 };
-                
-                Storyboard.SetTarget(marginAnimation, toggle);
-                Storyboard.SetTargetProperty(marginAnimation, new PropertyPath(Canvas.LeftProperty));
-
-                var newBg = currentState ? Color.FromArgb(255, 76, 175, 80) : Color.FromArgb(255, 189, 189, 189);
                 var bgAnimation = new ColorAnimation
                 {
+                    From = previousColor,
                     To = newBg,
                     Duration = TimeSpan.FromMilliseconds(300),
+                    FillBehavior = FillBehavior.Stop,
                     EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut }
                 };
-                Storyboard.SetTarget(bgAnimation, container);
-                Storyboard.SetTargetProperty(bgAnimation, new PropertyPath("Background.Color"));
+                toggle.BeginAnimation(Canvas.LeftProperty, marginAnimation);
+                background.BeginAnimation(SolidColorBrush.ColorProperty, bgAnimation);
+            };
 
-                var sb = new Storyboard();
-                sb.Children.Add(marginAnimation);
-                sb.Children.Add(bgAnimation);
-                sb.Begin();
+            Action<bool> updateVisual = refreshState;
+            container.MouseLeftButtonDown += (sender, args) =>
+            {
+                onToggle();
+                updateVisual(readState());
             };
 
             return container;
@@ -703,11 +720,18 @@ namespace User.BDHExternalControls
             };
             
             var toggleSwitch = CreateToggleSwitch(
-                isChecked: setting.AutoUpdateEnabled,
-                onToggle: (isEnabled) =>
+                readState: () =>
                 {
                     lock (_hapticsLock)
                     {
+                        return setting.AutoUpdateEnabled;
+                    }
+                },
+                onToggle: () =>
+                {
+                    lock (_hapticsLock)
+                    {
+                        bool isEnabled = !setting.AutoUpdateEnabled;
                         setting.AutoUpdateEnabled = isEnabled;
                         if (isEnabled)
                         {
@@ -726,7 +750,9 @@ namespace User.BDHExternalControls
                             }
                         }
                     }
-                });
+                },
+                refreshState: out Action<bool> refreshToggle);
+            refreshValues.Add(settings => refreshToggle(setting.AutoUpdateEnabled));
             
             autoUpdatePanel.Children.Add(autoUpdateLabel);
             autoUpdatePanel.Children.Add(toggleSwitch);
