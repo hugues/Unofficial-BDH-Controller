@@ -20,8 +20,8 @@ using WoteverLocalization;
 namespace User.BDHExternalControls
 {
     [PluginName("BDH External Controls 0.5.5.9")]
-    [PluginDescription("External SimHub actions for BDH Active Shifter settings.")]
-    [PluginAuthor("Local prototype")]
+    [PluginDescription("Unofficial BDH H-Pattern Active Shifter enhanced integration into SimHub")]
+    [PluginAuthor("Hugues <hugues+simhub@hiegel.fr>")]
     public sealed class BdhExternalControlsPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
     {
         private const int MinimumSetting = 0;
