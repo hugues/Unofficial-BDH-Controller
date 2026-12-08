@@ -100,8 +100,8 @@ namespace User.BDHExternalControls
             AddNumericSection(content, bindings, refreshValues, "Clutch Biting Point", "ClutchBitingPoint", settings => settings.ClutchBitingPoint);
             AddNumericSection(content, bindings, refreshValues, "Grinding Strength", "GrindingStrength", settings => settings.GrindingStrength);
             AddNumericSection(content, bindings, refreshValues, "Retention Strength", "RetentionStrength", settings => settings.RetentionStrength);
-            AddNumericSection(content, bindings, refreshValues, "Unengaged RPM Strength", "UnengagedRpmStrength", settings => settings.UnengagedRpmStrength);
-            AddNumericSection(content, bindings, refreshValues, "Engaged RPM Strength", "EngagedRpmStrength", settings => settings.EngagedRpmStrength);
+            AddNumericSection(content, bindings, refreshValues, "Unengaged RPM Strength", "UnengagedRpmStrength", settings => settings.UnengagedRevolutionsStrength);
+            AddNumericSection(content, bindings, refreshValues, "Engaged RPM Strength", "EngagedRpmStrength", settings => settings.EngagedRevolutionsStrength);
             AddNumericSection(content, bindings, refreshValues, "Spring Strength", "SpringStrength", settings => settings.SpringStrength);
 
             AddHapticsSection(content, bindings, refreshValues);
@@ -168,8 +168,8 @@ namespace User.BDHExternalControls
             RegisterSettingProperty("ClutchBitingPoint", settings => settings.ClutchBitingPoint, -1);
             RegisterSettingProperty("GrindingStrength", settings => settings.GrindingStrength, -1);
             RegisterSettingProperty("RetentionStrength", settings => settings.RetentionStrength, -1);
-            RegisterSettingProperty("UnengagedRpmStrength", settings => settings.UnengagedRpmStrength, -1);
-            RegisterSettingProperty("EngagedRpmStrength", settings => settings.EngagedRpmStrength, -1);
+            RegisterSettingProperty("UnengagedRevolutionsStrength", settings => settings.UnengagedRevolutionsStrength, -1);
+            RegisterSettingProperty("EngagedRevolutionsStrength", settings => settings.EngagedRevolutionsStrength, -1);
             RegisterSettingProperty("SpringStrength", settings => settings.SpringStrength, -1);
             this.AttachDelegate(
                 name: "TemporaryHapticsDisableActive",
@@ -181,8 +181,8 @@ namespace User.BDHExternalControls
             RegisterDefaultsProperty("ClutchBitingPoint", () => _automaticSettings.Values["Clutch Biting Point"].DefaultValue, -1);
             RegisterDefaultsProperty("GrindingStrength", () => _automaticSettings.Values["Grinding Strength"].DefaultValue, -1);
             RegisterDefaultsProperty("RetentionStrength", () => _automaticSettings.Values["Retention Strength"].DefaultValue, -1);
-            RegisterDefaultsProperty("UnengagedRpmStrength", () => _automaticSettings.Values["Unengaged RPM Strength"].DefaultValue, -1);
-            RegisterDefaultsProperty("EngagedRpmStrength", () => _automaticSettings.Values["Engaged RPM Strength"].DefaultValue, -1);
+            RegisterDefaultsProperty("UnengagedRevolutionsStrength", () => _automaticSettings.Values["Unengaged RPM Strength"].DefaultValue, -1);
+            RegisterDefaultsProperty("EngagedRevolutionsStrength", () => _automaticSettings.Values["Engaged RPM Strength"].DefaultValue, -1);
             RegisterDefaultsProperty("SpringStrength", () => _automaticSettings.Values["Spring Strength"].DefaultValue, -1);
             RegisterDefaultsProperty("Haptics", () => _automaticSettings.Values["Haptics"].DefaultBoolean, false);
             RegisterDefaultsProperty("GlobalHapticsEnable", () => _automaticSettings.Values["Global Haptics Enable"].DefaultBoolean, false);
@@ -201,12 +201,12 @@ namespace User.BDHExternalControls
                 (settings, value) => settings.RetentionStrength = value);
             RegisterNumeric(
                 "Unengaged RPM Strength",
-                settings => settings.UnengagedRpmStrength,
-                (settings, value) => settings.UnengagedRpmStrength = value);
+                settings => settings.UnengagedRevolutionsStrength,
+                (settings, value) => settings.UnengagedRevolutionsStrength = value);
             RegisterNumeric(
                 "Engaged RPM Strength",
-                settings => settings.EngagedRpmStrength,
-                (settings, value) => settings.EngagedRpmStrength = value);
+                settings => settings.EngagedRevolutionsStrength,
+                (settings, value) => settings.EngagedRevolutionsStrength = value);
             RegisterNumeric(
                 "Spring Strength",
                 settings => settings.SpringStrength,
@@ -870,9 +870,9 @@ namespace User.BDHExternalControls
             changed |= UpdateAutomaticNumeric("Retention Strength",
                 settings.RetentionStrength, value => settings.RetentionStrength = value);
             changed |= UpdateAutomaticNumeric("Unengaged RPM Strength",
-                settings.UnengagedRpmStrength, value => settings.UnengagedRpmStrength = value);
+                settings.UnengagedRevolutionsStrength, value => settings.UnengagedRevolutionsStrength = value);
             changed |= UpdateAutomaticNumeric("Engaged RPM Strength",
-                settings.EngagedRpmStrength, value => settings.EngagedRpmStrength = value);
+                settings.EngagedRevolutionsStrength, value => settings.EngagedRevolutionsStrength = value);
             changed |= UpdateAutomaticNumeric("Spring Strength",
                 settings.SpringStrength, value => settings.SpringStrength = value);
 
