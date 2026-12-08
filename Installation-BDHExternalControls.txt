@@ -1,4 +1,4 @@
-BDH External Controls 0.5.5.9
+BDH Enhanced Controls 0.5.5.10
 
 Prerequis : .NET Framework 4.8.1 doit etre installe sur la machine SimHub.
 
@@ -8,17 +8,17 @@ Prerequis : .NET Framework 4.8.1 doit etre installe sur la machine SimHub.
 3. Copiez les deux fichiers du dossier Languages dans le dossier Languages
    de SimHub et le fichier de fr dans le dossier fr de SimHub.
    Ne remplacez pas User.ActiveShifter.dll.
-4. Relancez SimHub et ouvrez BDH External Controls dans le menu lateral.
+4. Relancez SimHub et ouvrez BDH Enhanced Controls dans le menu lateral.
 5. Dans l'onglet "Commandes", associez "Temporary Disable Haptics" et
    les autres commandes souhaitees ; tous les blocs sont visibles.
-6. Dans l'onglet "Parametres", modifiez la valeur par defaut et consultez la
-   valeur courante de chaque parametre. "Augmenter" et "Diminuer" modifient
-   la valeur par defaut de 10.
-7. Ajoutez si besoin des conditions avec les editeurs de formule SimHub.
+6. Dans l'onglet "Parametres", configurez la valeur de repli et les
+   conditions de chaque parametre. Lorsque la mise a jour automatique est
+   desactivee, la valeur courante numerique peut etre modifiee manuellement.
+7. En mode automatique, ajoutez si besoin des conditions avec les editeurs de formule SimHub.
    Une condition activee dont le test est vrai fournit sa valeur NCalc ou
    JavaScript si celle-ci est valide. La premiere condition valide est
    prioritaire et mise en evidence. Faites glisser sa poignee pour modifier
-   l'ordre ; si aucune condition ne s'applique, la valeur par defaut est
+   l'ordre ; si aucune condition ne s'applique, la valeur de repli est
    utilisee. Les valeurs numeriques sont arrondies et limitees entre 0 et
    1000 ; les valeurs booleennes acceptent true, false, 1 ou 0.
    Les reglages sont enregistres a la fermeture normale de SimHub. Les

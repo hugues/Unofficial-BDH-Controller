@@ -134,7 +134,7 @@ Pour mettre à jour:
 ## 📄 Licence
 
 Développé comme prototype pour le BDH Active Shifter
-Version: 0.5.5.9
+Version: 0.5.5.10
 
 ---
 
