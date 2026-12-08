@@ -9,19 +9,22 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Globalization;
+using System.Net;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using User.ActiveShifter;
 using WoteverLocalization;
 
 namespace User.BDHExternalControls
 {
-    [PluginName("BDH External Controls 0.5.5.9")]
-    [PluginDescription("External SimHub actions for BDH Active Shifter settings.")]
-    [PluginAuthor("Local prototype")]
+    [PluginName("BDH Enhanced Controls 0.5.5.9")]
+    [PluginDescription("Unofficial BDH H-Pattern Active Shifter enhanced integration into SimHub")]
+    [PluginAuthor("Hugues <hugues+simhub@hiegel.fr>")]
     public sealed class BdhExternalControlsPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
     {
         private const int MinimumSetting = 0;
@@ -29,6 +32,11 @@ namespace User.BDHExternalControls
         private const int AdjustmentStep = 10;
         private const string TemporaryHapticsInput = "Temporary Disable Haptics";
         private const string ConditionDragFormat = "BDHExternalControls.ConditionRow";
+        private const string PluginVersion = "0.5.5.9";
+        private const string CompatibleVersionPattern = "0.5.x";
+        private const string GitHubApiUrl = "https://api.github.com/repos/hugues/Unofficial-BDH-Controller";
+        private const string GitHubRepoUrl = "https://github.com/hugues/Unofficial-BDH-Controller";
+        private const string OfficialBdhPluginName = "BDH H-Pattern Active Shifter";
         private static readonly Brush ActiveConditionBackground =
             new SolidColorBrush(Color.FromArgb(110, 30, 144, 255));
 
@@ -64,7 +72,208 @@ namespace User.BDHExternalControls
             }
         }
 
-        public string LeftMenuTitle => "BDH External Controls";
+        public string LeftMenuTitle => "BDH Enhanced Controls";
+
+        private Panel CreateInformationsPanel(PluginManager pluginManager)
+        {
+            var panel = new StackPanel { Margin = new Thickness(24), MinWidth = 760 };
+
+            // Titre
+            var titleBlock = new TextBlock
+            {
+                Text = SLoc.GetValue("BDHExternalControls_InformationsTitle", "BDH Enhanced Controls - Information"),
+                FontSize = 18,
+                FontWeight = System.Windows.FontWeights.Bold,
+                Margin = new Thickness(0, 0, 0, 20)
+            };
+            panel.Children.Add(titleBlock);
+
+            // Version locale du plugin
+            var localVersionSection = new StackPanel { Margin = new Thickness(0, 0, 0, 20) };
+            var localVersionLabel = new TextBlock
+            {
+                Text = SLoc.GetValue("BDHExternalControls_LocalVersion", "Local Plugin Version:"),
+                FontWeight = System.Windows.FontWeights.Bold,
+                Margin = new Thickness(0, 0, 0, 5)
+            };
+            var localVersionValue = new TextBlock
+            {
+                Text = PluginVersion,
+                Foreground = new SolidColorBrush(Colors.Green),
+                FontSize = 14
+            };
+            localVersionSection.Children.Add(localVersionLabel);
+            localVersionSection.Children.Add(localVersionValue);
+            panel.Children.Add(localVersionSection);
+
+            // Dernière version sur GitHub
+            var latestVersionSection = new StackPanel { Margin = new Thickness(0, 0, 0, 20) };
+            var latestVersionLabel = new TextBlock
+            {
+                Text = SLoc.GetValue("BDHExternalControls_LatestVersion", "Latest Available Version:"),
+                FontWeight = System.Windows.FontWeights.Bold,
+                Margin = new Thickness(0, 0, 0, 5)
+            };
+            var latestVersionValue = new TextBlock
+            {
+                Text = SLoc.GetValue("BDHExternalControls_Loading", "Loading..."),
+                Foreground = new SolidColorBrush(Colors.Orange),
+                FontSize = 14
+            };
+            latestVersionSection.Children.Add(latestVersionLabel);
+            latestVersionSection.Children.Add(latestVersionValue);
+            panel.Children.Add(latestVersionSection);
+
+            // Plugin officiel BDH
+            var officialPluginSection = new StackPanel { Margin = new Thickness(0, 0, 0, 20) };
+            var officialPluginLabel = new TextBlock
+            {
+                Text = SLoc.GetValue("BDHExternalControls_OfficialPlugin", "Official BDH Plugin:"),
+                FontWeight = System.Windows.FontWeights.Bold,
+                Margin = new Thickness(0, 0, 0, 5)
+            };
+            var officialPluginValue = new TextBlock
+            {
+                Text = SLoc.GetValue("BDHExternalControls_Checking", "Checking..."),
+                FontSize = 14
+            };
+            officialPluginSection.Children.Add(officialPluginLabel);
+            officialPluginSection.Children.Add(officialPluginValue);
+            panel.Children.Add(officialPluginSection);
+
+            // Compatibilité de version
+            var compatibilitySection = new StackPanel { Margin = new Thickness(0, 0, 0, 20) };
+            var compatibilityLabel = new TextBlock
+            {
+                Text = SLoc.GetValue("BDHExternalControls_CompatibleVersions", "Compatible Versions:"),
+                FontWeight = System.Windows.FontWeights.Bold,
+                Margin = new Thickness(0, 0, 0, 5)
+            };
+            var compatibilityValue = new TextBlock
+            {
+                Text = CompatibleVersionPattern,
+                FontSize = 14
+            };
+            compatibilitySection.Children.Add(compatibilityLabel);
+            compatibilitySection.Children.Add(compatibilityValue);
+            panel.Children.Add(compatibilitySection);
+
+            // Lien GitHub
+            var linkSection = new StackPanel { Margin = new Thickness(0, 20, 0, 0) };
+            var linkLabel = new TextBlock
+            {
+                Text = SLoc.GetValue("BDHExternalControls_Repository", "Repository:"),
+                FontWeight = System.Windows.FontWeights.Bold,
+                Margin = new Thickness(0, 0, 0, 5)
+            };
+            var linkText = new TextBlock
+            {
+                Text = GitHubRepoUrl,
+                Foreground = new SolidColorBrush(Colors.Blue),
+                TextDecorations = TextDecorations.Underline,
+                Cursor = Cursors.Hand,
+                FontSize = 12
+            };
+            linkText.MouseLeftButtonDown += (s, e) =>
+            {
+                try
+                {
+                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                    {
+                        FileName = GitHubRepoUrl,
+                        UseShellExecute = true
+                    });
+                }
+                catch { }
+            };
+            linkSection.Children.Add(linkLabel);
+            linkSection.Children.Add(linkText);
+            panel.Children.Add(linkSection);
+
+            // Charger les informations GitHub de manière asynchrone
+            Task.Run(() => LoadGitHubInformations(latestVersionValue, officialPluginValue, pluginManager));
+
+            return panel;
+        }
+
+        private async void LoadGitHubInformations(TextBlock latestVersionBlock, TextBlock officialPluginBlock, PluginManager pluginManager)
+        {
+            try
+            {
+                // Récupérer la dernière version depuis GitHub
+                try
+                {
+                    var latestReleaseUrl = $"{GitHubApiUrl}/releases/latest";
+                    using (WebClient client = new WebClient())
+                    {
+                        client.Headers.Add("User-Agent", "BDH-Enhanced-Controls");
+                        var json = await Task.Run(() => client.DownloadString(latestReleaseUrl));
+
+                        // Simple JSON parsing for tag_name
+                        var tagStart = json.IndexOf("\"tag_name\":\"");
+                        if (tagStart >= 0)
+                        {
+                            tagStart += "\"tag_name\":\"".Length;
+                            var tagEnd = json.IndexOf("\"", tagStart);
+                            if (tagEnd > tagStart)
+                            {
+                                var version = json.Substring(tagStart, tagEnd - tagStart).TrimStart('v', 'V');
+                                var isCompatible = version.StartsWith("0.5.");
+
+                                Application.Current?.Dispatcher.Invoke(() =>
+                                {
+                                    latestVersionBlock.Text = version;
+                                    latestVersionBlock.Foreground = new SolidColorBrush(isCompatible ? Colors.Green : Colors.Red);
+                                });
+                            }
+                        }
+                    }
+                }
+                catch { }
+
+                // Vérifier la présence du plugin officiel BDH
+                try
+                {
+                    DevicePlugin bdhPlugin = pluginManager?.GetPlugin<DevicePlugin>();
+                    if (bdhPlugin != null)
+                    {
+                        var officialVersion = bdhPlugin.GetType()?.Assembly?.GetName()?.Version?.ToString() ?? "Unknown";
+                        var status = $"Installed - Version: {officialVersion}";
+                        var statusColor = Colors.Green;
+
+                        Application.Current?.Dispatcher.Invoke(() =>
+                        {
+                            officialPluginBlock.Text = status;
+                            officialPluginBlock.Foreground = new SolidColorBrush(statusColor);
+                        });
+                    }
+                    else
+                    {
+                        Application.Current?.Dispatcher.Invoke(() =>
+                        {
+                            officialPluginBlock.Text = "Not installed";
+                            officialPluginBlock.Foreground = new SolidColorBrush(Colors.Red);
+                        });
+                    }
+                }
+                catch
+                {
+                    Application.Current?.Dispatcher.Invoke(() =>
+                    {
+                        officialPluginBlock.Text = "Unable to verify";
+                        officialPluginBlock.Foreground = new SolidColorBrush(Colors.Orange);
+                    });
+                }
+            }
+            catch
+            {
+                Application.Current?.Dispatcher.Invoke(() =>
+                {
+                    latestVersionBlock.Text = "Unable to fetch";
+                    latestVersionBlock.Foreground = new SolidColorBrush(Colors.Orange);
+                });
+            }
+        }
 
         public Control GetWPFSettingsControl(PluginManager pluginManager)
         {
@@ -107,6 +316,16 @@ namespace User.BDHExternalControls
             AddHapticsSection(content, bindings, refreshValues);
 
             var tabs = new SHTabControl();
+            tabs.Items.Add(new SHTabItem
+            {
+                Header = SLoc.GetValue("BDHExternalControls_InformationsTab", "Informations"),
+                Content = new ScrollViewer
+                {
+                    VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                    HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+                    Content = CreateInformationsPanel(pluginManager)
+                }
+            });
             tabs.Items.Add(new SHTabItem
             {
                 Header = SLoc.GetValue("BDHExternalControls_SettingsTab", "Settings"),
@@ -222,12 +441,21 @@ namespace User.BDHExternalControls
                 () => _globalHapticsEnabled,
                 value => _globalHapticsEnabled = value);
 
+            RegisterToggleActions("Clutch Biting Point");
+            RegisterToggleActions("Grinding Strength");
+            RegisterToggleActions("Retention Strength");
+            RegisterToggleActions("Unengaged RPM Strength");
+            RegisterToggleActions("Engaged RPM Strength");
+            RegisterToggleActions("Spring Strength");
+            RegisterToggleActions("Haptics");
+            RegisterToggleActions("Global Haptics Enable");
+
             this.AddInputMapping(
                 inputName: TemporaryHapticsInput,
                 inputPressed: (manager, inputName) => BeginTemporaryHapticsDisable(manager),
                 inputReleased: (manager, inputName) => EndTemporaryHapticsDisable(manager));
 
-            SimHub.Logging.Current.Info("BDH External Controls prototype started.");
+            SimHub.Logging.Current.Info("BDH Enhanced Controls prototype started.");
         }
 
         public void DataUpdate(PluginManager pluginManager, ref GameData data)
@@ -299,7 +527,7 @@ namespace User.BDHExternalControls
                     else
                     {
                         SimHub.Logging.Current.Error(
-                            "BDH External Controls: cannot restore the haptics setting because the BDH plugin is unavailable.");
+                            "BDH Enhanced Controls: cannot restore the haptics setting because the BDH plugin is unavailable.");
                     }
                 }
 
@@ -376,6 +604,67 @@ namespace User.BDHExternalControls
             AddSection(bindings, hapticsTitle, hapticsBindings);
         }
 
+        private FrameworkElement CreateToggleSwitch(bool isChecked, Action<bool> onToggle)
+        {
+            var container = new Border
+            {
+                Width = 54,
+                Height = 28,
+                Background = new SolidColorBrush(isChecked ? Color.FromArgb(255, 76, 175, 80) : Color.FromArgb(255, 189, 189, 189)),
+                Cursor = Cursors.Hand,
+                CornerRadius = new CornerRadius(14)
+            };
+
+            var canvas = new Canvas { ClipToBounds = true };
+            container.Child = canvas;
+
+            var toggle = new System.Windows.Shapes.Ellipse
+            {
+                Width = 24,
+                Height = 24,
+                Fill = new SolidColorBrush(Colors.White)
+            };
+            
+            Canvas.SetLeft(toggle, isChecked ? 28 : 2);
+            Canvas.SetTop(toggle, 2);
+            canvas.Children.Add(toggle);
+
+            bool currentState = isChecked;
+
+            container.MouseLeftButtonDown += (sender, args) =>
+            {
+                currentState = !currentState;
+                onToggle(currentState);
+
+                var marginAnimation = new DoubleAnimation
+                {
+                    To = currentState ? 28 : 2,
+                    Duration = TimeSpan.FromMilliseconds(300),
+                    EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut }
+                };
+                
+                Storyboard.SetTarget(marginAnimation, toggle);
+                Storyboard.SetTargetProperty(marginAnimation, new PropertyPath(Canvas.LeftProperty));
+
+                var newBg = currentState ? Color.FromArgb(255, 76, 175, 80) : Color.FromArgb(255, 189, 189, 189);
+                var bgAnimation = new ColorAnimation
+                {
+                    To = newBg,
+                    Duration = TimeSpan.FromMilliseconds(300),
+                    EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut }
+                };
+                Storyboard.SetTarget(bgAnimation, container);
+                Storyboard.SetTargetProperty(bgAnimation, new PropertyPath("Background.Color"));
+
+                var sb = new Storyboard();
+                sb.Children.Add(marginAnimation);
+                sb.Children.Add(bgAnimation);
+                sb.Begin();
+            };
+
+            return container;
+        }
+
         private void AddAutomaticEditor(
             Panel parent,
             string name,
@@ -403,9 +692,49 @@ namespace User.BDHExternalControls
 
             var defaultSection = new StackPanel { Margin = new Thickness(0, 0, 16, 0) };
             Grid.SetRow(defaultSection, 2);
+            
+            var autoUpdatePanel = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 12) };
+            var autoUpdateLabel = new TextBlock
+            {
+                Text = SLoc.GetValue("BDHExternalControls_AutoUpdate", "Auto-Update:"),
+                FontWeight = FontWeights.SemiBold,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, 8, 0)
+            };
+            
+            var toggleSwitch = CreateToggleSwitch(
+                isChecked: setting.AutoUpdateEnabled,
+                onToggle: (isEnabled) =>
+                {
+                    lock (_hapticsLock)
+                    {
+                        setting.AutoUpdateEnabled = isEnabled;
+                        if (isEnabled)
+                        {
+                            setting.OverrideValue = null;
+                            setting.OverrideBoolean = null;
+                        }
+                        else
+                        {
+                            if (isBoolean)
+                            {
+                                setting.OverrideBoolean = EvaluateConditionalBoolean(name, setting);
+                            }
+                            else
+                            {
+                                setting.OverrideValue = EvaluateConditionalNumeric(name, setting);
+                            }
+                        }
+                    }
+                });
+            
+            autoUpdatePanel.Children.Add(autoUpdateLabel);
+            autoUpdatePanel.Children.Add(toggleSwitch);
+            defaultSection.Children.Add(autoUpdatePanel);
+            
             defaultSection.Children.Add(new TextBlock
             {
-                Text = SLoc.GetValue("BDHExternalControls_DefaultValue", "Default value"),
+                Text = SLoc.GetValue("BDHExternalControls_FallbackValue", "Fallback value"),
                 FontWeight = FontWeights.SemiBold,
                 Margin = new Thickness(0, 0, 0, 4)
             });
@@ -532,27 +861,141 @@ namespace User.BDHExternalControls
                 FontWeight = FontWeights.SemiBold,
                 Margin = new Thickness(0, 4, 0, 4)
             });
-            var currentValue = new TextBlock
+            
+            if (isBoolean)
             {
-                Text = SLoc.GetValue("BDHExternalControls_Unavailable", "Unavailable"),
-                TextWrapping = TextWrapping.Wrap
-            };
-            defaultSection.Children.Add(currentValue);
-            refreshValues.Add(settings =>
-            {
-                if (requiresDevice && settings == null)
+                var currentValue = new TextBlock
                 {
-                    currentValue.Text = SLoc.GetValue("BDHExternalControls_Unavailable", "Unavailable");
-                    return;
-                }
+                    Text = SLoc.GetValue("BDHExternalControls_Unavailable", "Unavailable"),
+                    TextWrapping = TextWrapping.Wrap
+                };
+                defaultSection.Children.Add(currentValue);
+                refreshValues.Add(settings =>
+                {
+                    if (requiresDevice && settings == null)
+                    {
+                        currentValue.Text = SLoc.GetValue("BDHExternalControls_Unavailable", "Unavailable");
+                        return;
+                    }
 
-                object value = readCurrent(settings);
-                currentValue.Text = isBoolean
-                    ? ((bool)value
+                    object value = readCurrent(settings);
+                    currentValue.Text = ((bool)value
                         ? SLoc.GetValue("BDHExternalControls_Enabled", "Enabled")
-                        : SLoc.GetValue("BDHExternalControls_Disabled", "Disabled"))
-                    : Convert.ToString(value, CultureInfo.CurrentCulture);
-            });
+                        : SLoc.GetValue("BDHExternalControls_Disabled", "Disabled"));
+                });
+            }
+            else
+            {
+                var currentValuePanel = new StackPanel { Orientation = Orientation.Vertical, Margin = new Thickness(0, 0, 0, 8) };
+                
+                var currentButtonPanel = new Grid { Margin = new Thickness(0, 0, 0, 4) };
+                currentButtonPanel.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                currentButtonPanel.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                currentButtonPanel.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                
+                var decreaseCurrentButton = new Button
+                {
+                    Content = "-",
+                    Width = 30,
+                    Height = 30,
+                    Margin = new Thickness(0, 0, 4, 0),
+                    IsEnabled = !setting.AutoUpdateEnabled
+                };
+                
+                var currentTextBox = new TextBox
+                {
+                    Text = "0",
+                    MinWidth = 35,
+                    Height = 30,
+                    VerticalContentAlignment = VerticalAlignment.Center,
+                    Margin = new Thickness(0, 0, 4, 0),
+                    Padding = new Thickness(4),
+                    IsReadOnly = setting.AutoUpdateEnabled
+                };
+                Grid.SetColumn(currentTextBox, 1);
+                
+                var increaseCurrentButton = new Button
+                {
+                    Content = "+",
+                    Width = 30,
+                    Height = 30,
+                    IsEnabled = !setting.AutoUpdateEnabled
+                };
+                Grid.SetColumn(increaseCurrentButton, 2);
+                
+                decreaseCurrentButton.Click += (sender, args) =>
+                {
+                    lock (_hapticsLock)
+                    {
+                        if (!setting.AutoUpdateEnabled && int.TryParse(currentTextBox.Text, out int value))
+                        {
+                            int newValue = Clamp(value - AdjustmentStep);
+                            setting.OverrideValue = newValue;
+                            currentTextBox.Text = newValue.ToString();
+                            SendSettingToOfficialPlugin(name, newValue);
+                        }
+                    }
+                };
+                
+                increaseCurrentButton.Click += (sender, args) =>
+                {
+                    lock (_hapticsLock)
+                    {
+                        if (!setting.AutoUpdateEnabled && int.TryParse(currentTextBox.Text, out int value))
+                        {
+                            int newValue = Clamp(value + AdjustmentStep);
+                            setting.OverrideValue = newValue;
+                            currentTextBox.Text = newValue.ToString();
+                            SendSettingToOfficialPlugin(name, newValue);
+                        }
+                    }
+                };
+                
+                currentTextBox.TextChanged += (sender, args) =>
+                {
+                    if (!setting.AutoUpdateEnabled && int.TryParse(currentTextBox.Text, out int value))
+                    {
+                        lock (_hapticsLock)
+                        {
+                            int clampedValue = Clamp(value);
+                            setting.OverrideValue = clampedValue;
+                            if (clampedValue != value)
+                            {
+                                currentTextBox.Text = clampedValue.ToString();
+                            }
+                            SendSettingToOfficialPlugin(name, clampedValue);
+                        }
+                    }
+                };
+                
+                refreshValues.Add(settings =>
+                {
+                    if (requiresDevice && settings == null)
+                    {
+                        currentTextBox.Text = "0";
+                        return;
+                    }
+
+                    object value = readCurrent(settings);
+                    string valueStr = Convert.ToString(value, CultureInfo.CurrentCulture);
+                    
+                    if (!currentTextBox.IsKeyboardFocusWithin && currentTextBox.Text != valueStr)
+                    {
+                        currentTextBox.Text = valueStr;
+                    }
+                    
+                    decreaseCurrentButton.IsEnabled = !setting.AutoUpdateEnabled;
+                    increaseCurrentButton.IsEnabled = !setting.AutoUpdateEnabled;
+                    currentTextBox.IsReadOnly = setting.AutoUpdateEnabled;
+                });
+                
+                currentButtonPanel.Children.Add(decreaseCurrentButton);
+                currentButtonPanel.Children.Add(currentTextBox);
+                currentButtonPanel.Children.Add(increaseCurrentButton);
+                
+                currentValuePanel.Children.Add(currentButtonPanel);
+                defaultSection.Children.Add(currentValuePanel);
+            }
             layout.Children.Add(defaultSection);
 
             var conditionsSection = new StackPanel();
@@ -876,12 +1319,14 @@ namespace User.BDHExternalControls
             changed |= UpdateAutomaticNumeric("Spring Strength",
                 settings.SpringStrength, value => settings.SpringStrength = value);
 
-            if (TryAutomaticBoolean("Global Haptics Enable", out bool globalHaptics))
+            ConditionalValue globalHapticsValue = _automaticSettings.Values["Global Haptics Enable"];
+            if (globalHapticsValue.AutoUpdateEnabled && TryAutomaticBoolean("Global Haptics Enable", out bool globalHaptics))
             {
                 _globalHapticsEnabled = globalHaptics;
             }
 
-            if (TryAutomaticBoolean("Haptics", out bool haptics))
+            ConditionalValue hapticsValue = _automaticSettings.Values["Haptics"];
+            if (hapticsValue.AutoUpdateEnabled && TryAutomaticBoolean("Haptics", out bool haptics))
             {
                 bool effectiveHaptics = haptics && _globalHapticsEnabled;
                 if (_temporaryHapticsDisableHeld || _hapticsRestorePending)
@@ -901,6 +1346,11 @@ namespace User.BDHExternalControls
         private bool UpdateAutomaticNumeric(string name, int current, Action<int> write)
         {
             ConditionalValue setting = _automaticSettings.Values[name];
+            
+            if (!setting.AutoUpdateEnabled)
+            {
+                return false;
+            }
             
             int value = EvaluateConditionalNumeric(name, setting);
             if (value == current)
@@ -923,6 +1373,11 @@ namespace User.BDHExternalControls
 
         private int EvaluateConditionalNumeric(string name, ConditionalValue setting)
         {
+            if (!setting.AutoUpdateEnabled && setting.OverrideValue.HasValue)
+            {
+                return setting.OverrideValue.Value;
+            }
+
             setting.ActiveCondition = null;
             foreach (var condition in setting.Conditions)
             {
@@ -951,6 +1406,11 @@ namespace User.BDHExternalControls
 
         private bool EvaluateConditionalBoolean(string name, ConditionalValue setting)
         {
+            if (!setting.AutoUpdateEnabled && setting.OverrideBoolean.HasValue)
+            {
+                return setting.OverrideBoolean.Value;
+            }
+
             setting.ActiveCondition = null;
             foreach (var condition in setting.Conditions)
             {
@@ -1007,7 +1467,7 @@ namespace User.BDHExternalControls
                 return null;
             }
 
-            return _formulaEngine.ParseValue(formula, () => "BDH External Controls: " + name);
+            return _formulaEngine.ParseValue(formula, () => "BDH Enhanced Controls: " + name);
         }
 
         private static bool TryNumericValue(object value, out double number)
@@ -1043,7 +1503,7 @@ namespace User.BDHExternalControls
             if (!condition.ErrorReported)
             {
                 SimHub.Logging.Current.Error(
-                    "BDH External Controls: invalid condition for " + name + ": " + reason + ".");
+                    "BDH Enhanced Controls: invalid condition for " + name + ": " + reason + ".");
                 condition.ErrorReported = true;
             }
         }
@@ -1053,7 +1513,7 @@ namespace User.BDHExternalControls
             if (!setting.ErrorReported)
             {
                 SimHub.Logging.Current.Error(
-                    "BDH External Controls: invalid automatic value for " + name + ": " + reason + ".");
+                    "BDH Enhanced Controls: invalid automatic value for " + name + ": " + reason + ".");
                 setting.ErrorReported = true;
             }
         }
@@ -1143,6 +1603,80 @@ namespace User.BDHExternalControls
                 });
         }
 
+        private void RegisterToggleActions(string name)
+        {
+            this.AddAction(
+                actionName: "Toggle Auto-Update " + name,
+                actionStart: (manager, argument) =>
+                {
+                    lock (_hapticsLock)
+                    {
+                        ConditionalValue setting = _automaticSettings.Values[name];
+                        setting.AutoUpdateEnabled = !setting.AutoUpdateEnabled;
+                        
+                        if (!setting.AutoUpdateEnabled)
+                        {
+                            if (name == "Haptics" || name == "Global Haptics Enable")
+                            {
+                                setting.OverrideBoolean = EvaluateConditionalBoolean(name, setting);
+                            }
+                            else
+                            {
+                                setting.OverrideValue = EvaluateConditionalNumeric(name, setting);
+                            }
+                        }
+                        else
+                        {
+                            setting.OverrideValue = null;
+                            setting.OverrideBoolean = null;
+                        }
+                    }
+                });
+
+            this.AddAction(
+                actionName: "Enable Auto-Update " + name,
+                actionStart: (manager, argument) =>
+                {
+                    lock (_hapticsLock)
+                    {
+                        ConditionalValue setting = _automaticSettings.Values[name];
+                        setting.AutoUpdateEnabled = true;
+                        setting.OverrideValue = null;
+                        setting.OverrideBoolean = null;
+                    }
+                });
+
+            this.AddAction(
+                actionName: "Disable Auto-Update " + name,
+                actionStart: (manager, argument) =>
+                {
+                    lock (_hapticsLock)
+                    {
+                        ConditionalValue setting = _automaticSettings.Values[name];
+                        setting.AutoUpdateEnabled = false;
+                        
+                        if (name == "Haptics" || name == "Global Haptics Enable")
+                        {
+                            setting.OverrideBoolean = EvaluateConditionalBoolean(name, setting);
+                        }
+                        else
+                        {
+                            setting.OverrideValue = EvaluateConditionalNumeric(name, setting);
+                        }
+                    }
+                });
+
+            this.AttachDelegate(
+                name: "AutoUpdateEnabled." + name,
+                valueProvider: () =>
+                {
+                    lock (_hapticsLock)
+                    {
+                        return _automaticSettings.Values[name].AutoUpdateEnabled;
+                    }
+                });
+        }
+
         private void RegisterNumeric(
             string name,
             Func<DeviceSettings, int> read,
@@ -1226,7 +1760,60 @@ namespace User.BDHExternalControls
             lock (_hapticsLock)
             {
                 ConditionalValue setting = _automaticSettings.Values[name];
-                setting.DefaultValue = Clamp(setting.DefaultValue + delta);
+                if (!setting.AutoUpdateEnabled)
+                {
+                    int currentOverride = setting.OverrideValue ?? setting.DefaultValue;
+                    int newValue = Clamp(currentOverride + delta);
+                    setting.OverrideValue = newValue;
+                    
+                    SendSettingToOfficialPlugin(name, newValue);
+                }
+                else
+                {
+                    setting.DefaultValue = Clamp(setting.DefaultValue + delta);
+                }
+            }
+        }
+
+        private void SendSettingToOfficialPlugin(string name, int value)
+        {
+            if (PluginManager == null)
+            {
+                return;
+            }
+
+            try
+            {
+                DevicePlugin plugin = PluginManager.GetPlugin<DevicePlugin>();
+                if (plugin?.Settings != null && plugin.DeviceController != null)
+                {
+                    switch (name)
+                    {
+                        case "Clutch Biting Point":
+                            plugin.Settings.ClutchBitingPoint = value;
+                            break;
+                        case "Grinding Strength":
+                            plugin.Settings.GrindingStrength = value;
+                            break;
+                        case "Retention Strength":
+                            plugin.Settings.RetentionStrength = value;
+                            break;
+                        case "Unengaged RPM Strength":
+                            plugin.Settings.UnengagedRevolutionsStrength = value;
+                            break;
+                        case "Engaged RPM Strength":
+                            plugin.Settings.EngagedRevolutionsStrength = value;
+                            break;
+                        case "Spring Strength":
+                            plugin.Settings.SpringStrength = value;
+                            break;
+                    }
+                    SendSettings(plugin, $"manual override {name}");
+                }
+            }
+            catch (Exception ex)
+            {
+                SimHub.Logging.Current.Error($"BDH Enhanced Controls: Failed to update official plugin setting {name}: {ex.Message}");
             }
         }
 
@@ -1241,7 +1828,7 @@ namespace User.BDHExternalControls
                 if (bdhPlugin == null || bdhPlugin.Settings == null || bdhPlugin.DeviceController == null)
                 {
                     SimHub.Logging.Current.Error(
-                        "BDH External Controls: the BDH Active Shifter plugin is not available.");
+                        "BDH Enhanced Controls: the BDH Active Shifter plugin is not available.");
                     return;
                 }
 
@@ -1277,7 +1864,7 @@ namespace User.BDHExternalControls
                 if (bdhPlugin == null || bdhPlugin.Settings == null || bdhPlugin.DeviceController == null)
                 {
                     SimHub.Logging.Current.Error(
-                        "BDH External Controls: cannot temporarily disable haptics because the BDH plugin is unavailable.");
+                        "BDH Enhanced Controls: cannot temporarily disable haptics because the BDH plugin is unavailable.");
                     return;
                 }
 
@@ -1309,7 +1896,7 @@ namespace User.BDHExternalControls
                 if (bdhPlugin == null || bdhPlugin.Settings == null || bdhPlugin.DeviceController == null)
                 {
                     SimHub.Logging.Current.Warn(
-                        "BDH External Controls: haptics restoration will be retried when the BDH plugin is available.");
+                        "BDH Enhanced Controls: haptics restoration will be retried when the BDH plugin is available.");
                     return;
                 }
 
@@ -1326,21 +1913,21 @@ namespace User.BDHExternalControls
             if (bdhPlugin.DeviceController == null)
             {
                 SimHub.Logging.Current.Error(
-                    "BDH External Controls: cannot send " + settingName + " because the BDH device controller is unavailable.");
+                    "BDH Enhanced Controls: cannot send " + settingName + " because the BDH device controller is unavailable.");
                 return false;
             }
 
             if (!bdhPlugin.DeviceController.IsConnected)
             {
                 SimHub.Logging.Current.Warn(
-                    "BDH External Controls: " + settingName + " changed, but the shifter is not connected.");
+                    "BDH Enhanced Controls: " + settingName + " changed, but the shifter is not connected.");
                 return false;
             }
 
             if (!bdhPlugin.DeviceController.SendSettings())
             {
                 SimHub.Logging.Current.Error(
-                    "BDH External Controls: failed to send " + settingName + " to the shifter.");
+                    "BDH Enhanced Controls: failed to send " + settingName + " to the shifter.");
                 return false;
             }
 
@@ -1390,6 +1977,9 @@ namespace User.BDHExternalControls
         public int DefaultValue { get; set; } = 0;
         public bool DefaultBoolean { get; set; } = false;
         public List<Condition> Conditions { get; set; } = new List<Condition>();
+        public bool AutoUpdateEnabled { get; set; } = true;
+        public int? OverrideValue { get; set; }
+        public bool? OverrideBoolean { get; set; }
         internal Condition ActiveCondition;
         internal bool ErrorReported;
     }

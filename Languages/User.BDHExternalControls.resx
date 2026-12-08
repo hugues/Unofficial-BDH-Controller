@@ -17,7 +17,7 @@
   <data name="BDHExternalControls_Toggle" xml:space="preserve"><value>Toggle {0}</value></data>
   <data name="BDHExternalControls_ConditionActiveColumn" xml:space="preserve"><value>Active</value></data>
   <data name="BDHExternalControls_ReorderCondition" xml:space="preserve"><value>Drag to reorder this condition</value></data>
-  <data name="BDHExternalControls_DefaultValue" xml:space="preserve"><value>Default value</value></data>
+  <data name="BDHExternalControls_DefaultValue" xml:space="preserve"><value>Fallback value</value></data>
   <data name="BDHExternalControls_EnableByDefault" xml:space="preserve"><value>Enabled</value></data>
   <data name="BDHExternalControls_CurrentValue" xml:space="preserve"><value>Current value</value></data>
   <data name="BDHExternalControls_Unavailable" xml:space="preserve"><value>Unavailable</value></data>
@@ -26,6 +26,7 @@
   <data name="BDHExternalControls_Conditions" xml:space="preserve"><value>Conditions</value></data>
   <data name="BDHExternalControls_GlobalHapticsLabel" xml:space="preserve"><value>Global Haptics Enable</value></data>
   <data name="BDHExternalControls_HapticsLabel" xml:space="preserve"><value>Haptics</value></data>
+  <data name="BDHExternalControls_AutoUpdate" xml:space="preserve"><value>Auto-Update</value></data>
   <data name="BDHExternalControls_ConditionColumn" xml:space="preserve"><value>Condition</value></data>
   <data name="BDHExternalControls_ValueColumn" xml:space="preserve"><value>Value formula</value></data>
   <data name="BDHExternalControls_Automatic" xml:space="preserve"><value>Automatic value</value></data>
