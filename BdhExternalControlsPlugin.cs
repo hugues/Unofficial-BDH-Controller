@@ -630,6 +630,48 @@ namespace User.BDHExternalControls
 
             var defaultSection = new StackPanel { Margin = new Thickness(0, 0, 16, 0) };
             Grid.SetRow(defaultSection, 2);
+            
+            var autoUpdatePanel = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 12) };
+            var autoUpdateLabel = new TextBlock
+            {
+                Text = SLoc.GetValue("BDHExternalControls_AutoUpdate", "Auto-Update:"),
+                FontWeight = FontWeights.SemiBold,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, 8, 0)
+            };
+            var autoUpdateCheckbox = new CheckBox
+            {
+                IsChecked = setting.AutoUpdateEnabled,
+                Margin = new Thickness(0, 0, 0, 0)
+            };
+            autoUpdateCheckbox.Checked += (sender, args) =>
+            {
+                lock (_hapticsLock)
+                {
+                    setting.AutoUpdateEnabled = true;
+                    setting.OverrideValue = null;
+                    setting.OverrideBoolean = null;
+                }
+            };
+            autoUpdateCheckbox.Unchecked += (sender, args) =>
+            {
+                lock (_hapticsLock)
+                {
+                    setting.AutoUpdateEnabled = false;
+                    if (isBoolean)
+                    {
+                        setting.OverrideBoolean = EvaluateConditionalBoolean(name, setting);
+                    }
+                    else
+                    {
+                        setting.OverrideValue = EvaluateConditionalNumeric(name, setting);
+                    }
+                }
+            };
+            autoUpdatePanel.Children.Add(autoUpdateLabel);
+            autoUpdatePanel.Children.Add(autoUpdateCheckbox);
+            defaultSection.Children.Add(autoUpdatePanel);
+            
             defaultSection.Children.Add(new TextBlock
             {
                 Text = SLoc.GetValue("BDHExternalControls_FallbackValue", "Fallback value"),
