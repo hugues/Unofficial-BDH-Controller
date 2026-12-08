@@ -279,8 +279,8 @@ EvaluateConditionalNumeric(name, setting)
 - ClutchBitingPoint
 - GrindingStrength
 - RetentionStrength
-- UnengagedRevolutionsStrength
-- EngagedRevolutionsStrength
+- UnengagedRpmStrength
+- EngagedRpmStrength
 - SpringStrength
 
 ---
