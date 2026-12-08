@@ -19,7 +19,7 @@ using WoteverLocalization;
 
 namespace User.BDHExternalControls
 {
-    [PluginName("BDH External Controls 0.5.5.9")]
+    [PluginName("BDH Enhanced Controls 0.5.5.9")]
     [PluginDescription("Unofficial BDH H-Pattern Active Shifter enhanced integration into SimHub")]
     [PluginAuthor("Hugues <hugues+simhub@hiegel.fr>")]
     public sealed class BdhExternalControlsPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
@@ -64,7 +64,7 @@ namespace User.BDHExternalControls
             }
         }
 
-        public string LeftMenuTitle => "BDH External Controls";
+        public string LeftMenuTitle => "BDH Enhanced Controls";
 
         public Control GetWPFSettingsControl(PluginManager pluginManager)
         {
@@ -227,7 +227,7 @@ namespace User.BDHExternalControls
                 inputPressed: (manager, inputName) => BeginTemporaryHapticsDisable(manager),
                 inputReleased: (manager, inputName) => EndTemporaryHapticsDisable(manager));
 
-            SimHub.Logging.Current.Info("BDH External Controls prototype started.");
+            SimHub.Logging.Current.Info("BDH Enhanced Controls prototype started.");
         }
 
         public void DataUpdate(PluginManager pluginManager, ref GameData data)
@@ -299,7 +299,7 @@ namespace User.BDHExternalControls
                     else
                     {
                         SimHub.Logging.Current.Error(
-                            "BDH External Controls: cannot restore the haptics setting because the BDH plugin is unavailable.");
+                            "BDH Enhanced Controls: cannot restore the haptics setting because the BDH plugin is unavailable.");
                     }
                 }
 
@@ -1007,7 +1007,7 @@ namespace User.BDHExternalControls
                 return null;
             }
 
-            return _formulaEngine.ParseValue(formula, () => "BDH External Controls: " + name);
+            return _formulaEngine.ParseValue(formula, () => "BDH Enhanced Controls: " + name);
         }
 
         private static bool TryNumericValue(object value, out double number)
@@ -1043,7 +1043,7 @@ namespace User.BDHExternalControls
             if (!condition.ErrorReported)
             {
                 SimHub.Logging.Current.Error(
-                    "BDH External Controls: invalid condition for " + name + ": " + reason + ".");
+                    "BDH Enhanced Controls: invalid condition for " + name + ": " + reason + ".");
                 condition.ErrorReported = true;
             }
         }
@@ -1053,7 +1053,7 @@ namespace User.BDHExternalControls
             if (!setting.ErrorReported)
             {
                 SimHub.Logging.Current.Error(
-                    "BDH External Controls: invalid automatic value for " + name + ": " + reason + ".");
+                    "BDH Enhanced Controls: invalid automatic value for " + name + ": " + reason + ".");
                 setting.ErrorReported = true;
             }
         }
@@ -1241,7 +1241,7 @@ namespace User.BDHExternalControls
                 if (bdhPlugin == null || bdhPlugin.Settings == null || bdhPlugin.DeviceController == null)
                 {
                     SimHub.Logging.Current.Error(
-                        "BDH External Controls: the BDH Active Shifter plugin is not available.");
+                        "BDH Enhanced Controls: the BDH Active Shifter plugin is not available.");
                     return;
                 }
 
@@ -1277,7 +1277,7 @@ namespace User.BDHExternalControls
                 if (bdhPlugin == null || bdhPlugin.Settings == null || bdhPlugin.DeviceController == null)
                 {
                     SimHub.Logging.Current.Error(
-                        "BDH External Controls: cannot temporarily disable haptics because the BDH plugin is unavailable.");
+                        "BDH Enhanced Controls: cannot temporarily disable haptics because the BDH plugin is unavailable.");
                     return;
                 }
 
@@ -1309,7 +1309,7 @@ namespace User.BDHExternalControls
                 if (bdhPlugin == null || bdhPlugin.Settings == null || bdhPlugin.DeviceController == null)
                 {
                     SimHub.Logging.Current.Warn(
-                        "BDH External Controls: haptics restoration will be retried when the BDH plugin is available.");
+                        "BDH Enhanced Controls: haptics restoration will be retried when the BDH plugin is available.");
                     return;
                 }
 
@@ -1326,21 +1326,21 @@ namespace User.BDHExternalControls
             if (bdhPlugin.DeviceController == null)
             {
                 SimHub.Logging.Current.Error(
-                    "BDH External Controls: cannot send " + settingName + " because the BDH device controller is unavailable.");
+                    "BDH Enhanced Controls: cannot send " + settingName + " because the BDH device controller is unavailable.");
                 return false;
             }
 
             if (!bdhPlugin.DeviceController.IsConnected)
             {
                 SimHub.Logging.Current.Warn(
-                    "BDH External Controls: " + settingName + " changed, but the shifter is not connected.");
+                    "BDH Enhanced Controls: " + settingName + " changed, but the shifter is not connected.");
                 return false;
             }
 
             if (!bdhPlugin.DeviceController.SendSettings())
             {
                 SimHub.Logging.Current.Error(
-                    "BDH External Controls: failed to send " + settingName + " to the shifter.");
+                    "BDH Enhanced Controls: failed to send " + settingName + " to the shifter.");
                 return false;
             }
 
