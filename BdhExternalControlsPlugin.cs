@@ -907,6 +907,21 @@ namespace User.BDHExternalControls
             return container;
         }
 
+        private static ControlTemplate CreateRoundToggleTemplate()
+        {
+            var border = new FrameworkElementFactory(typeof(Border));
+            border.SetValue(Border.CornerRadiusProperty, new CornerRadius(14));
+            border.SetValue(Border.BackgroundProperty, new TemplateBindingExtension(Control.BackgroundProperty));
+            var content = new FrameworkElementFactory(typeof(ContentPresenter));
+            content.SetValue(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Center);
+            content.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
+            border.AppendChild(content);
+            return new ControlTemplate(typeof(System.Windows.Controls.Primitives.ToggleButton))
+            {
+                VisualTree = border
+            };
+        }
+
         private void AddAutomaticEditor(
             Panel parent,
             string name,
@@ -924,34 +939,38 @@ namespace User.BDHExternalControls
             layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             var heading = CreateSectionHeading(title);
             var header = new Grid();
-            header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(36) });
             header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(140) });
             header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(66) });
+            header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(36) });
             var expand = new System.Windows.Controls.Primitives.ToggleButton
             {
-                Content = "+",
+                Content = "\u25bc",
                 Width = 28,
                 Height = 28,
-                HorizontalAlignment = HorizontalAlignment.Left,
+                HorizontalAlignment = HorizontalAlignment.Right,
                 VerticalAlignment = VerticalAlignment.Center,
+                Background = new SolidColorBrush(Color.FromRgb(85, 85, 85)),
+                Foreground = Brushes.White,
+                FontSize = 12,
+                Template = CreateRoundToggleTemplate(),
                 ToolTip = SLoc.GetValue("BDHExternalControls_ExpandBlock", "Expand or collapse")
             };
             System.Windows.Automation.AutomationProperties.SetName(expand, title + " - " +
                 SLoc.GetValue("BDHExternalControls_ExpandBlock", "Expand or collapse"));
-            expand.Checked += (sender, args) => expand.Content = "-";
-            expand.Unchecked += (sender, args) => expand.Content = "+";
+            expand.Checked += (sender, args) => expand.Content = "\u25b2";
+            expand.Unchecked += (sender, args) => expand.Content = "\u25bc";
+            Grid.SetColumn(expand, 4);
             header.Children.Add(expand);
             heading.Margin = new Thickness(0, 0, 12, 0);
             heading.VerticalAlignment = VerticalAlignment.Center;
-            Grid.SetColumn(heading, 1);
             header.Children.Add(heading);
             layout.Children.Add(header);
 
-            var details = new Grid { Margin = new Thickness(36, 12, 0, 0) };
-            details.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(3, GridUnitType.Star) });
+            var details = new Grid { Margin = new Thickness(0, 12, 0, 0) };
             details.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2, GridUnitType.Star) });
+            details.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(3, GridUnitType.Star) });
             details.SetBinding(UIElement.VisibilityProperty, new Binding("IsChecked")
             {
                 Source = expand,
@@ -959,17 +978,17 @@ namespace User.BDHExternalControls
             });
             Grid.SetRow(details, 1);
             layout.Children.Add(details);
-            var leftDetails = new StackPanel { Margin = new Thickness(0, 0, 16, 0) };
-            details.Children.Add(leftDetails);
-            var bindingSection = new StackPanel();
+            var automaticDetails = new StackPanel();
+            Grid.SetColumn(automaticDetails, 1);
+            details.Children.Add(automaticDetails);
+            var bindingSection = new StackPanel { Margin = new Thickness(0, 0, 16, 0) };
             bindingSection.Children.Add(CreateSectionHeading(
                 SLoc.GetValue("BDHExternalControls_BindingsTab", "Bindings")));
             bindingSection.Children.Add(bindings);
-            Grid.SetColumn(bindingSection, 1);
             details.Children.Add(bindingSection);
 
             var defaultSection = new StackPanel();
-            leftDetails.Children.Add(defaultSection);
+            automaticDetails.Children.Add(defaultSection);
             
             var autoUpdatePanel = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 12) };
             var toggleSwitch = CreateToggleSwitch(
@@ -1013,13 +1032,14 @@ namespace User.BDHExternalControls
             autoUpdatePanel.Children.Add(toggleSwitch);
             autoUpdatePanel.Margin = new Thickness(12, 0, 0, 0);
             autoUpdatePanel.VerticalAlignment = VerticalAlignment.Center;
-            Grid.SetColumn(autoUpdatePanel, 4);
+            Grid.SetColumn(autoUpdatePanel, 3);
             header.Children.Add(autoUpdatePanel);
             
             defaultSection.Children.Add(new TextBlock
             {
                 Text = SLoc.GetValue("BDHExternalControls_FallbackValue", "Fallback value"),
                 FontWeight = FontWeights.SemiBold,
+                HorizontalAlignment = HorizontalAlignment.Right,
                 Margin = new Thickness(0, 0, 0, 4)
             });
             
@@ -1029,6 +1049,7 @@ namespace User.BDHExternalControls
                 {
                     Content = SLoc.GetValue("BDHExternalControls_EnableByDefault", "Enable by default"),
                     IsChecked = setting.DefaultBoolean,
+                    HorizontalAlignment = HorizontalAlignment.Right,
                     Margin = new Thickness(0, 0, 0, 4)
                 };
                 defaultCheckBox.Checked += (sender, args) =>
@@ -1056,7 +1077,13 @@ namespace User.BDHExternalControls
             }
             else
             {
-                var defaultValuePanel = new StackPanel { Orientation = Orientation.Vertical, Margin = new Thickness(0, 0, 0, 8) };
+                var defaultValuePanel = new StackPanel
+                {
+                    Orientation = Orientation.Vertical,
+                    Width = 140,
+                    HorizontalAlignment = HorizontalAlignment.Right,
+                    Margin = new Thickness(0, 0, 0, 8)
+                };
                 
                 var buttonPanel = new Grid { Margin = new Thickness(0, 0, 0, 4) };
                 buttonPanel.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -1147,7 +1174,7 @@ namespace User.BDHExternalControls
                     TextWrapping = TextWrapping.Wrap,
                     VerticalAlignment = VerticalAlignment.Center
                 };
-                Grid.SetColumn(currentValue, 3);
+                Grid.SetColumn(currentValue, 2);
                 header.Children.Add(currentValue);
                 refreshValues.Add(settings =>
                 {
@@ -1178,7 +1205,7 @@ namespace User.BDHExternalControls
                 };
                 System.Windows.Automation.AutomationProperties.SetName(slider,
                     title + " - " + SLoc.GetValue("BDHExternalControls_CurrentValue", "Current value"));
-                Grid.SetColumn(slider, 2);
+                Grid.SetColumn(slider, 1);
                 header.Children.Add(slider);
 
                 var currentButtonPanel = new Grid { VerticalAlignment = VerticalAlignment.Center };
@@ -1313,12 +1340,12 @@ namespace User.BDHExternalControls
                 currentButtonPanel.Children.Add(currentTextBox);
                 currentButtonPanel.Children.Add(increaseCurrentButton);
                 
-                Grid.SetColumn(currentButtonPanel, 3);
+                Grid.SetColumn(currentButtonPanel, 2);
                 header.Children.Add(currentButtonPanel);
             }
 
             var conditionsSection = new StackPanel();
-            leftDetails.Children.Add(conditionsSection);
+            automaticDetails.Children.Add(conditionsSection);
             parent.Children.Add(new Border
             {
                 Background = new SolidColorBrush(Color.FromRgb(48, 48, 48)),
