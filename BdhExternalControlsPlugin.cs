@@ -22,7 +22,7 @@ using WoteverLocalization;
 
 namespace User.BDHExternalControls
 {
-    [PluginName("BDH Enhanced Controls 0.5.5.10")]
+    [PluginName("BDH Enhanced Controls 0.5.5.11")]
     [PluginDescription("Unofficial BDH H-Pattern Active Shifter enhanced integration into SimHub")]
     [PluginAuthor("Hugues <hugues+simhub@hiegel.fr>")]
     public sealed class BdhExternalControlsPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
@@ -32,7 +32,7 @@ namespace User.BDHExternalControls
         private const int AdjustmentStep = 10;
         private const string TemporaryHapticsInput = "Temporary Disable Haptics";
         private const string ConditionDragFormat = "BDHExternalControls.ConditionRow";
-        private const string PluginVersion = "0.5.5.10";
+        private const string PluginVersion = "0.5.5.11";
         private const string CompatibleVersionPattern = "0.5.x";
         private const string GitHubApiUrl = "https://api.github.com/repos/hugues/Unofficial-BDH-Controller";
         private const string GitHubRepoUrl = "https://github.com/hugues/Unofficial-BDH-Controller";
@@ -122,6 +122,14 @@ namespace User.BDHExternalControls
             };
             latestVersionSection.Children.Add(latestVersionLabel);
             latestVersionSection.Children.Add(latestVersionValue);
+            var downloadButton = new Button
+            {
+                Content = SLoc.GetValue("BDHExternalControls_DownloadUpdate", "Download update installer"),
+                HorizontalAlignment = HorizontalAlignment.Left,
+                Margin = new Thickness(0, 10, 0, 0),
+                Visibility = Visibility.Collapsed
+            };
+            latestVersionSection.Children.Add(downloadButton);
             panel.Children.Add(latestVersionSection);
 
             // Plugin officiel BDH
@@ -191,12 +199,12 @@ namespace User.BDHExternalControls
             panel.Children.Add(linkSection);
 
             // Charger les informations GitHub de manière asynchrone
-            Task.Run(() => LoadGitHubInformations(latestVersionValue, officialPluginValue, pluginManager));
+            Task.Run(() => LoadGitHubInformations(latestVersionValue, downloadButton, officialPluginValue, pluginManager));
 
             return panel;
         }
 
-        private async void LoadGitHubInformations(TextBlock latestVersionBlock, TextBlock officialPluginBlock, PluginManager pluginManager)
+        private async Task LoadGitHubInformations(TextBlock latestVersionBlock, Button downloadButton, TextBlock officialPluginBlock, PluginManager pluginManager)
         {
             try
             {
@@ -209,27 +217,57 @@ namespace User.BDHExternalControls
                         client.Headers.Add("User-Agent", "BDH-Enhanced-Controls");
                         var json = await Task.Run(() => client.DownloadString(latestReleaseUrl));
 
-                        // Simple JSON parsing for tag_name
-                        var tagStart = json.IndexOf("\"tag_name\":\"");
-                        if (tagStart >= 0)
-                        {
-                            tagStart += "\"tag_name\":\"".Length;
-                            var tagEnd = json.IndexOf("\"", tagStart);
-                            if (tagEnd > tagStart)
-                            {
-                                var version = json.Substring(tagStart, tagEnd - tagStart).TrimStart('v', 'V');
-                                var isCompatible = version.StartsWith("0.5.");
+                        var release = ReleaseInfo.Parse(json);
+                        Version latestVersion;
+                        Version localVersion;
+                        if (release == null || !ReleaseInfo.TryParseVersion(release.TagName, out latestVersion) ||
+                            !ReleaseInfo.TryParseVersion(PluginVersion, out localVersion))
+                            throw new FormatException("Invalid release version.");
 
-                                Application.Current?.Dispatcher.Invoke(() =>
+                        var installerUrl = release.NewerInstallerUrl(PluginVersion);
+                        Application.Current?.Dispatcher.Invoke(() =>
+                        {
+                            latestVersionBlock.Text = release.TagName.TrimStart('v', 'V');
+                            latestVersionBlock.Foreground = new SolidColorBrush(
+                                latestVersion.Major == 0 && latestVersion.Minor == 5 ? Colors.Green : Colors.Red);
+                            if (latestVersion > localVersion && installerUrl != null)
+                            {
+                                downloadButton.Click += (s, e) =>
                                 {
-                                    latestVersionBlock.Text = version;
-                                    latestVersionBlock.Foreground = new SolidColorBrush(isCompatible ? Colors.Green : Colors.Red);
-                                });
+                                    try
+                                    {
+                                        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                                        {
+                                            FileName = installerUrl,
+                                            UseShellExecute = true
+                                        });
+                                    }
+                                    catch (Exception ex)
+                                    {
+                                        SimHub.Logging.Current.Error($"BDH Enhanced Controls: Unable to open installer download: {ex.Message}");
+                                        MessageBox.Show(SLoc.GetValue("BDHExternalControls_DownloadError",
+                                            "Unable to open the installer download."), "BDH Enhanced Controls");
+                                    }
+                                };
+                                downloadButton.Visibility = Visibility.Visible;
                             }
-                        }
+                            else if (latestVersion > localVersion)
+                            {
+                                latestVersionBlock.Text += " - " + SLoc.GetValue("BDHExternalControls_InstallerUnavailable",
+                                    "Installer unavailable for this release");
+                            }
+                        });
                     }
                 }
-                catch { }
+                catch (Exception ex)
+                {
+                    SimHub.Logging.Current.Warn($"BDH Enhanced Controls: Unable to fetch latest release: {ex.Message}");
+                    Application.Current?.Dispatcher.Invoke(() =>
+                    {
+                        latestVersionBlock.Text = SLoc.GetValue("BDHExternalControls_FetchError", "Unable to fetch");
+                        latestVersionBlock.Foreground = new SolidColorBrush(Colors.Orange);
+                    });
+                }
 
                 // Vérifier la présence du plugin officiel BDH
                 try
