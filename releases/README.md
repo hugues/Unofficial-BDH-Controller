@@ -2,10 +2,14 @@
 
 ## 📦 Installation
 
-Télécharger et lancer `BDHEnhancedControls-Setup.exe` depuis la dernière release.
-Sélectionner le dossier contenant `SimHubWPF.exe` : l'installateur ferme SimHub
-normalement, installe le compagnon et ses langues, puis relance SimHub. L'onglet
-Informations propose ce téléchargement lorsqu'une version plus récente est disponible.
+Télécharger et lancer `BDHEnhancedControls-Setup.msi` depuis la dernière release.
+Le dossier d'installation est celui de SimHub et doit contenir `SimHubWPF.exe` :
+sinon l'installation est refusée. SimHub est fermé, le compagnon et ses langues
+sont installés, puis SimHub est relancé. L'onglet Informations propose ce
+téléchargement lorsqu'une version plus récente est disponible.
+
+Désinstallation : « Applications installées » > Supprimer. Il est alors possible de
+conserver ses paramètres SimHub (par défaut) ou de supprimer tous les fichiers du plugin.
 
 Installation manuelle avec le ZIP :
 

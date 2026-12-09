@@ -9,7 +9,7 @@ Le script de packaging compile les binaires et produit un ZIP et un installateur
 
 Le plugin cible .NET Framework 4.8.1, requis sur la machine qui exécute SimHub.
 Pour compiler, installez un SDK .NET et les assemblies de référence .NET Framework 4.8.1.
-Installez également Inno Setup 6 et les dépendances SimHub et BDH officielles.
+Installez également WiX 5 (`dotnet tool install --global wix --version 5.0.2`) et les dépendances SimHub et BDH officielles.
 
 Les packages sont stockés dans le dossier `releases/` avec un nom incluant:
 - Le commit hash court (premiers 7 caractères)
@@ -28,9 +28,9 @@ Le script va:
 1. ✅ Compiler le projet en mode Release
 2. ✅ Créer un fichier ZIP avec tous les binaires
 3. ✅ Afficher les détails du package (taille, contenu, etc.)
-4. ✅ Générer `releases/BDHEnhancedControls-Setup.exe` avec Inno Setup 6
+4. ✅ Générer `releases/BDHEnhancedControls-Setup.msi` avec WiX (sources dans `installer/`)
 
-Pour une publication GitHub, ajoutez cet EXE à la release avec son nom exact et
+Pour une publication GitHub, ajoutez ce MSI à la release avec son nom exact et
 un tag correspondant à la version du projet. Le bouton de mise à jour dépend de
 cet asset.
 

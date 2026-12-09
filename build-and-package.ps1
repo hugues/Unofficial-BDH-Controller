@@ -85,23 +85,30 @@ foreach ($entry in $zip.Entries) {
 $zip.Dispose()
 
 Write-Host ""
-Write-Host "Building installer with Inno Setup 6..." -ForegroundColor Cyan
-$iscc = Get-Command "ISCC.exe" -ErrorAction SilentlyContinue
-if ($iscc) {
-    $isccPath = $iscc.Source
-} else {
-    $isccPath = Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6\ISCC.exe"
+Write-Host "Building MSI installer with WiX..." -ForegroundColor Cyan
+$wix = Get-Command "wix.exe" -ErrorAction SilentlyContinue
+if (-not $wix) {
+    throw "WiX not found. Install it with: dotnet tool install --global wix --version 5.0.2"
 }
-if (-not (Test-Path $isccPath)) {
-    throw "Inno Setup 6 compiler not found. Install Inno Setup 6 or add ISCC.exe to PATH."
+foreach ($extension in @("WixToolset.UI.wixext")) {
+    $installed = & wix extension list -g | Select-String -SimpleMatch $extension
+    if (-not $installed) {
+        & wix extension add -g "$extension/5.0.2"
+        if ($LASTEXITCODE -ne 0) { throw "Unable to install WiX extension $extension." }
+    }
 }
-$version = ([xml](Get-Content (Join-Path $projectRoot "BdhExternalControls.csproj") -Raw)).Project.PropertyGroup.Version
-& $isccPath "/DPluginVersion=$version" "/DOutputDir=$releaseDir" (Join-Path $projectRoot "installer.iss")
+$version = ([xml](Get-Content (Join-Path $projectRoot "BdhExternalControls.csproj") -Raw)).Project.PropertyGroup.Version | Select-Object -First 1
+$msiPath = Join-Path $releaseDir "BDHEnhancedControls-Setup.msi"
+& wix build (Join-Path $projectRoot "installer/Package.wxs") `
+    -arch x86 -ext WixToolset.UI.wixext `
+    -culture fr-FR -loc (Join-Path $projectRoot "installer/Strings.fr-FR.wxl") `
+    -d "Version=$version" -d "BinDir=$binDir" -d "ProjectDir=$projectRoot" `
+    -o $msiPath
 if ($LASTEXITCODE -ne 0) {
-    throw "Installer compilation failed."
+    throw "MSI compilation failed."
 }
 
 Write-Host ""
 Write-Host "Build and package complete!" -ForegroundColor Green
 Write-Host "Output: $packagePath"
-Write-Host "Installer: $(Join-Path $releaseDir 'BDHEnhancedControls-Setup.exe')"
+Write-Host "Installer: $msiPath"

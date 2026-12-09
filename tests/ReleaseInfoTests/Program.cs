@@ -3,11 +3,11 @@ using User.BDHExternalControls;
 
 internal static class Program
 {
-    private const string Url = "https://github.com/hugues/Unofficial-BDH-Controller/releases/download/v0.5.5.11/BDHEnhancedControls-Setup.exe";
+    private const string Url = "https://github.com/hugues/Unofficial-BDH-Controller/releases/download/v0.5.5.11/BDHEnhancedControls-Setup.msi";
 
     private static void Main()
     {
-        var json = "{ \"tag_name\": \"v0.5.5.11\", \"assets\": [{ \"name\": \"BDHEnhancedControls-Setup.exe\", \"state\": \"uploaded\", \"browser_download_url\": \"" + Url + "\" }] }";
+        var json = "{ \"tag_name\": \"v0.5.5.11\", \"assets\": [{ \"name\": \"BDHEnhancedControls-Setup.msi\", \"state\": \"uploaded\", \"browser_download_url\": \"" + Url + "\" }] }";
         var release = ReleaseInfo.Parse(json);
         Assert(release.NewerInstallerUrl("0.5.5.10") == Url, "newer release");
         Assert(release.NewerInstallerUrl("0.5.5.11") == null, "same release");
@@ -20,7 +20,7 @@ internal static class Program
         release.Assets[0].State = "new";
         Assert(release.NewerInstallerUrl("0.5.5.10") == null, "unfinished asset");
         release.Assets[0].State = "uploaded";
-        release.Assets[0].DownloadUrl = "https://example.com/BDHEnhancedControls-Setup.exe";
+        release.Assets[0].DownloadUrl = "https://example.com/BDHEnhancedControls-Setup.msi";
         Assert(release.NewerInstallerUrl("0.5.5.10") == null, "untrusted download");
         release.Assets = null;
         Assert(release.NewerInstallerUrl("0.5.5.10") == null, "missing assets");
