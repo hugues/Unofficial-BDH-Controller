@@ -894,21 +894,6 @@ namespace User.BDHExternalControls
             return container;
         }
 
-        private static ControlTemplate CreateRoundToggleTemplate()
-        {
-            var border = new FrameworkElementFactory(typeof(Border));
-            border.SetValue(Border.CornerRadiusProperty, new CornerRadius(14));
-            border.SetValue(Border.BackgroundProperty, new TemplateBindingExtension(Control.BackgroundProperty));
-            var content = new FrameworkElementFactory(typeof(ContentPresenter));
-            content.SetValue(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Center);
-            content.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
-            border.AppendChild(content);
-            return new ControlTemplate(typeof(System.Windows.Controls.Primitives.ToggleButton))
-            {
-                VisualTree = border
-            };
-        }
-
         private void AddAutomaticEditor(
             Panel parent,
             string name,
@@ -931,34 +916,41 @@ namespace User.BDHExternalControls
             header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(140) });
             header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(66) });
             header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(36) });
-            var expand = new System.Windows.Controls.Primitives.ToggleButton
+            var expand = new SHExpander
             {
-                Content = "\u25bc",
+                Header = string.Empty,
                 Width = 28,
-                Height = 28,
+                Height = 19,
                 HorizontalAlignment = HorizontalAlignment.Right,
                 VerticalAlignment = VerticalAlignment.Center,
-                Background = new SolidColorBrush(Color.FromRgb(85, 85, 85)),
-                Foreground = Brushes.White,
-                FontSize = 12,
-                Template = CreateRoundToggleTemplate(),
+                HeaderPadding = new Thickness(0),
+                ToggleButtonMargin = new Thickness(0),
+                ExpanderMargin = new Thickness(0),
+                ExpandedBottomSpacer = 0,
                 ToolTip = SLoc.GetValue("BDHExternalControls_ExpandBlock", "Expand or collapse")
             };
             System.Windows.Automation.AutomationProperties.SetName(expand, title + " - " +
                 SLoc.GetValue("BDHExternalControls_ExpandBlock", "Expand or collapse"));
-            expand.Checked += (sender, args) => expand.Content = "\u25b2";
-            expand.Unchecked += (sender, args) => expand.Content = "\u25bc";
             Grid.SetColumn(expand, 4);
             header.Children.Add(expand);
             heading.Margin = new Thickness(0, 0, 12, 0);
             heading.VerticalAlignment = VerticalAlignment.Center;
+            heading.Background = Brushes.Transparent;
+            heading.MouseLeftButtonDown += (sender, args) =>
+            {
+                if (args.ClickCount == 2)
+                {
+                    expand.IsExpanded = !expand.IsExpanded;
+                    args.Handled = true;
+                }
+            };
             header.Children.Add(heading);
             layout.Children.Add(header);
 
             var details = new Grid { Margin = new Thickness(0, 12, 0, 0) };
             details.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2, GridUnitType.Star) });
             details.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(3, GridUnitType.Star) });
-            details.SetBinding(UIElement.VisibilityProperty, new Binding("IsChecked")
+            details.SetBinding(UIElement.VisibilityProperty, new Binding("IsExpanded")
             {
                 Source = expand,
                 Converter = new BooleanToVisibilityConverter()

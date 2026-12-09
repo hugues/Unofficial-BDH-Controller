@@ -65,6 +65,7 @@ Pour chaque paramètre (Clutch, Grinding, RPM, etc.):
 Dépliez un bloc de l'onglet **Paramètres** pour accéder à sa valeur de repli,
 ses conditions et ses associations de commandes. La commande temporaire des
 haptiques se trouve dans le bloc **Effets haptiques**.
+Le bouton à droite ou un double-clic sur le titre déplie ou replie le bloc.
 
 L'onglet **Propriétés** affiche les réglages BDH utilisés et les propriétés
 exposées par le plugin compagnon, avec leurs valeurs actualisées.
