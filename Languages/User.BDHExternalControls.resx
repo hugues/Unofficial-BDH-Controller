@@ -6,6 +6,10 @@
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="BDHExternalControls_Title" xml:space="preserve"><value>Temporary haptics control</value></data>
   <data name="BDHExternalControls_SettingsTab" xml:space="preserve"><value>Settings</value></data>
+  <data name="BDHExternalControls_DownloadUpdate" xml:space="preserve"><value>Download update installer</value></data>
+  <data name="BDHExternalControls_InstallerUnavailable" xml:space="preserve"><value>Installer unavailable for this release</value></data>
+  <data name="BDHExternalControls_DownloadError" xml:space="preserve"><value>Unable to open the installer download.</value></data>
+  <data name="BDHExternalControls_FetchError" xml:space="preserve"><value>Unable to fetch</value></data>
   <data name="BDHExternalControls_BindingsTab" xml:space="preserve"><value>Bindings</value></data>
   <data name="BDHExternalControls_Description" xml:space="preserve"><value>Assign an input that remains pressed while the clutch is held. Haptics are restored to their previous state when the input is released.</value></data>
   <data name="BDHExternalControls_Input" xml:space="preserve"><value>Temporary Disable Haptics</value></data>

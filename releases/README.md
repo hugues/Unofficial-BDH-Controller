@@ -2,6 +2,13 @@
 
 ## 📦 Installation
 
+Télécharger et lancer `BDHEnhancedControls-Setup.exe` depuis la dernière release.
+Sélectionner le dossier contenant `SimHubWPF.exe` : l'installateur ferme SimHub
+normalement, installe le compagnon et ses langues, puis relance SimHub. L'onglet
+Informations propose ce téléchargement lorsqu'une version plus récente est disponible.
+
+Installation manuelle avec le ZIP :
+
 1. **Fermer SimHub**, puis copier `User.BDHExternalControls.dll` dans le dossier d'installation SimHub :
    ```
    C:\Program Files (x86)\SimHub\
@@ -134,7 +141,7 @@ Pour mettre à jour:
 ## 📄 Licence
 
 Développé comme prototype pour le BDH Active Shifter
-Version: 0.5.5.10
+Version: 0.5.5.11
 
 ---
 

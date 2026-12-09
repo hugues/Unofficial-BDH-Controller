@@ -7,6 +7,7 @@ param(
 $projectRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 $binDir = Join-Path $projectRoot "bin/Release/net481"
 $releaseDir = Join-Path $projectRoot $OutputDir
+$ErrorActionPreference = "Stop"
 
 # Create release directory if it doesn't exist
 if (-not (Test-Path $releaseDir)) {
@@ -42,7 +43,9 @@ if (Test-Path $packagePath) {
 $filesToZip = @(
     @{ Path = Join-Path $binDir "User.BDHExternalControls.dll"; ZipPath = "User.BDHExternalControls.dll" },
     @{ Path = Join-Path $binDir "User.BDHExternalControls.pdb"; ZipPath = "User.BDHExternalControls.pdb" },
-    @{ Path = Join-Path $binDir "fr"; ZipPath = "fr" }
+    @{ Path = Join-Path $binDir "fr"; ZipPath = "fr" },
+    @{ Path = Join-Path $projectRoot "Languages"; ZipPath = "Languages" },
+    @{ Path = Join-Path $projectRoot "Installation-BDHExternalControls.txt"; ZipPath = "Installation-BDHExternalControls.txt" }
 )
 
 $compress = @{
@@ -82,5 +85,23 @@ foreach ($entry in $zip.Entries) {
 $zip.Dispose()
 
 Write-Host ""
+Write-Host "Building installer with Inno Setup 6..." -ForegroundColor Cyan
+$iscc = Get-Command "ISCC.exe" -ErrorAction SilentlyContinue
+if ($iscc) {
+    $isccPath = $iscc.Source
+} else {
+    $isccPath = Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6\ISCC.exe"
+}
+if (-not (Test-Path $isccPath)) {
+    throw "Inno Setup 6 compiler not found. Install Inno Setup 6 or add ISCC.exe to PATH."
+}
+$version = ([xml](Get-Content (Join-Path $projectRoot "BdhExternalControls.csproj") -Raw)).Project.PropertyGroup.Version
+& $isccPath "/DPluginVersion=$version" "/DOutputDir=$releaseDir" (Join-Path $projectRoot "installer.iss")
+if ($LASTEXITCODE -ne 0) {
+    throw "Installer compilation failed."
+}
+
+Write-Host ""
 Write-Host "Build and package complete!" -ForegroundColor Green
 Write-Host "Output: $packagePath"
+Write-Host "Installer: $(Join-Path $releaseDir 'BDHEnhancedControls-Setup.exe')"
