@@ -19,6 +19,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
+using System.Windows.Data;
 using User.ActiveShifter;
 using WoteverLocalization;
 
@@ -340,7 +341,6 @@ namespace User.BDHExternalControls
         private Control CreateSettingsControl(PluginManager pluginManager)
         {
             var content = new StackPanel { Margin = new Thickness(24), MinWidth = 760 };
-            var bindings = new StackPanel { Margin = new Thickness(24) };
             var refreshValues = new List<Action<DeviceSettings>>();
             var temporaryHapticsBindings = new StackPanel();
             temporaryHapticsBindings.Children.Add(new TextBlock
@@ -364,18 +364,15 @@ namespace User.BDHExternalControls
                 TextWrapping = TextWrapping.Wrap,
                 Margin = new Thickness(0, 16, 0, 0)
             });
-            AddSection(bindings,
-                SLoc.GetValue("BDHExternalControls_Title", "Temporary haptics control"),
-                temporaryHapticsBindings);
+            AddNumericSection(content, refreshValues, "Clutch Biting Point", "ClutchBitingPoint", settings => settings.ClutchBitingPoint);
+            AddNumericSection(content, refreshValues, "Grinding Strength", "GrindingStrength", settings => settings.GrindingStrength);
+            AddNumericSection(content, refreshValues, "Retention Strength", "RetentionStrength", settings => settings.RetentionStrength);
+            AddNumericSection(content, refreshValues, "Unengaged RPM Strength", "UnengagedRpmStrength", settings => settings.UnengagedRevolutionsStrength);
+            AddNumericSection(content, refreshValues, "Engaged RPM Strength", "EngagedRpmStrength", settings => settings.EngagedRevolutionsStrength);
+            AddNumericSection(content, refreshValues, "Spring Strength", "SpringStrength", settings => settings.SpringStrength);
 
-            AddNumericSection(content, bindings, refreshValues, "Clutch Biting Point", "ClutchBitingPoint", settings => settings.ClutchBitingPoint);
-            AddNumericSection(content, bindings, refreshValues, "Grinding Strength", "GrindingStrength", settings => settings.GrindingStrength);
-            AddNumericSection(content, bindings, refreshValues, "Retention Strength", "RetentionStrength", settings => settings.RetentionStrength);
-            AddNumericSection(content, bindings, refreshValues, "Unengaged RPM Strength", "UnengagedRpmStrength", settings => settings.UnengagedRevolutionsStrength);
-            AddNumericSection(content, bindings, refreshValues, "Engaged RPM Strength", "EngagedRpmStrength", settings => settings.EngagedRevolutionsStrength);
-            AddNumericSection(content, bindings, refreshValues, "Spring Strength", "SpringStrength", settings => settings.SpringStrength);
-
-            AddHapticsSection(content, bindings, refreshValues);
+            AddHapticsSection(content, refreshValues, temporaryHapticsBindings);
+            var properties = CreatePropertiesPanel(pluginManager, refreshValues);
 
             var tabs = new SHTabControl();
             tabs.Items.Add(new SHTabItem
@@ -400,11 +397,12 @@ namespace User.BDHExternalControls
             });
             tabs.Items.Add(new SHTabItem
             {
-                Header = SLoc.GetValue("BDHExternalControls_BindingsTab", "Bindings"),
+                Header = SLoc.GetValue("BDHExternalControls_PropertiesTab", "Properties"),
                 Content = new ScrollViewer
                 {
                     VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-                    Content = bindings
+                    HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+                    Content = properties
                 }
             });
 
@@ -428,6 +426,115 @@ namespace User.BDHExternalControls
             };
             tabs.Unloaded += (sender, args) => refreshTimer.Stop();
             return tabs;
+        }
+
+        private Panel CreatePropertiesPanel(PluginManager pluginManager, List<Action<DeviceSettings>> refreshValues)
+        {
+            var columns = new Grid { Margin = new Thickness(24), MinWidth = 760 };
+            columns.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            columns.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            var official = new StackPanel { Margin = new Thickness(0, 0, 12, 0) };
+            var companion = new StackPanel { Margin = new Thickness(12, 0, 0, 0) };
+            official.Children.Add(CreateSectionHeading(
+                SLoc.GetValue("BDHExternalControls_OfficialProperties", "Official BDH settings")));
+            companion.Children.Add(CreateSectionHeading(
+                SLoc.GetValue("BDHExternalControls_PluginProperties", "Plugin properties")));
+            Grid.SetColumn(companion, 1);
+            columns.Children.Add(official);
+            columns.Children.Add(companion);
+
+            AddPropertyRow(official, "IsEnabled", settings => settings.IsEnabled, refreshValues);
+            AddPropertyRow(official, "ClutchBitingPoint", settings => settings.ClutchBitingPoint, refreshValues);
+            AddPropertyRow(official, "ClutchBitingPointFraction", settings => settings.ClutchBitingPointFraction, refreshValues);
+            AddPropertyRow(official, "GrindingStrength", settings => settings.GrindingStrength, refreshValues);
+            AddPropertyRow(official, "GrindingStrengthFraction", settings => settings.GrindingStrengthFraction, refreshValues);
+            AddPropertyRow(official, "RetentionStrength", settings => settings.RetentionStrength, refreshValues);
+            AddPropertyRow(official, "RetentionStrengthFraction", settings => settings.RetentionStrengthFraction, refreshValues);
+            AddPropertyRow(official, "UnengagedRevolutionsStrength", settings => settings.UnengagedRevolutionsStrength, refreshValues);
+            AddPropertyRow(official, "UnengagedRevolutionsStrengthFraction", settings => settings.UnengagedRevolutionsStrengthFraction, refreshValues);
+            AddPropertyRow(official, "EngagedRevolutionsStrength", settings => settings.EngagedRevolutionsStrength, refreshValues);
+            AddPropertyRow(official, "EngagedRevolutionsStrengthFraction", settings => settings.EngagedRevolutionsStrengthFraction, refreshValues);
+            AddPropertyRow(official, "SpringStrength", settings => settings.SpringStrength, refreshValues);
+            AddPropertyRow(official, "SpringStrengthFraction", settings => settings.SpringStrengthFraction, refreshValues);
+            AddPropertyRow(official, "UpgradeRequestHost", settings => settings.UpgradeRequestHost, refreshValues);
+            AddPropertyRow(official, "UpgradeRequestDevice", settings => settings.UpgradeRequestDevice, refreshValues);
+
+            var rows = new Dictionary<string, TextBlock>();
+            var unavailable = new TextBlock
+            {
+                Text = SLoc.GetValue("BDHExternalControls_Unavailable", "Unavailable"),
+                TextWrapping = TextWrapping.Wrap
+            };
+            companion.Children.Add(unavailable);
+            refreshValues.Add(settings =>
+            {
+                if (pluginManager == null)
+                {
+                    unavailable.Visibility = Visibility.Visible;
+                    return;
+                }
+
+                string prefix = nameof(BdhExternalControlsPlugin) + ".";
+                var names = pluginManager.GetAllPropertiesNames()
+                    .FindAll(propertyName => propertyName.StartsWith(prefix, StringComparison.Ordinal));
+                names.Sort(StringComparer.Ordinal);
+                bool changed = names.Count != rows.Count;
+                if (!changed)
+                {
+                    foreach (string propertyName in names)
+                    {
+                        if (!rows.ContainsKey(propertyName))
+                        {
+                            changed = true;
+                            break;
+                        }
+                    }
+                }
+                if (changed)
+                {
+                    companion.Children.Clear();
+                    companion.Children.Add(CreateSectionHeading(
+                        SLoc.GetValue("BDHExternalControls_PluginProperties", "Plugin properties")));
+                    companion.Children.Add(unavailable);
+                    rows.Clear();
+                    foreach (string propertyName in names)
+                    {
+                        rows.Add(propertyName, CreatePropertyRow(companion, propertyName));
+                    }
+                }
+
+                unavailable.Visibility = names.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+                foreach (string propertyName in names)
+                {
+                    object value = pluginManager.GetPropertyValue(propertyName);
+                    rows[propertyName].Text = value == null
+                        ? SLoc.GetValue("BDHExternalControls_Unavailable", "Unavailable")
+                        : Convert.ToString(value, CultureInfo.CurrentCulture);
+                }
+            });
+            return columns;
+        }
+
+        private static void AddPropertyRow(
+            Panel parent, string name, Func<DeviceSettings, object> read, List<Action<DeviceSettings>> refreshValues)
+        {
+            TextBlock value = CreatePropertyRow(parent, name);
+            refreshValues.Add(settings => value.Text = settings == null
+                ? SLoc.GetValue("BDHExternalControls_Unavailable", "Unavailable")
+                : Convert.ToString(read(settings), CultureInfo.CurrentCulture));
+        }
+
+        private static TextBlock CreatePropertyRow(Panel parent, string name)
+        {
+            var row = new Grid { Margin = new Thickness(0, 0, 0, 4) };
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(3, GridUnitType.Star) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2, GridUnitType.Star) });
+            row.Children.Add(new TextBlock { Text = name, TextWrapping = TextWrapping.Wrap });
+            var value = new TextBlock { TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Right };
+            Grid.SetColumn(value, 1);
+            row.Children.Add(value);
+            parent.Children.Add(row);
+            return value;
         }
 
         public void Init(PluginManager pluginManager)
@@ -649,20 +756,19 @@ namespace User.BDHExternalControls
 
         private void AddNumericSection(
             Panel parent,
-            Panel bindings,
             List<Action<DeviceSettings>> refreshValues,
             string actionName,
             string localizationKey,
             Func<DeviceSettings, int> readCurrent)
         {
             string title = SLoc.GetValue("BDHExternalControls_" + localizationKey, actionName);
-            AddAutomaticEditor(parent, actionName, title, false, settings => readCurrent(settings), true, refreshValues);
             var bindingPanel = new StackPanel();
             AddEditor(bindingPanel, "Increase " + actionName,
                 string.Format(SLoc.GetValue("BDHExternalControls_Increase", "Increase {0}"), title));
             AddEditor(bindingPanel, "Decrease " + actionName,
                 string.Format(SLoc.GetValue("BDHExternalControls_Decrease", "Decrease {0}"), title));
-            AddSection(bindings, title, bindingPanel);
+            AddAutoUpdateBindings(bindingPanel, actionName);
+            AddAutomaticEditor(parent, actionName, title, false, settings => readCurrent(settings), true, refreshValues, bindingPanel);
         }
 
         private void AddBooleanGlobalSection(Panel parent, string displayName, string settingKey)
@@ -681,25 +787,19 @@ namespace User.BDHExternalControls
             AddSection(parent, title, panel);
         }
 
-        private void AddHapticsSection(Panel parent, Panel bindings, List<Action<DeviceSettings>> refreshValues)
+        private void AddHapticsSection(Panel parent, List<Action<DeviceSettings>> refreshValues, Panel temporaryHapticsBindings)
         {
             string globalTitle = SLoc.GetValue("BDHExternalControls_GlobalHapticsLabel", "Global Haptics Enable");
             string hapticsTitle = SLoc.GetValue("BDHExternalControls_HapticsLabel", "Haptics");
             var globalBindings = new StackPanel();
             var hapticsBindings = new StackPanel();
 
-            AddAutomaticEditor(parent, "Global Haptics Enable", globalTitle,
-                true, settings => _globalHapticsEnabled, false, refreshValues);
-            
             AddEditor(globalBindings, "Enable Global Haptics Enable",
                 SLoc.GetValue("BDHExternalControls_EnableGlobalHaptics", "Enable global haptics"));
             AddEditor(globalBindings, "Disable Global Haptics Enable",
                 SLoc.GetValue("BDHExternalControls_DisableGlobalHaptics", "Disable global haptics"));
             AddEditor(globalBindings, "Toggle Global Haptics Enable",
                 SLoc.GetValue("BDHExternalControls_ToggleGlobalHaptics", "Toggle global haptics"));
-            
-            AddAutomaticEditor(parent, "Haptics", hapticsTitle,
-                true, settings => settings.IsEnabled, true, refreshValues);
             
             AddEditor(hapticsBindings, "Enable Haptics",
                 SLoc.GetValue("BDHExternalControls_EnableHaptics", "Enable haptics"));
@@ -708,8 +808,25 @@ namespace User.BDHExternalControls
             AddEditor(hapticsBindings, "Toggle Haptics",
                 SLoc.GetValue("BDHExternalControls_ToggleHaptics", "Toggle haptics"));
             
-            AddSection(bindings, globalTitle, globalBindings);
-            AddSection(bindings, hapticsTitle, hapticsBindings);
+            AddAutoUpdateBindings(globalBindings, "Global Haptics Enable");
+            AddAutoUpdateBindings(hapticsBindings, "Haptics");
+            AddSection(hapticsBindings,
+                SLoc.GetValue("BDHExternalControls_Title", "Temporary haptics control"),
+                temporaryHapticsBindings);
+            AddAutomaticEditor(parent, "Global Haptics Enable", globalTitle,
+                true, settings => _globalHapticsEnabled, false, refreshValues, globalBindings);
+            AddAutomaticEditor(parent, "Haptics", hapticsTitle,
+                true, settings => settings.IsEnabled, true, refreshValues, hapticsBindings);
+        }
+
+        private static void AddAutoUpdateBindings(Panel parent, string name)
+        {
+            AddEditor(parent, "Toggle Auto-Update " + name,
+                SLoc.GetValue("BDHExternalControls_ToggleAutoUpdate", "Toggle auto-update"));
+            AddEditor(parent, "Enable Auto-Update " + name,
+                SLoc.GetValue("BDHExternalControls_EnableAutoUpdate", "Enable auto-update"));
+            AddEditor(parent, "Disable Auto-Update " + name,
+                SLoc.GetValue("BDHExternalControls_DisableAutoUpdate", "Disable auto-update"));
         }
 
         private FrameworkElement CreateToggleSwitch(
@@ -797,53 +914,64 @@ namespace User.BDHExternalControls
             bool isBoolean,
             Func<DeviceSettings, object> readCurrent,
             bool requiresDevice,
-            List<Action<DeviceSettings>> refreshValues)
+            List<Action<DeviceSettings>> refreshValues,
+            Panel bindings)
         {
             ConditionalValue setting = _automaticSettings.Values[name];
 
-            var layout = new Grid { Margin = new Thickness(0, 12, 0, 12) };
-            layout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            layout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(4, GridUnitType.Star) });
-            layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            var layout = new Grid();
             layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             var heading = CreateSectionHeading(title);
-            Grid header = null;
-            if (isBoolean)
+            var header = new Grid();
+            header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(36) });
+            header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(140) });
+            header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(66) });
+            var expand = new System.Windows.Controls.Primitives.ToggleButton
             {
-                Grid.SetColumnSpan(heading, 2);
-                layout.Children.Add(heading);
-            }
-            else
-            {
-                header = new Grid { Margin = new Thickness(0, 0, 0, 8) };
-                header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-                header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-                header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(140) });
-                header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(230) });
-                heading.Margin = new Thickness(0, 0, 12, 0);
-                heading.VerticalAlignment = VerticalAlignment.Center;
-                header.Children.Add(heading);
-                Grid.SetColumnSpan(header, 2);
-                layout.Children.Add(header);
-            }
-            var separator = CreateSectionSeparator();
-            Grid.SetRow(separator, 1);
-            Grid.SetColumnSpan(separator, 2);
-            layout.Children.Add(separator);
+                Content = "+",
+                Width = 28,
+                Height = 28,
+                HorizontalAlignment = HorizontalAlignment.Left,
+                VerticalAlignment = VerticalAlignment.Center,
+                ToolTip = SLoc.GetValue("BDHExternalControls_ExpandBlock", "Expand or collapse")
+            };
+            System.Windows.Automation.AutomationProperties.SetName(expand, title + " - " +
+                SLoc.GetValue("BDHExternalControls_ExpandBlock", "Expand or collapse"));
+            expand.Checked += (sender, args) => expand.Content = "-";
+            expand.Unchecked += (sender, args) => expand.Content = "+";
+            header.Children.Add(expand);
+            heading.Margin = new Thickness(0, 0, 12, 0);
+            heading.VerticalAlignment = VerticalAlignment.Center;
+            Grid.SetColumn(heading, 1);
+            header.Children.Add(heading);
+            layout.Children.Add(header);
 
-            var defaultSection = new StackPanel { Margin = new Thickness(0, 0, 16, 0) };
-            Grid.SetRow(defaultSection, 2);
+            var details = new Grid { Margin = new Thickness(36, 12, 0, 0) };
+            details.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(3, GridUnitType.Star) });
+            details.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2, GridUnitType.Star) });
+            details.SetBinding(UIElement.VisibilityProperty, new Binding("IsChecked")
+            {
+                Source = expand,
+                Converter = new BooleanToVisibilityConverter()
+            });
+            Grid.SetRow(details, 1);
+            layout.Children.Add(details);
+            var leftDetails = new StackPanel { Margin = new Thickness(0, 0, 16, 0) };
+            details.Children.Add(leftDetails);
+            var bindingSection = new StackPanel();
+            bindingSection.Children.Add(CreateSectionHeading(
+                SLoc.GetValue("BDHExternalControls_BindingsTab", "Bindings")));
+            bindingSection.Children.Add(bindings);
+            Grid.SetColumn(bindingSection, 1);
+            details.Children.Add(bindingSection);
+
+            var defaultSection = new StackPanel();
+            leftDetails.Children.Add(defaultSection);
             
             var autoUpdatePanel = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 12) };
-            var autoUpdateLabel = new TextBlock
-            {
-                Text = SLoc.GetValue("BDHExternalControls_AutoUpdate", "Auto-Update:"),
-                FontWeight = FontWeights.SemiBold,
-                VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(0, 0, 8, 0)
-            };
-            
             var toggleSwitch = CreateToggleSwitch(
                 readState: () =>
                 {
@@ -879,19 +1007,14 @@ namespace User.BDHExternalControls
                 refreshState: out Action<bool> refreshToggle);
             refreshValues.Add(settings => refreshToggle(setting.AutoUpdateEnabled));
             
-            autoUpdatePanel.Children.Add(autoUpdateLabel);
+            toggleSwitch.ToolTip = SLoc.GetValue("BDHExternalControls_AutoUpdate", "Auto-Update");
+            System.Windows.Automation.AutomationProperties.SetName(toggleSwitch,
+                title + " - " + SLoc.GetValue("BDHExternalControls_AutoUpdate", "Auto-Update"));
             autoUpdatePanel.Children.Add(toggleSwitch);
-            if (isBoolean)
-            {
-                defaultSection.Children.Add(autoUpdatePanel);
-            }
-            else
-            {
-                autoUpdatePanel.Margin = new Thickness(12, 0, 0, 0);
-                autoUpdatePanel.VerticalAlignment = VerticalAlignment.Center;
-                Grid.SetColumn(autoUpdatePanel, 3);
-                header.Children.Add(autoUpdatePanel);
-            }
+            autoUpdatePanel.Margin = new Thickness(12, 0, 0, 0);
+            autoUpdatePanel.VerticalAlignment = VerticalAlignment.Center;
+            Grid.SetColumn(autoUpdatePanel, 4);
+            header.Children.Add(autoUpdatePanel);
             
             defaultSection.Children.Add(new TextBlock
             {
@@ -1018,18 +1141,14 @@ namespace User.BDHExternalControls
             
             if (isBoolean)
             {
-                defaultSection.Children.Add(new TextBlock
-                {
-                    Text = SLoc.GetValue("BDHExternalControls_CurrentValue", "Current value"),
-                    FontWeight = FontWeights.SemiBold,
-                    Margin = new Thickness(0, 4, 0, 4)
-                });
                 var currentValue = new TextBlock
                 {
                     Text = SLoc.GetValue("BDHExternalControls_Unavailable", "Unavailable"),
-                    TextWrapping = TextWrapping.Wrap
+                    TextWrapping = TextWrapping.Wrap,
+                    VerticalAlignment = VerticalAlignment.Center
                 };
-                defaultSection.Children.Add(currentValue);
+                Grid.SetColumn(currentValue, 3);
+                header.Children.Add(currentValue);
                 refreshValues.Add(settings =>
                 {
                     if (requiresDevice && settings == null)
@@ -1059,7 +1178,7 @@ namespace User.BDHExternalControls
                 };
                 System.Windows.Automation.AutomationProperties.SetName(slider,
                     title + " - " + SLoc.GetValue("BDHExternalControls_CurrentValue", "Current value"));
-                Grid.SetColumn(slider, 1);
+                Grid.SetColumn(slider, 2);
                 header.Children.Add(slider);
 
                 var currentButtonPanel = new Grid { VerticalAlignment = VerticalAlignment.Center };
@@ -1194,16 +1313,20 @@ namespace User.BDHExternalControls
                 currentButtonPanel.Children.Add(currentTextBox);
                 currentButtonPanel.Children.Add(increaseCurrentButton);
                 
-                Grid.SetColumn(currentButtonPanel, 2);
+                Grid.SetColumn(currentButtonPanel, 3);
                 header.Children.Add(currentButtonPanel);
             }
-            layout.Children.Add(defaultSection);
 
             var conditionsSection = new StackPanel();
-            Grid.SetRow(conditionsSection, 2);
-            Grid.SetColumn(conditionsSection, 1);
-            layout.Children.Add(conditionsSection);
-            parent.Children.Add(layout);
+            leftDetails.Children.Add(conditionsSection);
+            parent.Children.Add(new Border
+            {
+                Background = new SolidColorBrush(Color.FromRgb(48, 48, 48)),
+                CornerRadius = new CornerRadius(5),
+                Padding = new Thickness(12),
+                Margin = new Thickness(0, 0, 0, 12),
+                Child = layout
+            });
 
             conditionsSection.Children.Add(new TextBlock
             {

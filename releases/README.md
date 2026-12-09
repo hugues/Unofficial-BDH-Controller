@@ -62,7 +62,12 @@ Pour chaque paramètre (Clutch, Grinding, RPM, etc.):
 - La première condition activée qui fournit une valeur valide est mise en évidence ; aucune ligne n'est colorée si la valeur par défaut s'applique.
 - Faites glisser la poignée à gauche d'une condition pour modifier son ordre et donc sa priorité.
 
-L'onglet **Commandes** affiche toutes les associations dans des blocs séparés, un par réglage ou commande temporaire.
+Dépliez un bloc de l'onglet **Paramètres** pour accéder à sa valeur de repli,
+ses conditions et ses associations de commandes. La commande temporaire des
+haptiques se trouve dans le bloc **Effets haptiques**.
+
+L'onglet **Propriétés** affiche les réglages BDH utilisés et les propriétés
+exposées par le plugin compagnon, avec leurs valeurs actualisées.
 
 ## 🔧 Paramètres configurables
 

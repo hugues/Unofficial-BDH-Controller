@@ -6,6 +6,13 @@
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="BDHExternalControls_Title" xml:space="preserve"><value>Contrôle temporaire des effets haptiques</value></data>
   <data name="BDHExternalControls_SettingsTab" xml:space="preserve"><value>Paramètres</value></data>
+  <data name="BDHExternalControls_PropertiesTab" xml:space="preserve"><value>Propriétés</value></data>
+  <data name="BDHExternalControls_OfficialProperties" xml:space="preserve"><value>Réglages du plugin BDH officiel</value></data>
+  <data name="BDHExternalControls_PluginProperties" xml:space="preserve"><value>Propriétés du plugin</value></data>
+  <data name="BDHExternalControls_ExpandBlock" xml:space="preserve"><value>Déplier ou replier</value></data>
+  <data name="BDHExternalControls_ToggleAutoUpdate" xml:space="preserve"><value>Basculer la mise à jour automatique</value></data>
+  <data name="BDHExternalControls_EnableAutoUpdate" xml:space="preserve"><value>Activer la mise à jour automatique</value></data>
+  <data name="BDHExternalControls_DisableAutoUpdate" xml:space="preserve"><value>Désactiver la mise à jour automatique</value></data>
   <data name="BDHExternalControls_DownloadUpdate" xml:space="preserve"><value>Télécharger l'installateur de mise à jour</value></data>
   <data name="BDHExternalControls_InstallerUnavailable" xml:space="preserve"><value>Installateur indisponible pour cette version</value></data>
   <data name="BDHExternalControls_DownloadError" xml:space="preserve"><value>Impossible d'ouvrir le téléchargement de l'installateur.</value></data>
@@ -22,6 +29,7 @@
   <data name="BDHExternalControls_ConditionActiveColumn" xml:space="preserve"><value>Actif</value></data>
   <data name="BDHExternalControls_ReorderCondition" xml:space="preserve"><value>Glisser pour réorganiser cette condition</value></data>
   <data name="BDHExternalControls_DefaultValue" xml:space="preserve"><value>Valeur de secours</value></data>
+  <data name="BDHExternalControls_FallbackValue" xml:space="preserve"><value>Valeur de secours</value></data>
   <data name="BDHExternalControls_EnableByDefault" xml:space="preserve"><value>Activé</value></data>
   <data name="BDHExternalControls_CurrentValue" xml:space="preserve"><value>Valeur courante</value></data>
   <data name="BDHExternalControls_Unavailable" xml:space="preserve"><value>Indisponible</value></data>

@@ -12,11 +12,12 @@ installez le plugin officiel et redemarrez SimHub.
    de SimHub et le fichier de fr dans le dossier fr de SimHub.
    Ne remplacez pas User.ActiveShifter.dll.
 4. Relancez SimHub et ouvrez BDH Enhanced Controls dans le menu lateral.
-5. Dans l'onglet "Commandes", associez "Temporary Disable Haptics" et
-   les autres commandes souhaitees ; tous les blocs sont visibles.
-6. Dans l'onglet "Parametres", configurez la valeur de repli et les
-   conditions de chaque parametre. Lorsque la mise a jour automatique est
-   desactivee, la valeur courante numerique peut etre modifiee manuellement.
+5. Dans l'onglet "Parametres", depliez chaque bloc pour configurer sa
+   valeur de repli, ses conditions et ses commandes. La commande temporaire
+   des effets haptiques se trouve dans le bloc "Effets haptiques".
+6. La valeur courante numerique est affichee dans l'en-tete avec un curseur.
+   Lorsque la mise a jour automatique est desactivee, elle peut etre
+   modifiee manuellement.
 7. En mode automatique, ajoutez si besoin des conditions avec les editeurs de formule SimHub.
    Une condition activee dont le test est vrai fournit sa valeur NCalc ou
    JavaScript si celle-ci est valide. La premiere condition valide est
@@ -29,6 +30,8 @@ installez le plugin officiel et redemarrez SimHub.
    La compilation et les interactions WPF ont ete verifiees hors SimHub ;
    l'execution des formules et les changements sur le levier restent a
    verifier dans SimHub.
+8. L'onglet "Proprietes" affiche les reglages BDH et les proprietes exposees
+   par le plugin compagnon avec leurs valeurs.
 
 La commande doit emettre un appui maintenu et un relachement. Si SimHub ne
 reconnait pas directement l'axe analogique de la pedale comme une commande
