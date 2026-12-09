@@ -14,10 +14,8 @@ Implemented the core functionality:
 - Modified `EvaluateConditionalNumeric()` to check override values when AutoUpdateEnabled is false
 - Modified `EvaluateConditionalBoolean()` to check override values when AutoUpdateEnabled is false  
 - Modified `AdjustDefaultValue()` to modify override values when AutoUpdateEnabled is false
-- Implemented `RegisterToggleActions()` method to create action handlers:
-  - `Toggle Auto-Update [PropertyName]`
-  - `Enable Auto-Update [PropertyName]`
-  - `Disable Auto-Update [PropertyName]`
+- Originally implemented auto-update action handlers, since removed; use the
+  toggle in each property header to change the auto-update state.
 - Exposed `AutoUpdateEnabled.[PropertyName]` delegates for UI binding
 
 ### Commit 2: ui(auto-update-toggle): UI Integration

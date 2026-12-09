@@ -637,14 +637,14 @@ namespace User.BDHExternalControls
                 () => _globalHapticsEnabled,
                 value => _globalHapticsEnabled = value);
 
-            RegisterToggleActions("Clutch Biting Point");
-            RegisterToggleActions("Grinding Strength");
-            RegisterToggleActions("Retention Strength");
-            RegisterToggleActions("Unengaged RPM Strength");
-            RegisterToggleActions("Engaged RPM Strength");
-            RegisterToggleActions("Spring Strength");
-            RegisterToggleActions("Haptics");
-            RegisterToggleActions("Global Haptics Enable");
+            RegisterAutoUpdateProperty("Clutch Biting Point");
+            RegisterAutoUpdateProperty("Grinding Strength");
+            RegisterAutoUpdateProperty("Retention Strength");
+            RegisterAutoUpdateProperty("Unengaged RPM Strength");
+            RegisterAutoUpdateProperty("Engaged RPM Strength");
+            RegisterAutoUpdateProperty("Spring Strength");
+            RegisterAutoUpdateProperty("Haptics");
+            RegisterAutoUpdateProperty("Global Haptics Enable");
 
             this.AddInputMapping(
                 inputName: TemporaryHapticsInput,
@@ -767,7 +767,6 @@ namespace User.BDHExternalControls
                 string.Format(SLoc.GetValue("BDHExternalControls_Increase", "Increase {0}"), title));
             AddEditor(bindingPanel, "Decrease " + actionName,
                 string.Format(SLoc.GetValue("BDHExternalControls_Decrease", "Decrease {0}"), title));
-            AddAutoUpdateBindings(bindingPanel, actionName);
             AddAutomaticEditor(parent, actionName, title, false, settings => readCurrent(settings), true, refreshValues, bindingPanel);
         }
 
@@ -808,8 +807,6 @@ namespace User.BDHExternalControls
             AddEditor(hapticsBindings, "Toggle Haptics",
                 SLoc.GetValue("BDHExternalControls_ToggleHaptics", "Toggle haptics"));
             
-            AddAutoUpdateBindings(globalBindings, "Global Haptics Enable");
-            AddAutoUpdateBindings(hapticsBindings, "Haptics");
             AddSection(hapticsBindings,
                 SLoc.GetValue("BDHExternalControls_Title", "Temporary haptics control"),
                 temporaryHapticsBindings);
@@ -817,16 +814,6 @@ namespace User.BDHExternalControls
                 true, settings => _globalHapticsEnabled, false, refreshValues, globalBindings);
             AddAutomaticEditor(parent, "Haptics", hapticsTitle,
                 true, settings => settings.IsEnabled, true, refreshValues, hapticsBindings);
-        }
-
-        private static void AddAutoUpdateBindings(Panel parent, string name)
-        {
-            AddEditor(parent, "Toggle Auto-Update " + name,
-                SLoc.GetValue("BDHExternalControls_ToggleAutoUpdate", "Toggle auto-update"));
-            AddEditor(parent, "Enable Auto-Update " + name,
-                SLoc.GetValue("BDHExternalControls_EnableAutoUpdate", "Enable auto-update"));
-            AddEditor(parent, "Disable Auto-Update " + name,
-                SLoc.GetValue("BDHExternalControls_DisableAutoUpdate", "Disable auto-update"));
         }
 
         private FrameworkElement CreateToggleSwitch(
@@ -1954,69 +1941,8 @@ namespace User.BDHExternalControls
                 });
         }
 
-        private void RegisterToggleActions(string name)
+        private void RegisterAutoUpdateProperty(string name)
         {
-            this.AddAction(
-                actionName: "Toggle Auto-Update " + name,
-                actionStart: (manager, argument) =>
-                {
-                    lock (_hapticsLock)
-                    {
-                        ConditionalValue setting = _automaticSettings.Values[name];
-                        setting.AutoUpdateEnabled = !setting.AutoUpdateEnabled;
-                        
-                        if (!setting.AutoUpdateEnabled)
-                        {
-                            if (name == "Haptics" || name == "Global Haptics Enable")
-                            {
-                                setting.OverrideBoolean = EvaluateConditionalBoolean(name, setting);
-                            }
-                            else
-                            {
-                                setting.OverrideValue = EvaluateConditionalNumeric(name, setting);
-                            }
-                        }
-                        else
-                        {
-                            setting.OverrideValue = null;
-                            setting.OverrideBoolean = null;
-                        }
-                    }
-                });
-
-            this.AddAction(
-                actionName: "Enable Auto-Update " + name,
-                actionStart: (manager, argument) =>
-                {
-                    lock (_hapticsLock)
-                    {
-                        ConditionalValue setting = _automaticSettings.Values[name];
-                        setting.AutoUpdateEnabled = true;
-                        setting.OverrideValue = null;
-                        setting.OverrideBoolean = null;
-                    }
-                });
-
-            this.AddAction(
-                actionName: "Disable Auto-Update " + name,
-                actionStart: (manager, argument) =>
-                {
-                    lock (_hapticsLock)
-                    {
-                        ConditionalValue setting = _automaticSettings.Values[name];
-                        setting.AutoUpdateEnabled = false;
-                        
-                        if (name == "Haptics" || name == "Global Haptics Enable")
-                        {
-                            setting.OverrideBoolean = EvaluateConditionalBoolean(name, setting);
-                        }
-                        else
-                        {
-                            setting.OverrideValue = EvaluateConditionalNumeric(name, setting);
-                        }
-                    }
-                });
-
             this.AttachDelegate(
                 name: "AutoUpdateEnabled." + name,
                 valueProvider: () =>

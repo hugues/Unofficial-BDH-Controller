@@ -57,18 +57,12 @@ Some properties automatic, some manual:
 2. ❌ Disable auto-update for properties you want to control manually
 3. Each operates independently
 
-## Available Commands
+## Auto-Update Control
 
-For each property, you can use in-game bindings for:
-
-- **Toggle Auto-Update** - Switch between manual and automatic
-- **Enable Auto-Update** - Turn on automatic updates
-- **Disable Auto-Update** - Turn on manual control
-
-Example action names (replace [PropertyName] with property name):
-- `Toggle Auto-Update Clutch Biting Point`
-- `Enable Auto-Update Grinding Strength`
-- `Disable Auto-Update Retention Strength`
+Use the toggle in each property header to enable or disable auto-update.
+Auto-update no longer has assignable SimHub actions; existing bindings for
+those actions will no longer work. The `AutoUpdateEnabled.[PropertyName]`
+properties remain available for reading the current state.
 
 ## State Preservation
 

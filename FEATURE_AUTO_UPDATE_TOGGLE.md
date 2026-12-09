@@ -33,13 +33,10 @@ The following properties support auto-update toggling:
 7. **Haptics**
 8. **Global Haptics Enable**
 
-## Available Actions
+## Auto-Update Control
 
-For each property, the following actions are available:
-
-- `Toggle Auto-Update [Property Name]` - Switch the auto-update state
-- `Enable Auto-Update [Property Name]` - Enable automatic updates
-- `Disable Auto-Update [Property Name]` - Disable automatic updates
+Auto-update is controlled using the toggle in each property header. SimHub
+actions for changing the auto-update state are no longer available.
 
 ## Data Model
 

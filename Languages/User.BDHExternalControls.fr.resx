@@ -10,9 +10,6 @@
   <data name="BDHExternalControls_OfficialProperties" xml:space="preserve"><value>Réglages du plugin BDH officiel</value></data>
   <data name="BDHExternalControls_PluginProperties" xml:space="preserve"><value>Propriétés du plugin</value></data>
   <data name="BDHExternalControls_ExpandBlock" xml:space="preserve"><value>Déplier ou replier</value></data>
-  <data name="BDHExternalControls_ToggleAutoUpdate" xml:space="preserve"><value>Basculer la mise à jour automatique</value></data>
-  <data name="BDHExternalControls_EnableAutoUpdate" xml:space="preserve"><value>Activer la mise à jour automatique</value></data>
-  <data name="BDHExternalControls_DisableAutoUpdate" xml:space="preserve"><value>Désactiver la mise à jour automatique</value></data>
   <data name="BDHExternalControls_DownloadUpdate" xml:space="preserve"><value>Télécharger l'installateur de mise à jour</value></data>
   <data name="BDHExternalControls_InstallerUnavailable" xml:space="preserve"><value>Installateur indisponible pour cette version</value></data>
   <data name="BDHExternalControls_DownloadError" xml:space="preserve"><value>Impossible d'ouvrir le téléchargement de l'installateur.</value></data>
