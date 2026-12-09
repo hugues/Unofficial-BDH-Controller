@@ -53,7 +53,7 @@ Installation manuelle avec le ZIP :
 ### Système de conditions avancé
 Pour chaque paramètre (Clutch, Grinding, RPM, etc.):
 - **Valeur par défaut** configurable
-- **Valeur courante** en lecture seule, actualisée automatiquement : réglage du plugin BDH (ou indisponible si celui-ci est absent), ou état global pour les haptiques
+- **Valeur courante** actualisée automatiquement ; pour les paramètres numériques, le curseur et le champ permettent de la modifier lorsque la mise à jour automatique est désactivée
 - **Conditions multiples** avec:
   - Test de condition (formule NCalc)
   - Valeur si condition vraie

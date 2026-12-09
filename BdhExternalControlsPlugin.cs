@@ -808,8 +808,25 @@ namespace User.BDHExternalControls
             layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             var heading = CreateSectionHeading(title);
-            Grid.SetColumnSpan(heading, 2);
-            layout.Children.Add(heading);
+            Grid header = null;
+            if (isBoolean)
+            {
+                Grid.SetColumnSpan(heading, 2);
+                layout.Children.Add(heading);
+            }
+            else
+            {
+                header = new Grid { Margin = new Thickness(0, 0, 0, 8) };
+                header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(140) });
+                header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(230) });
+                heading.Margin = new Thickness(0, 0, 12, 0);
+                heading.VerticalAlignment = VerticalAlignment.Center;
+                header.Children.Add(heading);
+                Grid.SetColumnSpan(header, 2);
+                layout.Children.Add(header);
+            }
             var separator = CreateSectionSeparator();
             Grid.SetRow(separator, 1);
             Grid.SetColumnSpan(separator, 2);
@@ -864,7 +881,17 @@ namespace User.BDHExternalControls
             
             autoUpdatePanel.Children.Add(autoUpdateLabel);
             autoUpdatePanel.Children.Add(toggleSwitch);
-            defaultSection.Children.Add(autoUpdatePanel);
+            if (isBoolean)
+            {
+                defaultSection.Children.Add(autoUpdatePanel);
+            }
+            else
+            {
+                autoUpdatePanel.Margin = new Thickness(12, 0, 0, 0);
+                autoUpdatePanel.VerticalAlignment = VerticalAlignment.Center;
+                Grid.SetColumn(autoUpdatePanel, 3);
+                header.Children.Add(autoUpdatePanel);
+            }
             
             defaultSection.Children.Add(new TextBlock
             {
@@ -989,15 +1016,14 @@ namespace User.BDHExternalControls
                 defaultSection.Children.Add(defaultValuePanel);
             }
             
-            defaultSection.Children.Add(new TextBlock
-            {
-                Text = SLoc.GetValue("BDHExternalControls_CurrentValue", "Current value"),
-                FontWeight = FontWeights.SemiBold,
-                Margin = new Thickness(0, 4, 0, 4)
-            });
-            
             if (isBoolean)
             {
+                defaultSection.Children.Add(new TextBlock
+                {
+                    Text = SLoc.GetValue("BDHExternalControls_CurrentValue", "Current value"),
+                    FontWeight = FontWeights.SemiBold,
+                    Margin = new Thickness(0, 4, 0, 4)
+                });
                 var currentValue = new TextBlock
                 {
                     Text = SLoc.GetValue("BDHExternalControls_Unavailable", "Unavailable"),
@@ -1020,9 +1046,23 @@ namespace User.BDHExternalControls
             }
             else
             {
-                var currentValuePanel = new StackPanel { Orientation = Orientation.Vertical, Margin = new Thickness(0, 0, 0, 8) };
-                
-                var currentButtonPanel = new Grid { Margin = new Thickness(0, 0, 0, 4) };
+                var slider = new Slider
+                {
+                    Minimum = MinimumSetting,
+                    Maximum = MaximumSetting,
+                    TickFrequency = 1,
+                    IsSnapToTickEnabled = true,
+                    IsEnabled = !setting.AutoUpdateEnabled,
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Margin = new Thickness(0, 0, 12, 0),
+                    ToolTip = SLoc.GetValue("BDHExternalControls_CurrentValue", "Current value")
+                };
+                System.Windows.Automation.AutomationProperties.SetName(slider,
+                    title + " - " + SLoc.GetValue("BDHExternalControls_CurrentValue", "Current value"));
+                Grid.SetColumn(slider, 1);
+                header.Children.Add(slider);
+
+                var currentButtonPanel = new Grid { VerticalAlignment = VerticalAlignment.Center };
                 currentButtonPanel.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 currentButtonPanel.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 currentButtonPanel.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -1046,6 +1086,8 @@ namespace User.BDHExternalControls
                     Padding = new Thickness(4),
                     IsReadOnly = setting.AutoUpdateEnabled
                 };
+                System.Windows.Automation.AutomationProperties.SetName(currentTextBox,
+                    title + " - " + SLoc.GetValue("BDHExternalControls_CurrentValue", "Current value"));
                 Grid.SetColumn(currentTextBox, 1);
                 
                 var increaseCurrentButton = new Button
@@ -1056,79 +1098,104 @@ namespace User.BDHExternalControls
                     IsEnabled = !setting.AutoUpdateEnabled
                 };
                 Grid.SetColumn(increaseCurrentButton, 2);
-                
+
+                bool updatingCurrentControls = false;
+                Action<int> setManualValue = value =>
+                {
+                    lock (_hapticsLock)
+                    {
+                        if (setting.AutoUpdateEnabled)
+                        {
+                            return;
+                        }
+
+                        int clampedValue = Clamp(value);
+                        setting.OverrideValue = clampedValue;
+                        updatingCurrentControls = true;
+                        try
+                        {
+                            currentTextBox.Text = clampedValue.ToString(CultureInfo.CurrentCulture);
+                            slider.Value = clampedValue;
+                        }
+                        finally
+                        {
+                            updatingCurrentControls = false;
+                        }
+                        SendSettingToOfficialPlugin(name, clampedValue);
+                    }
+                };
+
                 decreaseCurrentButton.Click += (sender, args) =>
                 {
-                    lock (_hapticsLock)
+                    if (int.TryParse(currentTextBox.Text, out int value))
                     {
-                        if (!setting.AutoUpdateEnabled && int.TryParse(currentTextBox.Text, out int value))
-                        {
-                            int newValue = Clamp(value - AdjustmentStep);
-                            setting.OverrideValue = newValue;
-                            currentTextBox.Text = newValue.ToString();
-                            SendSettingToOfficialPlugin(name, newValue);
-                        }
+                        setManualValue(value - AdjustmentStep);
                     }
                 };
-                
+
                 increaseCurrentButton.Click += (sender, args) =>
                 {
-                    lock (_hapticsLock)
+                    if (int.TryParse(currentTextBox.Text, out int value))
                     {
-                        if (!setting.AutoUpdateEnabled && int.TryParse(currentTextBox.Text, out int value))
-                        {
-                            int newValue = Clamp(value + AdjustmentStep);
-                            setting.OverrideValue = newValue;
-                            currentTextBox.Text = newValue.ToString();
-                            SendSettingToOfficialPlugin(name, newValue);
-                        }
+                        setManualValue(value + AdjustmentStep);
                     }
                 };
-                
+
                 currentTextBox.TextChanged += (sender, args) =>
                 {
-                    if (!setting.AutoUpdateEnabled && int.TryParse(currentTextBox.Text, out int value))
+                    if (!updatingCurrentControls && int.TryParse(currentTextBox.Text, out int value))
                     {
-                        lock (_hapticsLock)
-                        {
-                            int clampedValue = Clamp(value);
-                            setting.OverrideValue = clampedValue;
-                            if (clampedValue != value)
-                            {
-                                currentTextBox.Text = clampedValue.ToString();
-                            }
-                            SendSettingToOfficialPlugin(name, clampedValue);
-                        }
+                        setManualValue(value);
                     }
                 };
-                
+                slider.ValueChanged += (sender, args) =>
+                {
+                    if (!updatingCurrentControls)
+                    {
+                        setManualValue((int)Math.Round(slider.Value, MidpointRounding.AwayFromZero));
+                    }
+                };
+
                 refreshValues.Add(settings =>
                 {
-                    if (requiresDevice && settings == null)
-                    {
-                        currentTextBox.Text = "0";
-                        return;
-                    }
-
-                    object value = readCurrent(settings);
-                    string valueStr = Convert.ToString(value, CultureInfo.CurrentCulture);
-                    
-                    if (!currentTextBox.IsKeyboardFocusWithin && currentTextBox.Text != valueStr)
-                    {
-                        currentTextBox.Text = valueStr;
-                    }
-                    
                     decreaseCurrentButton.IsEnabled = !setting.AutoUpdateEnabled;
                     increaseCurrentButton.IsEnabled = !setting.AutoUpdateEnabled;
                     currentTextBox.IsReadOnly = setting.AutoUpdateEnabled;
+                    slider.IsEnabled = !setting.AutoUpdateEnabled;
+
+                    updatingCurrentControls = true;
+                    try
+                    {
+                        if (requiresDevice && settings == null)
+                        {
+                            currentTextBox.Text = "0";
+                            slider.Value = 0;
+                            return;
+                        }
+
+                        int value = Convert.ToInt32(readCurrent(settings), CultureInfo.CurrentCulture);
+                        string valueStr = value.ToString(CultureInfo.CurrentCulture);
+                        if (!currentTextBox.IsKeyboardFocusWithin && currentTextBox.Text != valueStr)
+                        {
+                            currentTextBox.Text = valueStr;
+                        }
+                        if (!slider.IsMouseCaptureWithin)
+                        {
+                            slider.Value = Clamp(value);
+                        }
+                    }
+                    finally
+                    {
+                        updatingCurrentControls = false;
+                    }
                 });
                 
                 currentButtonPanel.Children.Add(decreaseCurrentButton);
                 currentButtonPanel.Children.Add(currentTextBox);
                 currentButtonPanel.Children.Add(increaseCurrentButton);
                 
-                currentValuePanel.Children.Add(currentButtonPanel);
-                defaultSection.Children.Add(currentValuePanel);
+                Grid.SetColumn(currentButtonPanel, 2);
+                header.Children.Add(currentButtonPanel);
             }
             layout.Children.Add(defaultSection);
 
