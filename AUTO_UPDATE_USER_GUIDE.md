@@ -33,7 +33,6 @@ Each of these properties has an auto-update toggle:
 | **Engaged RPM Strength** | Fixed RPM or dynamic? |
 | **Spring Strength** | Constant spring or variable? |
 | **Haptics** | Always use conditions or manual override? |
-| **Global Haptics Enable** | Fixed or conditional global setting? |
 
 ## Typical Workflows
 
@@ -60,9 +59,14 @@ Some properties automatic, some manual:
 ## Auto-Update Control
 
 Use the toggle in each property header to enable or disable auto-update.
-Auto-update no longer has assignable SimHub actions; existing bindings for
-those actions will no longer work. The `AutoUpdateEnabled.[PropertyName]`
-properties remain available for reading the current state.
+Auto-update no longer has assignable SimHub actions except **Toggle Haptics**,
+which toggles automatic haptics. Existing bindings for the removed auto-update
+actions will no longer work. The `AutoUpdateEnabled.[PropertyName]` properties
+remain available for reading the current state.
+
+When automatic haptics are enabled, the official plugin's current haptics
+state is saved. Disabling automatic haptics restores that state, or Off if no
+state was captured.
 
 ## State Preservation
 

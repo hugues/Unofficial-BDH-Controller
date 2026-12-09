@@ -31,12 +31,12 @@ The following properties support auto-update toggling:
 5. **Engaged RPM Strength**
 6. **Spring Strength**
 7. **Haptics**
-8. **Global Haptics Enable**
 
 ## Auto-Update Control
 
-Auto-update is controlled using the toggle in each property header. SimHub
-actions for changing the auto-update state are no longer available.
+Auto-update is controlled using the toggle in each property header. The
+**Toggle Haptics** action also switches automatic haptics; the other
+auto-update actions are no longer available.
 
 ## Data Model
 
@@ -67,6 +67,10 @@ public sealed class ConditionalValue
 - Override values are session-specific (not persisted between restarts)
 - On restart with toggle ON, previous fallback values are used
 - On restart with toggle OFF, only the last saved fallback value is available
+
+Haptics are different: enabling automatic haptics captures the official
+plugin's current state, and disabling them restores that state (Off if none
+was captured). A deferred restoration is retried when the plugin returns.
 
 ## Implementation Details
 
@@ -113,7 +117,6 @@ AutoUpdateEnabled.Unengaged RPM Strength
 AutoUpdateEnabled.Engaged RPM Strength
 AutoUpdateEnabled.Spring Strength
 AutoUpdateEnabled.Haptics
-AutoUpdateEnabled.Global Haptics Enable
 ```
 
 UI implementations can use these properties to:

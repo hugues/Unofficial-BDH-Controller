@@ -46,9 +46,10 @@ Installation manuelle avec le ZIP :
 
 ## ✨ Fonctionnalités
 
-### Global Haptics On/Off
-- Paramètre global pour désactiver complètement les haptiques
-- Utile lors de problèmes avec le contrôleur
+### Effets haptiques automatiques
+- À l'activation du mode automatique, l'état du plugin BDH est mémorisé.
+- À sa désactivation, cet état est restauré ; sans état mémorisé, il vaut Off.
+- La commande SimHub **Toggle Haptics** bascule le mode automatique.
 
 ### Système de conditions avancé
 Pour chaque paramètre (Clutch, Grinding, RPM, etc.):
@@ -63,8 +64,7 @@ Pour chaque paramètre (Clutch, Grinding, RPM, etc.):
 - Faites glisser la poignée à gauche d'une condition pour modifier son ordre et donc sa priorité.
 
 Dépliez un bloc de l'onglet **Paramètres** pour accéder à sa valeur de repli,
-ses conditions et ses associations de commandes. La commande temporaire des
-haptiques se trouve dans le bloc **Effets haptiques**.
+ses conditions et ses associations de commandes.
 Le bouton à droite ou un double-clic sur le titre déplie ou replie le bloc.
 
 L'onglet **Propriétés** affiche les réglages BDH utilisés et les propriétés
@@ -81,7 +81,6 @@ exposées par le plugin compagnon, avec leurs valeurs actualisées.
 | Engaged RPM Strength | Numérique | 0 | Force à l'enclenchement |
 | Spring Strength | Numérique | 0 | Force du ressort de rappel |
 | Haptics | Booléen | Désactivé | Activer/désactiver les retours haptiques |
-| Global Haptics Enable | Booléen | Désactivé | Paramètre global pour les haptiques |
 
 ## 📝 Exemple de condition
 
@@ -123,7 +122,7 @@ Vous pouvez utiliser les variables suivantes dans vos formules:
 ### Les haptiques ne fonctionnent pas
 - Vérifiez que le **BDH Active Shifter Plugin** est installé
 - Vérifiez que le contrôleur est connecté
-- Vérifiez le paramètre **Global Haptics Enable**
+- Vérifiez les conditions et le mode automatique des effets haptiques
 
 ### Les formules donnent des erreurs
 - Vérifiez la syntaxe NCalc

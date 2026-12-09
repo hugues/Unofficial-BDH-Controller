@@ -4,7 +4,6 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
-  <data name="BDHExternalControls_Title" xml:space="preserve"><value>Temporary haptics control</value></data>
   <data name="BDHExternalControls_SettingsTab" xml:space="preserve"><value>Settings</value></data>
   <data name="BDHExternalControls_PropertiesTab" xml:space="preserve"><value>Properties</value></data>
   <data name="BDHExternalControls_OfficialProperties" xml:space="preserve"><value>Official BDH settings</value></data>
@@ -15,9 +14,6 @@
   <data name="BDHExternalControls_DownloadError" xml:space="preserve"><value>Unable to open the installer download.</value></data>
   <data name="BDHExternalControls_FetchError" xml:space="preserve"><value>Unable to fetch</value></data>
   <data name="BDHExternalControls_BindingsTab" xml:space="preserve"><value>Bindings</value></data>
-  <data name="BDHExternalControls_Description" xml:space="preserve"><value>Assign an input that remains pressed while the clutch is held. Haptics are restored to their previous state when the input is released.</value></data>
-  <data name="BDHExternalControls_Input" xml:space="preserve"><value>Temporary Disable Haptics</value></data>
-  <data name="BDHExternalControls_InputHint" xml:space="preserve"><value>The control must provide pressed and released events. An analog pedal axis may need a button-style input or an axis-to-button binding.</value></data>
   <data name="BDHExternalControls_Increase" xml:space="preserve"><value>Increase {0}</value></data>
   <data name="BDHExternalControls_Decrease" xml:space="preserve"><value>Decrease {0}</value></data>
   <data name="BDHExternalControls_Enable" xml:space="preserve"><value>Enable {0}</value></data>
@@ -34,8 +30,8 @@
   <data name="BDHExternalControls_Enabled" xml:space="preserve"><value>Enabled</value></data>
   <data name="BDHExternalControls_Disabled" xml:space="preserve"><value>Disabled</value></data>
   <data name="BDHExternalControls_Conditions" xml:space="preserve"><value>Conditions</value></data>
-  <data name="BDHExternalControls_GlobalHapticsLabel" xml:space="preserve"><value>Global Haptics Enable</value></data>
   <data name="BDHExternalControls_HapticsLabel" xml:space="preserve"><value>Haptics</value></data>
+  <data name="BDHExternalControls_ToggleHaptics" xml:space="preserve"><value>Toggle automatic haptics</value></data>
   <data name="BDHExternalControls_AutoUpdate" xml:space="preserve"><value>Auto-Update</value></data>
   <data name="BDHExternalControls_ConditionColumn" xml:space="preserve"><value>Condition</value></data>
   <data name="BDHExternalControls_ValueColumn" xml:space="preserve"><value>Value formula</value></data>

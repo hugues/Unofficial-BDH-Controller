@@ -14,8 +14,8 @@ Implemented the core functionality:
 - Modified `EvaluateConditionalNumeric()` to check override values when AutoUpdateEnabled is false
 - Modified `EvaluateConditionalBoolean()` to check override values when AutoUpdateEnabled is false  
 - Modified `AdjustDefaultValue()` to modify override values when AutoUpdateEnabled is false
-- Originally implemented auto-update action handlers, since removed; use the
-  toggle in each property header to change the auto-update state.
+- Originally implemented auto-update action handlers, since removed. Use the
+  toggle in each property header, or **Toggle Haptics** for automatic haptics.
 - Exposed `AutoUpdateEnabled.[PropertyName]` delegates for UI binding
 
 ### Commit 2: ui(auto-update-toggle): UI Integration
@@ -33,7 +33,7 @@ Implemented the user interface:
 
 ## Properties with Auto-Update Toggle
 
-All 8 properties now support per-property auto-update control:
+The following properties support per-property auto-update control:
 
 1. **Clutch Biting Point**
 2. **Grinding Strength**
@@ -42,7 +42,6 @@ All 8 properties now support per-property auto-update control:
 5. **Engaged RPM Strength**
 6. **Spring Strength**
 7. **Haptics**
-8. **Global Haptics Enable**
 
 ## Technical Details
 

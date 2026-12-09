@@ -13,8 +13,7 @@ installez le plugin officiel et redemarrez SimHub.
    Ne remplacez pas User.ActiveShifter.dll.
 4. Relancez SimHub et ouvrez BDH Enhanced Controls dans le menu lateral.
 5. Dans l'onglet "Parametres", depliez chaque bloc pour configurer sa
-   valeur de repli, ses conditions et ses commandes. La commande temporaire
-   des effets haptiques se trouve dans le bloc "Effets haptiques".
+   valeur de repli, ses conditions et ses commandes.
 6. La valeur courante numerique est affichee dans l'en-tete avec un curseur.
    Lorsque la mise a jour automatique est desactivee, elle peut etre
    modifiee manuellement.
@@ -33,15 +32,11 @@ installez le plugin officiel et redemarrez SimHub.
 8. L'onglet "Proprietes" affiche les reglages BDH et les proprietes exposees
    par le plugin compagnon avec leurs valeurs.
 
-La commande doit emettre un appui maintenu et un relachement. Si SimHub ne
-reconnait pas directement l'axe analogique de la pedale comme une commande
-maintenue, utilisez une entree bouton associee a la pedale ou une conversion
-axe-vers-bouton externe ; cette prise en charge n'a pas ete verifiee ici.
-
-Les effets haptiques reviennent a leur etat precedent au relachement. La
-propriete TemporaryHapticsDisableActive indique si la commande est maintenue.
-En mode automatique pour les effets haptiques, la derniere valeur automatique
-est appliquee au relachement.
+Pour les effets haptiques, le mode automatique memorise l'etat du plugin BDH
+avant d'appliquer les conditions et le restaure quand il est desactive. Si
+aucun etat n'a pu etre memorise, la restauration utilise Off. La commande
+"Toggle Haptics" bascule le mode automatique, sans changer son nom SimHub.
+Les anciennes commandes de desactivation temporaire et globales sont supprimees.
 
 Pour revenir en arriere, fermez SimHub et reinstallez le DLL et les fichiers
 de langue de la version precedente du compagnon. Le firmware et le plugin BDH
