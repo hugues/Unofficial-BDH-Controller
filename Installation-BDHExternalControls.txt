@@ -1,6 +1,9 @@
 BDH Enhanced Controls 0.5.5.10
 
 Prerequis : .NET Framework 4.8.1 doit etre installe sur la machine SimHub.
+Le plugin officiel BDH Active Shifter doit aussi etre installe pour utiliser
+les fonctions du compagnon. S'il manque, un message s'affiche dans SimHub ;
+installez le plugin officiel et redemarrez SimHub.
 
 1. Fermez SimHub.
 2. Copiez User.BDHExternalControls.dll dans le dossier d'installation SimHub,
