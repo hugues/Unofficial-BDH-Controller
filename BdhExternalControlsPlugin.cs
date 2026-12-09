@@ -9,7 +9,9 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Globalization;
+using System.IO;
 using System.Net;
+using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -49,6 +51,7 @@ namespace User.BDHExternalControls
         private NCalcEngineBase _formulaEngine;
         private bool _automaticSendPending;
         private DateTime _nextAutomaticSendAttempt;
+        private bool _activeShifterAssemblyAvailable;
 
         static BdhExternalControlsPlugin()
         {
@@ -277,6 +280,27 @@ namespace User.BDHExternalControls
 
         public Control GetWPFSettingsControl(PluginManager pluginManager)
         {
+            if (!_activeShifterAssemblyAvailable)
+            {
+                return new ContentControl
+                {
+                    Content = new TextBlock
+                    {
+                        Margin = new Thickness(24),
+                        TextWrapping = TextWrapping.Wrap,
+                        Text = SLoc.GetValue(
+                            "BDHExternalControls_ActiveShifterMissing",
+                            "The official BDH Active Shifter plugin could not be loaded. Install it and restart SimHub. See the SimHub log for details.")
+                    }
+                };
+            }
+
+            return CreateSettingsControl(pluginManager);
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private Control CreateSettingsControl(PluginManager pluginManager)
+        {
             var content = new StackPanel { Margin = new Thickness(24), MinWidth = 760 };
             var bindings = new StackPanel { Margin = new Thickness(24) };
             var refreshValues = new List<Action<DeviceSettings>>();
@@ -371,6 +395,33 @@ namespace User.BDHExternalControls
         public void Init(PluginManager pluginManager)
         {
             PluginManager = pluginManager;
+            try
+            {
+                _activeShifterAssemblyAvailable =
+                    Type.GetType("User.ActiveShifter.DevicePlugin, User.ActiveShifter", false) != null;
+            }
+            catch (Exception ex) when (ex is FileNotFoundException || ex is FileLoadException ||
+                                       ex is BadImageFormatException || ex is TypeLoadException)
+            {
+                SimHub.Logging.Current.Error(
+                    "BDH Enhanced Controls: unable to load the official BDH Active Shifter plugin: " + ex.Message);
+                _activeShifterAssemblyAvailable = false;
+            }
+
+            if (!_activeShifterAssemblyAvailable)
+            {
+                SimHub.Logging.Current.Warn(
+                    "BDH Enhanced Controls: the official BDH Active Shifter plugin is unavailable. Install it and restart SimHub.");
+                this.AttachDelegate(name: "BdhPluginAvailable", valueProvider: () => false);
+                return;
+            }
+
+            InitActiveShifter(pluginManager);
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private void InitActiveShifter(PluginManager pluginManager)
+        {
             _automaticSettings = this.ReadCommonSettings("AutomaticSettings", () => new AutomaticSettings());
             _automaticSettings.EnsureDefaults();
             _formulaEngine = new NCalcEngineBase { UseCache = false };
@@ -460,6 +511,15 @@ namespace User.BDHExternalControls
 
         public void DataUpdate(PluginManager pluginManager, ref GameData data)
         {
+            if (_activeShifterAssemblyAvailable)
+            {
+                UpdateActiveShifter(pluginManager);
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private void UpdateActiveShifter(PluginManager pluginManager)
+        {
             lock (_hapticsLock)
             {
                 DevicePlugin bdhPlugin = pluginManager.GetPlugin<DevicePlugin>();
@@ -512,6 +572,17 @@ namespace User.BDHExternalControls
 
         public void End(PluginManager pluginManager)
         {
+            if (_activeShifterAssemblyAvailable)
+            {
+                EndActiveShifter(pluginManager);
+            }
+
+            PluginManager = null;
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private void EndActiveShifter(PluginManager pluginManager)
+        {
             lock (_hapticsLock)
             {
                 if (_temporaryHapticsDisableHeld || _hapticsRestorePending)
@@ -536,7 +607,6 @@ namespace User.BDHExternalControls
             }
 
             this.SaveCommonSettings("AutomaticSettings", _automaticSettings);
-            PluginManager = null;
         }
 
         private void AddNumericSection(
