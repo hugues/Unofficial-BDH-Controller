@@ -319,6 +319,7 @@ namespace User.BDHExternalControls
 
         public Control GetWPFSettingsControl(PluginManager pluginManager)
         {
+            _editorHighlights.Clear();
             if (!_activeShifterAssemblyAvailable)
             {
                 return new ContentControl
@@ -398,6 +399,7 @@ namespace User.BDHExternalControls
             var refreshTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
             EventHandler refresh = (sender, args) =>
             {
+                UpdateBindingHighlights();
                 lock (_hapticsLock)
                 {
                     DeviceSettings settings = pluginManager?.GetPlugin<DevicePlugin>()?.Settings;
@@ -1986,13 +1988,61 @@ namespace User.BDHExternalControls
             return new Separator { Margin = new Thickness(0, 0, 0, 12) };
         }
 
-        private static void AddEditor(Panel parent, string actionName, string friendlyName)
+        private static readonly TimeSpan HighlightDuration = TimeSpan.FromMilliseconds(1000);
+        private readonly System.Collections.Concurrent.ConcurrentDictionary<string, long> _actionTriggerTicks =
+            new System.Collections.Concurrent.ConcurrentDictionary<string, long>();
+        private readonly Dictionary<string, List<Border>> _editorHighlights = new Dictionary<string, List<Border>>();
+
+        private void AddTrackedAction(string actionName, Action<PluginManager, string> actionStart)
         {
-            parent.Children.Add(new ControlsEditor
+            this.AddAction(
+                actionName: actionName,
+                actionStart: (manager, argument) =>
+                {
+                    _actionTriggerTicks[actionName] = DateTime.UtcNow.Ticks;
+                    actionStart(manager, argument);
+                });
+        }
+
+        private void AddEditor(Panel parent, string actionName, string friendlyName)
+        {
+            var highlight = new Border
             {
-                ActionName = nameof(BdhExternalControlsPlugin) + "." + actionName,
-                FriendlyName = friendlyName
-            });
+                CornerRadius = new CornerRadius(4),
+                BorderThickness = new Thickness(2),
+                BorderBrush = Brushes.Transparent,
+                Child = new ControlsEditor
+                {
+                    ActionName = nameof(BdhExternalControlsPlugin) + "." + actionName,
+                    FriendlyName = friendlyName
+                }
+            };
+            parent.Children.Add(highlight);
+
+            if (!_editorHighlights.TryGetValue(actionName, out List<Border> list))
+            {
+                list = new List<Border>();
+                _editorHighlights[actionName] = list;
+            }
+
+            list.Add(highlight);
+        }
+
+        private void UpdateBindingHighlights()
+        {
+            long now = DateTime.UtcNow.Ticks;
+            foreach (var pair in _editorHighlights)
+            {
+                bool active = _actionTriggerTicks.TryGetValue(pair.Key, out long ticks)
+                    && now - ticks < HighlightDuration.Ticks;
+                foreach (Border border in pair.Value)
+                {
+                    border.BorderBrush = active ? Brushes.Orange : Brushes.Transparent;
+                    border.Background = active
+                        ? new SolidColorBrush(Color.FromArgb(70, 255, 165, 0))
+                        : Brushes.Transparent;
+                }
+            }
         }
 
         private void RegisterSettingProperty<T>(
@@ -2070,7 +2120,7 @@ namespace User.BDHExternalControls
         {
             if (name != "Haptics")
             {
-                this.AddAction(
+                AddTrackedAction(
                     actionName: "Toggle Automatic " + name,
                     actionStart: (manager, argument) =>
                     {
@@ -2097,12 +2147,12 @@ namespace User.BDHExternalControls
             Func<DeviceSettings, int> read,
             Action<DeviceSettings, int> write)
         {
-            this.AddAction(
+            AddTrackedAction(
                 actionName: "Increase " + name,
                 actionStart: (manager, argument) =>
                     AdjustDefaultValue(name, +AdjustmentStep));
 
-            this.AddAction(
+            AddTrackedAction(
                 actionName: "Decrease " + name,
                 actionStart: (manager, argument) =>
                     AdjustDefaultValue(name, -AdjustmentStep));
@@ -2110,15 +2160,15 @@ namespace User.BDHExternalControls
 
         private void RegisterHapticsActions()
         {
-            this.AddAction(
+            AddTrackedAction(
                 actionName: "Enable Haptics",
                 actionStart: (manager, argument) => Apply(manager, "Haptics", settings => settings.IsEnabled = true));
 
-            this.AddAction(
+            AddTrackedAction(
                 actionName: "Disable Haptics",
                 actionStart: (manager, argument) => Apply(manager, "Haptics", settings => settings.IsEnabled = false));
 
-            this.AddAction(
+            AddTrackedAction(
                 actionName: "Toggle Haptics",
                 actionStart: (manager, argument) =>
                 {
