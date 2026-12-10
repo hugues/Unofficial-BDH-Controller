@@ -1349,7 +1349,13 @@ namespace User.BDHExternalControls
             }
 
             var conditionsSection = new StackPanel();
-            automaticDetails.Children.Add(conditionsSection);
+            automaticDetails.Children.Add(new Border
+            {
+                Background = new SolidColorBrush(Color.FromRgb(30, 30, 30)),
+                CornerRadius = new CornerRadius(5),
+                Padding = new Thickness(12),
+                Child = conditionsSection
+            });
             var block = new Border
             {
                 Background = new SolidColorBrush(Color.FromRgb(48, 48, 48)),
@@ -1440,8 +1446,7 @@ namespace User.BDHExternalControls
             var row = new Grid { Margin = new Thickness(0, 4, 0, 4) };
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(32) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(70) });
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 0 });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(80) });
             return row;
         }
@@ -1567,6 +1572,9 @@ namespace User.BDHExternalControls
                 Expression = condition.ConditionFormula,
                 NCalcEngine = _formulaEngine,
                 EditPropertyName = settingName + "_Condition",
+                Height = 30,
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(0, 0, 8, 0),
                 ToolTip = SLoc.GetValue("BDHExternalControls_ConditionTest", "Condition test (must return true/false)")
             };
@@ -1587,6 +1595,9 @@ namespace User.BDHExternalControls
                 Expression = condition.ValueFormula,
                 NCalcEngine = _formulaEngine,
                 EditPropertyName = settingName + "_Value",
+                Height = 30,
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(0, 0, 8, 0),
                 ToolTip = isBoolean
                     ? SLoc.GetValue("BDHExternalControls_ValueFormulaBool", "Value if condition is true (true/false or 1/0)")
