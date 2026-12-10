@@ -32,6 +32,7 @@
   <data name="BDHExternalControls_Conditions" xml:space="preserve"><value>Conditions</value></data>
   <data name="BDHExternalControls_HapticsLabel" xml:space="preserve"><value>Haptics</value></data>
   <data name="BDHExternalControls_ToggleHaptics" xml:space="preserve"><value>Toggle automatic haptics</value></data>
+  <data name="BDHExternalControls_ToggleAutomatic" xml:space="preserve"><value>Toggle automatic mode for {0}</value></data>
   <data name="BDHExternalControls_AutoUpdate" xml:space="preserve"><value>Auto-Update</value></data>
   <data name="BDHExternalControls_ConditionColumn" xml:space="preserve"><value>Condition</value></data>
   <data name="BDHExternalControls_ValueColumn" xml:space="preserve"><value>Value formula</value></data>

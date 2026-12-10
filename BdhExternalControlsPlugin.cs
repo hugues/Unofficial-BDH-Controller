@@ -696,6 +696,8 @@ namespace User.BDHExternalControls
                 string.Format(SLoc.GetValue("BDHExternalControls_Increase", "Increase {0}"), title));
             AddEditor(bindingPanel, "Decrease " + actionName,
                 string.Format(SLoc.GetValue("BDHExternalControls_Decrease", "Decrease {0}"), title));
+            AddEditor(bindingPanel, "Toggle Automatic " + actionName,
+                string.Format(SLoc.GetValue("BDHExternalControls_ToggleAutomatic", "Toggle automatic mode for {0}"), title));
             AddAutomaticEditor(parent, actionName, title, false, settings => readCurrent(settings), true, refreshValues, bindingPanel);
         }
 
@@ -881,30 +883,7 @@ namespace User.BDHExternalControls
                 {
                     lock (_hapticsLock)
                     {
-                        bool isEnabled = !setting.AutoUpdateEnabled;
-                        if (name == "Haptics")
-                        {
-                            SetHapticsAutoUpdate(PluginManager, isEnabled);
-                            return;
-                        }
-
-                        setting.AutoUpdateEnabled = isEnabled;
-                        if (isEnabled)
-                        {
-                            setting.OverrideValue = null;
-                            setting.OverrideBoolean = null;
-                        }
-                        else
-                        {
-                            if (isBoolean)
-                            {
-                                setting.OverrideBoolean = EvaluateConditionalBoolean(name, setting);
-                            }
-                            else
-                            {
-                                setting.OverrideValue = EvaluateConditionalNumeric(name, setting);
-                            }
-                        }
+                        SetAutoUpdate(PluginManager, name, !setting.AutoUpdateEnabled);
                     }
                 },
                 refreshState: out Action<bool> refreshToggle);
@@ -1877,8 +1856,50 @@ namespace User.BDHExternalControls
                 });
         }
 
+        private void SetAutoUpdate(PluginManager manager, string name, bool enabled)
+        {
+            lock (_hapticsLock)
+            {
+                if (name == "Haptics")
+                {
+                    SetHapticsAutoUpdate(manager, enabled);
+                    return;
+                }
+
+                ConditionalValue setting = _automaticSettings.Values[name];
+                if (setting.AutoUpdateEnabled == enabled)
+                {
+                    return;
+                }
+
+                setting.AutoUpdateEnabled = enabled;
+                if (enabled)
+                {
+                    setting.OverrideValue = null;
+                    setting.OverrideBoolean = null;
+                }
+                else
+                {
+                    setting.OverrideValue = EvaluateConditionalNumeric(name, setting);
+                }
+            }
+        }
+
         private void RegisterAutoUpdateProperty(string name)
         {
+            if (name != "Haptics")
+            {
+                this.AddAction(
+                    actionName: "Toggle Automatic " + name,
+                    actionStart: (manager, argument) =>
+                    {
+                        lock (_hapticsLock)
+                        {
+                            SetAutoUpdate(manager, name, !_automaticSettings.Values[name].AutoUpdateEnabled);
+                        }
+                    });
+            }
+
             this.AttachDelegate(
                 name: "AutoUpdateEnabled." + name,
                 valueProvider: () =>
