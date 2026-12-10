@@ -10,6 +10,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Net;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
@@ -349,6 +350,7 @@ namespace User.BDHExternalControls
             AddNumericSection(content, refreshValues, "Spring Strength", "SpringStrength", settings => settings.SpringStrength);
 
             AddHapticsSection(content, refreshValues);
+            ApplyBlockOrder(content);
             var properties = CreatePropertiesPanel(pluginManager, refreshValues);
 
             var tabs = new SHTabControl();
@@ -711,6 +713,102 @@ namespace User.BDHExternalControls
             AddAutomaticEditor(parent, actionName, title, false, settings => readCurrent(settings), true, refreshValues, bindingPanel);
         }
 
+        private const string BlockDragFormat = "BDHExternalControls.Block";
+
+        private void AttachBlockDragDrop(Panel parent, Border block, FrameworkElement handle)
+        {
+            Point dragStart = new Point();
+            handle.PreviewMouseLeftButtonDown += (sender, args) =>
+            {
+                dragStart = args.GetPosition(handle);
+                handle.CaptureMouse();
+                args.Handled = true;
+            };
+            handle.PreviewMouseMove += (sender, args) =>
+            {
+                if (!handle.IsMouseCaptured || args.LeftButton != MouseButtonState.Pressed)
+                {
+                    return;
+                }
+
+                Point position = args.GetPosition(handle);
+                if (Math.Abs(position.X - dragStart.X) < SystemParameters.MinimumHorizontalDragDistance &&
+                    Math.Abs(position.Y - dragStart.Y) < SystemParameters.MinimumVerticalDragDistance)
+                {
+                    return;
+                }
+
+                handle.ReleaseMouseCapture();
+                DragDrop.DoDragDrop(handle, new DataObject(BlockDragFormat, block), DragDropEffects.Move);
+                args.Handled = true;
+            };
+            handle.PreviewMouseLeftButtonUp += (sender, args) => handle.ReleaseMouseCapture();
+
+            block.PreviewDragOver += (sender, args) =>
+            {
+                var source = args.Data.GetData(BlockDragFormat, false) as Border;
+                bool valid = source != null && parent.Children.Contains(source) && source != block;
+                args.Effects = valid ? DragDropEffects.Move : DragDropEffects.None;
+                block.BorderBrush = valid ? Brushes.DodgerBlue : null;
+                block.BorderThickness = valid ? new Thickness(0, 3, 0, 0) : new Thickness(0);
+                if (valid && args.GetPosition(block).Y >= block.ActualHeight / 2)
+                {
+                    block.BorderThickness = new Thickness(0, 0, 0, 3);
+                }
+                args.Handled = true;
+            };
+            block.DragLeave += (sender, args) => block.BorderThickness = new Thickness(0);
+            block.PreviewDrop += (sender, args) =>
+            {
+                block.BorderThickness = new Thickness(0);
+                var source = args.Data.GetData(BlockDragFormat, false) as Border;
+                args.Handled = true;
+                if (source == null || source == block || !parent.Children.Contains(source))
+                {
+                    args.Effects = DragDropEffects.None;
+                    return;
+                }
+
+                bool after = args.GetPosition(block).Y >= block.ActualHeight / 2;
+                parent.Children.Remove(source);
+                int index = parent.Children.IndexOf(block) + (after ? 1 : 0);
+                parent.Children.Insert(index, source);
+                lock (_hapticsLock)
+                {
+                    _automaticSettings.BlockOrder = parent.Children.OfType<Border>()
+                        .Select(child => child.Tag as string)
+                        .Where(tag => tag != null)
+                        .ToList();
+                }
+                this.SaveCommonSettings("AutomaticSettings", _automaticSettings);
+                args.Effects = DragDropEffects.Move;
+            };
+        }
+
+        private void ApplyBlockOrder(Panel parent)
+        {
+            List<string> order = _automaticSettings.BlockOrder;
+            if (order == null || order.Count == 0)
+            {
+                return;
+            }
+
+            var blocks = parent.Children.OfType<Border>().Where(child => child.Tag is string).ToList();
+            var ordered = blocks.OrderBy(child =>
+            {
+                int index = order.IndexOf((string)child.Tag);
+                return index < 0 ? int.MaxValue : index;
+            }).ToList();
+            foreach (Border child in blocks)
+            {
+                parent.Children.Remove(child);
+            }
+            foreach (Border child in ordered)
+            {
+                parent.Children.Add(child);
+            }
+        }
+
         private void AddHapticsSection(Panel parent, List<Action<DeviceSettings>> refreshValues)
         {
             string hapticsTitle = SLoc.GetValue("BDHExternalControls_HapticsLabel", "Haptics");
@@ -855,7 +953,23 @@ namespace User.BDHExternalControls
                     args.Handled = true;
                 }
             };
-            header.Children.Add(heading);
+            var blockHandle = new TextBlock
+            {
+                Text = "⠿",
+                FontSize = 20,
+                Cursor = Cursors.SizeAll,
+                Background = Brushes.Transparent,
+                Margin = new Thickness(0, 0, 8, 0),
+                VerticalAlignment = VerticalAlignment.Center,
+                ToolTip = SLoc.GetValue("BDHExternalControls_ReorderBlock", "Drag to reorder this block")
+            };
+            System.Windows.Automation.AutomationProperties.SetName(blockHandle,
+                title + " - " + SLoc.GetValue("BDHExternalControls_ReorderBlock", "Drag to reorder this block"));
+            var titlePanel = new DockPanel { LastChildFill = true };
+            DockPanel.SetDock(blockHandle, Dock.Left);
+            titlePanel.Children.Add(blockHandle);
+            titlePanel.Children.Add(heading);
+            header.Children.Add(titlePanel);
             layout.Children.Add(header);
 
             var details = new Grid { Margin = new Thickness(0, 12, 0, 0) };
@@ -1219,14 +1333,18 @@ namespace User.BDHExternalControls
 
             var conditionsSection = new StackPanel();
             automaticDetails.Children.Add(conditionsSection);
-            parent.Children.Add(new Border
+            var block = new Border
             {
                 Background = new SolidColorBrush(Color.FromRgb(48, 48, 48)),
                 CornerRadius = new CornerRadius(5),
                 Padding = new Thickness(12),
                 Margin = new Thickness(0, 0, 0, 12),
-                Child = layout
-            });
+                Child = layout,
+                Tag = name,
+                AllowDrop = true
+            };
+            AttachBlockDragDrop(parent, block, blockHandle);
+            parent.Children.Add(block);
 
             conditionsSection.Children.Add(new TextBlock
             {
@@ -2079,6 +2197,8 @@ namespace User.BDHExternalControls
             new Dictionary<string, ConditionalValue>();
 
         public int SelectedTabIndex { get; set; }
+
+        public List<string> BlockOrder { get; set; } = new List<string>();
 
         public AutomaticSettings()
         {
