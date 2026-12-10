@@ -2212,6 +2212,7 @@ namespace User.BDHExternalControls
                 CornerRadius = new CornerRadius(5),
                 Padding = new Thickness(12),
                 Margin = new Thickness(0, 0, 0, 12),
+                HorizontalAlignment = HorizontalAlignment.Center,
                 Child = panel
             };
         }
