@@ -1630,6 +1630,10 @@ namespace User.BDHExternalControls
                 {
                     setting.Conditions.Remove(condition);
                     setting.ActiveCondition = null;
+                    if (!HasConditions(setting) && setting.AutoUpdateEnabled)
+                    {
+                        SetAutoUpdate(PluginManager, settingName, false);
+                    }
                     parent.Children.Remove(conditionRow);
                 }
             };
@@ -1884,10 +1888,20 @@ namespace User.BDHExternalControls
             }
         }
 
+        private static bool HasConditions(ConditionalValue setting)
+        {
+            return setting.Conditions != null && setting.Conditions.Count > 0;
+        }
+
         private void SetHapticsAutoUpdate(PluginManager manager, bool enabled)
         {
             lock (_hapticsLock)
             {
+                if (enabled && !HasConditions(_automaticSettings.Values["Haptics"]))
+                {
+                    return;
+                }
+
                 DeviceSettings settings = manager?.GetPlugin<DevicePlugin>()?.Settings;
                 TransitionHapticsAutoUpdate(enabled, settings);
                 if (settings == null)
@@ -2024,7 +2038,7 @@ namespace User.BDHExternalControls
                 }
 
                 ConditionalValue setting = _automaticSettings.Values[name];
-                if (setting.AutoUpdateEnabled == enabled)
+                if (setting.AutoUpdateEnabled == enabled || (enabled && !HasConditions(setting)))
                 {
                     return;
                 }
