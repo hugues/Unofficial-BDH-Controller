@@ -746,6 +746,11 @@ namespace User.BDHExternalControls
 
             block.PreviewDragOver += (sender, args) =>
             {
+                if (!args.Data.GetDataPresent(BlockDragFormat))
+                {
+                    return;
+                }
+
                 var source = args.Data.GetData(BlockDragFormat, false) as Border;
                 bool valid = source != null && parent.Children.Contains(source) && source != block;
                 args.Effects = valid ? DragDropEffects.Move : DragDropEffects.None;
@@ -760,6 +765,11 @@ namespace User.BDHExternalControls
             block.DragLeave += (sender, args) => block.BorderThickness = new Thickness(0);
             block.PreviewDrop += (sender, args) =>
             {
+                if (!args.Data.GetDataPresent(BlockDragFormat))
+                {
+                    return;
+                }
+
                 block.BorderThickness = new Thickness(0);
                 var source = args.Data.GetData(BlockDragFormat, false) as Border;
                 args.Handled = true;
