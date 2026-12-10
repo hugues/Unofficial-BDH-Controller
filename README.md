@@ -19,7 +19,7 @@ To build a release, install Inno Setup 6 and the .NET SDK on a Windows machine
 with SimHub and the official BDH plugin installed, then run `build-and-package.ps1`.
 Publish the generated `releases/BDHEnhancedControls-Setup.exe` as an asset with
 that exact name on the GitHub release, whose tag must match the plugin version
-(for example `v0.5.5.11`). The script also produces a manual ZIP package.
+(for example `v0.6`). The script also produces a manual ZIP package.
 
 ## Key features
 

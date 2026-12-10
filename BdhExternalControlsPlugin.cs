@@ -26,7 +26,7 @@ using WoteverLocalization;
 
 namespace User.BDHExternalControls
 {
-    [PluginName("BDH Enhanced Controls 0.5.5.11")]
+    [PluginName("BDH Enhanced Controls 0.6")]
     [PluginDescription("Unofficial BDH H-Pattern Active Shifter enhanced integration into SimHub")]
     [PluginAuthor("Hugues <hugues+simhub@hiegel.fr>")]
     public sealed class BdhExternalControlsPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
@@ -35,7 +35,7 @@ namespace User.BDHExternalControls
         private const int MaximumSetting = 1000;
         private const int AdjustmentStep = 10;
         private const string ConditionDragFormat = "BDHExternalControls.ConditionRow";
-        private const string PluginVersion = "0.5.5.11";
+        private const string PluginVersion = "0.6";
         private const string CompatibleVersionPattern = "0.5.x";
         private const string GitHubApiUrl = "https://api.github.com/repos/hugues/Unofficial-BDH-Controller";
         private const string GitHubRepoUrl = "https://github.com/hugues/Unofficial-BDH-Controller";
