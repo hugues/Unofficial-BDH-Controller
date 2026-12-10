@@ -383,6 +383,16 @@ namespace User.BDHExternalControls
                 }
             });
 
+            tabs.SelectedIndex = Math.Max(0, Math.Min(tabs.Items.Count - 1, _automaticSettings.SelectedTabIndex));
+            tabs.SelectionChanged += (sender, args) =>
+            {
+                if (args.OriginalSource == tabs && tabs.SelectedIndex >= 0)
+                {
+                    _automaticSettings.SelectedTabIndex = tabs.SelectedIndex;
+                    this.SaveCommonSettings("AutomaticSettings", _automaticSettings);
+                }
+            };
+
             var refreshTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
             EventHandler refresh = (sender, args) =>
             {
@@ -2067,6 +2077,8 @@ namespace User.BDHExternalControls
     {
         public Dictionary<string, ConditionalValue> Values { get; set; } =
             new Dictionary<string, ConditionalValue>();
+
+        public int SelectedTabIndex { get; set; }
 
         public AutomaticSettings()
         {
