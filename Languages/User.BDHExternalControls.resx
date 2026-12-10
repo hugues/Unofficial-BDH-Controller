@@ -61,4 +61,9 @@
   <data name="BDHExternalControls_ProfileSave" xml:space="preserve"><value>Save</value></data>
   <data name="BDHExternalControls_ProfileSaved" xml:space="preserve"><value>Profile &quot;{0}&quot; saved.</value></data>
   <data name="BDHExternalControls_ProfilesTitle" xml:space="preserve"><value>Profiles</value></data>
+  <data name="BDHExternalControls_AllCars" xml:space="preserve"><value>All cars</value></data>
+  <data name="BDHExternalControls_AllGames" xml:space="preserve"><value>All games</value></data>
+  <data name="BDHExternalControls_ProfileAutoLoad" xml:space="preserve"><value>Load automatically</value></data>
+  <data name="BDHExternalControls_ProfileCar" xml:space="preserve"><value>Car</value></data>
+  <data name="BDHExternalControls_ProfileGame" xml:space="preserve"><value>Game</value></data>
 </root>

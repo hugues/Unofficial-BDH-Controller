@@ -38,7 +38,9 @@ that exact name on the GitHub release, whose tag must match the plugin version
 
 - Saves and restores all parameter settings (fallback values, conditions, automatic mode, block order,
   but not the input bindings) as named profiles, managed from the top of the Settings page. Profiles are
-  JSON files stored in `PluginsData\BDHExternalControls\Profiles` in the SimHub folder.
+  JSON files stored in `PluginsData\BDHExternalControls\Profiles` in the SimHub folder. A profile can be loaded
+  automatically when a game (default: all games) and optionally a car (default: all cars) starts; the most
+  specific matching profile wins (game + car, then game, then car, then neither).
 
 The **Toggle Haptics** action switches automatic haptics on or off. Enabling it
 saves the official plugin's haptics state; disabling it restores that state, or
