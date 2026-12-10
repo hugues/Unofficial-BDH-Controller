@@ -1022,13 +1022,29 @@ namespace User.BDHExternalControls
             Grid.SetColumn(autoUpdatePanel, 3);
             header.Children.Add(autoUpdatePanel);
             
-            defaultSection.Children.Add(new TextBlock
+            header.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            header.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            Action<FrameworkElement, int> placeFallback = (element, column) =>
+            {
+                Grid.SetRow(element, 1);
+                Grid.SetColumn(element, column);
+                element.SetBinding(UIElement.VisibilityProperty, new Binding("IsExpanded")
+                {
+                    Source = expand,
+                    Converter = new BooleanToVisibilityConverter()
+                });
+                header.Children.Add(element);
+            };
+
+            var fallbackLabel = new TextBlock
             {
                 Text = SLoc.GetValue("BDHExternalControls_FallbackValue", "Fallback value"),
                 FontWeight = FontWeights.SemiBold,
                 HorizontalAlignment = HorizontalAlignment.Right,
-                Margin = new Thickness(0, 0, 0, 4)
-            });
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 8, 8, 0)
+            };
+            placeFallback(fallbackLabel, 1);
             
             if (isBoolean)
             {
@@ -1036,8 +1052,9 @@ namespace User.BDHExternalControls
                 {
                     Content = SLoc.GetValue("BDHExternalControls_EnableByDefault", "Enable by default"),
                     IsChecked = setting.DefaultBoolean,
-                    HorizontalAlignment = HorizontalAlignment.Right,
-                    Margin = new Thickness(0, 0, 0, 4)
+                    HorizontalAlignment = HorizontalAlignment.Left,
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Margin = new Thickness(0, 8, 0, 0)
                 };
                 defaultCheckBox.Checked += (sender, args) =>
                 {
@@ -1053,7 +1070,7 @@ namespace User.BDHExternalControls
                         setting.DefaultBoolean = false;
                     }
                 };
-                defaultSection.Children.Add(defaultCheckBox);
+                placeFallback(defaultCheckBox, 2);
                 refreshValues.Add(settings =>
                 {
                     if (defaultCheckBox.IsChecked != setting.DefaultBoolean)
@@ -1068,11 +1085,11 @@ namespace User.BDHExternalControls
                 {
                     Orientation = Orientation.Vertical,
                     Width = 140,
-                    HorizontalAlignment = HorizontalAlignment.Right,
-                    Margin = new Thickness(0, 0, 0, 8)
+                    HorizontalAlignment = HorizontalAlignment.Left,
+                    Margin = new Thickness(0, 8, 0, 0)
                 };
                 
-                var buttonPanel = new Grid { Margin = new Thickness(0, 0, 0, 4) };
+                var buttonPanel = new Grid();
                 buttonPanel.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 buttonPanel.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 buttonPanel.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -1150,7 +1167,7 @@ namespace User.BDHExternalControls
                 
                 defaultValuePanel.Children.Add(buttonPanel);
                 
-                defaultSection.Children.Add(defaultValuePanel);
+                placeFallback(defaultValuePanel, 2);
             }
             
             if (isBoolean)
