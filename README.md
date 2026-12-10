@@ -4,22 +4,28 @@
 
 This plugin allows extended SimHub controls over your BDH H-Pattern Active Shifter.
 
-## Installation and updates
+## Installation, update and uninstall
 
-Download `BDHEnhancedControls-Setup.exe` from the latest GitHub release and run it
-on Windows. Select the folder containing `SimHubWPF.exe`. The installer requests
-SimHub to close normally, installs the plugin and its language files, then starts
-SimHub again. It does not replace the official BDH plugin. Administrator rights
-may be required to write to the SimHub installation folder.
+Download `BDHEnhancedControls-Setup.msi` from the latest GitHub release and run it
+on Windows. The installation folder is SimHub's folder and must contain
+`SimHubWPF.exe`; otherwise Setup warns you and refuses to continue (silent installs
+fail with the same error). A running SimHub is asked to exit (`SimHubWPF.exe -exit`)
+before files are replaced, and is started again afterwards. Installing a newer MSI
+upgrades the plugin in place.
+
+To uninstall, use Windows "Installed apps" and choose Remove. Setup then asks whether
+to keep your plugin settings in SimHub (default) or to delete all plugin files,
+including those settings. Silent uninstall: `msiexec /x BDHEnhancedControls-Setup.msi REMOVESETTINGS=1`
+deletes the settings, otherwise they are kept.
 
 The Information tab offers a direct download button when a newer release contains
-the installer. If it does not, the tab reports that the installer is unavailable.
+the MSI. If it does not, the tab reports that the installer is unavailable.
 
-To build a release, install Inno Setup 6 and the .NET SDK on a Windows machine
-with SimHub and the official BDH plugin installed, then run `build-and-package.ps1`.
-Publish the generated `releases/BDHEnhancedControls-Setup.exe` as an asset with
-that exact name on the GitHub release, whose tag must match the plugin version
-(for example `v0.5.5.11`). The script also produces a manual ZIP package.
+To build a release on Windows, install the .NET SDK, SimHub with the official BDH
+plugin, and WiX 5 (`dotnet tool install --global wix --version 5.0.2`), then run
+`build-and-package.ps1`. Publish the generated `releases/BDHEnhancedControls-Setup.msi`
+as an asset with that exact name on the GitHub release, whose tag must match the
+plugin version (for example `v0.5.5.11`). The script also produces a manual ZIP package.
 
 ## Key features
 

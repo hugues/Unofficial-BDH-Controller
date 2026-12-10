@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<WixLocalization Culture="fr-FR" xmlns="http://wixtoolset.org/schemas/v4/wxl">
+  <String Id="ProductName" Value="BDH Enhanced Controls" />
+  <String Id="NewerVersionInstalled" Value="Une version plus récente de BDH Enhanced Controls est déjà installée." />
+  <String Id="SimHubNotFound" Value="SimHub est introuvable : SimHubWPF.exe est absent du dossier d'installation. Installez SimHub, ou indiquez son dossier d'installation, puis relancez l'installation." />
+  <String Id="SimHubNotFoundDlgTitle" Value="BDH Enhanced Controls - SimHub introuvable" />
+  <String Id="SimHubNotFoundDlgText" Value="SimHubWPF.exe est introuvable dans ce dossier. Sélectionnez le dossier d'installation de SimHub, ou annulez l'installation et installez d'abord SimHub." />
+  <String Id="RemoveOptionsDlgTitle" Value="{\WixUI_Font_Title}Désinstallation" />
+  <String Id="RemoveOptionsDlgDescription" Value="Choisissez ce qu'il advient de vos réglages." />
+  <String Id="RemoveOptionsDlgTitleWindow" Value="BDH Enhanced Controls - Désinstallation" />
+  <String Id="KeepSettings" Value="Conserver mes paramètres dans SimHub (recommandé)" />
+  <String Id="RemoveEverything" Value="Supprimer tous les fichiers du plugin, y compris mes paramètres" />
+  <String Id="RemoveOptionsHint" Value="SimHub sera fermé puis relancé automatiquement." />
+</WixLocalization>

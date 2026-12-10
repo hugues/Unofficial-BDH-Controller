@@ -1,0 +1,149 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="!(loc.ProductName)"
+           Manufacturer="Hugues"
+           Version="$(Version)"
+           UpgradeCode="4D9DD903-B6CB-4CCE-B059-C15E7015433B"
+           Scope="perMachine">
+    <!-- Windows Installer ignores the 4th version field, hence same-version upgrades. -->
+    <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="!(loc.NewerVersionInstalled)" />
+    <MediaTemplate EmbedCab="yes" />
+
+    <Property Id="PREVIOUSINSTALLFOLDER">
+      <RegistrySearch Id="PreviousInstallFolder" Root="HKLM" Key="Software\BDHEnhancedControls"
+                      Name="InstallFolder" Type="raw" Bitness="always32" />
+    </Property>
+    <Property Id="REMOVESETTINGS" Value="0" Secure="yes" />
+    <Property Id="WIXUI_INSTALLDIR" Value="INSTALLFOLDER" />
+
+    <StandardDirectory Id="ProgramFilesFolder">
+      <Directory Id="INSTALLFOLDER" Name="SimHub">
+        <Directory Id="FRFOLDER" Name="fr" />
+        <Directory Id="LANGUAGESFOLDER" Name="Languages" />
+        <Directory Id="PLUGINSDATAFOLDER" Name="PluginsData">
+          <Directory Id="COMMONDATAFOLDER" Name="Common" />
+        </Directory>
+      </Directory>
+    </StandardDirectory>
+    <SetDirectory Id="INSTALLFOLDER" Value="[PREVIOUSINSTALLFOLDER]" Condition="PREVIOUSINSTALLFOLDER" />
+
+    <Feature Id="Main" Title="BDH Enhanced Controls" Level="1" AllowAdvertise="no">
+      <ComponentRef Id="PluginBinaries" />
+      <ComponentRef Id="PluginFrenchResources" />
+      <ComponentRef Id="PluginLanguages" />
+      <ComponentRef Id="PluginRegistration" />
+    </Feature>
+
+    <Component Id="PluginBinaries" Directory="INSTALLFOLDER">
+      <File Id="PluginDll" Source="$(BinDir)/User.BDHExternalControls.dll" />
+      <File Id="PluginPdb" Source="$(BinDir)/User.BDHExternalControls.pdb" />
+    </Component>
+    <Component Id="PluginFrenchResources" Directory="FRFOLDER">
+      <File Id="PluginFrenchDll" Source="$(BinDir)/fr/User.BDHExternalControls.resources.dll" />
+    </Component>
+    <Component Id="PluginLanguages" Directory="LANGUAGESFOLDER">
+      <File Id="LanguageEnglish" Source="$(ProjectDir)/Languages/User.BDHExternalControls.resx" />
+      <File Id="LanguageFrench" Source="$(ProjectDir)/Languages/User.BDHExternalControls.fr.resx" />
+    </Component>
+    <Component Id="PluginRegistration" Directory="INSTALLFOLDER">
+      <RegistryValue Root="HKLM" Key="Software\BDHEnhancedControls" Name="InstallFolder"
+                     Type="string" Value="[INSTALLFOLDER]" KeyPath="yes" />
+    </Component>
+
+    <Binary Id="SimHubScripts" SourceFile="$(ProjectDir)/installer/SimHubScripts.js" />
+    <CustomAction Id="CheckSimHub" BinaryRef="SimHubScripts" JScriptCall="CheckSimHub" Execute="immediate" Return="check" />
+    <CustomAction Id="StopSimHub" BinaryRef="SimHubScripts" JScriptCall="StopSimHub" Execute="immediate" Return="check" />
+    <CustomAction Id="RemovePluginSettings" BinaryRef="SimHubScripts" JScriptCall="RemovePluginSettings"
+                  Execute="deferred" Impersonate="no" Return="ignore" />
+    <!-- SimHub's own settings files are only deleted when the user asks for it on uninstall. -->
+    <SetProperty Id="RemovePluginSettings" Value="[COMMONDATAFOLDER]" Before="RemovePluginSettings" Sequence="execute"
+                 Condition="REMOVE=&quot;ALL&quot; AND REMOVESETTINGS=&quot;1&quot; AND NOT UPGRADINGPRODUCTCODE" />
+
+    <CustomAction Id="SimHubMissing" Error="!(loc.SimHubNotFound)" />
+    <CustomAction Id="StartSimHub" Directory="INSTALLFOLDER" ExeCommand="&quot;[INSTALLFOLDER]SimHubWPF.exe&quot;"
+                  Execute="immediate" Return="asyncNoWait" />
+
+    <InstallExecuteSequence>
+      <Custom Action="CheckSimHub" After="CostFinalize" />
+      <Custom Action="SimHubMissing" After="CheckSimHub" Condition="NOT Installed AND NOT SIMHUBFOUND" />
+      <Custom Action="StopSimHub" After="SimHubMissing" Condition="SIMHUBFOUND" />
+      <Custom Action="RemovePluginSettings" Before="RemoveFiles" Condition="REMOVE=&quot;ALL&quot; AND REMOVESETTINGS=&quot;1&quot; AND NOT UPGRADINGPRODUCTCODE" />
+      <Custom Action="StartSimHub" After="InstallFinalize" Condition="SIMHUBWASRUNNING = &quot;1&quot;" />
+    </InstallExecuteSequence>
+
+    <UI Id="BdhEnhancedControlsUI">
+      <TextStyle Id="WixUI_Font_Normal" FaceName="Tahoma" Size="8" />
+      <TextStyle Id="WixUI_Font_Bigger" FaceName="Tahoma" Size="12" />
+      <TextStyle Id="WixUI_Font_Title" FaceName="Tahoma" Size="9" Bold="yes" />
+      <Property Id="DefaultUIFont" Value="WixUI_Font_Normal" />
+      <Property Id="ARPNOMODIFY" Value="1" />
+
+      <DialogRef Id="BrowseDlg" />
+      <DialogRef Id="DiskCostDlg" />
+      <DialogRef Id="ErrorDlg" />
+      <DialogRef Id="FatalError" />
+      <DialogRef Id="FilesInUse" />
+      <DialogRef Id="MsiRMFilesInUse" />
+      <DialogRef Id="PrepareDlg" />
+      <DialogRef Id="ProgressDlg" />
+      <DialogRef Id="ResumeDlg" />
+      <DialogRef Id="UserExit" />
+
+      <Dialog Id="SimHubNotFoundDlg" Width="260" Height="95" Title="!(loc.SimHubNotFoundDlgTitle)">
+        <Control Id="OK" Type="PushButton" X="102" Y="67" Width="56" Height="17" Default="yes" Cancel="yes" Text="!(loc.WixUIOK)">
+          <Publish Event="EndDialog" Value="Return" />
+        </Control>
+        <Control Id="Text" Type="Text" X="48" Y="15" Width="194" Height="48" Text="!(loc.SimHubNotFoundDlgText)" />
+        <Control Id="Icon" Type="Icon" X="15" Y="15" Width="24" Height="24" ToolTip="!(loc.InvalidDirDlgIconTooltip)" FixedSize="yes" IconSize="32" Text="!(loc.InvalidDirDlgIcon)" />
+      </Dialog>
+
+      <Dialog Id="RemoveOptionsDlg" Width="370" Height="270" Title="!(loc.RemoveOptionsDlgTitleWindow)">
+        <Control Id="Next" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Text="!(loc.WixUINext)" />
+        <Control Id="Back" Type="PushButton" X="180" Y="243" Width="56" Height="17" Text="!(loc.WixUIBack)" />
+        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Cancel="yes" Text="!(loc.WixUICancel)">
+          <Publish Event="SpawnDialog" Value="CancelDlg" />
+        </Control>
+        <Control Id="BannerBitmap" Type="Bitmap" X="0" Y="0" Width="370" Height="44" TabSkip="no" Text="!(loc.InstallDirDlgBannerBitmap)" />
+        <Control Id="BannerLine" Type="Line" X="0" Y="44" Width="373" Height="0" />
+        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="373" Height="0" />
+        <Control Id="Title" Type="Text" X="15" Y="6" Width="340" Height="15" Transparent="yes" NoPrefix="yes" Text="!(loc.RemoveOptionsDlgTitle)" />
+        <Control Id="Description" Type="Text" X="25" Y="23" Width="340" Height="15" Transparent="yes" NoPrefix="yes" Text="!(loc.RemoveOptionsDlgDescription)" />
+        <Control Id="Choice" Type="RadioButtonGroup" X="20" Y="60" Width="330" Height="70" Property="REMOVESETTINGS">
+          <RadioButtonGroup Property="REMOVESETTINGS">
+            <RadioButton Value="0" X="0" Y="0" Width="330" Height="18" Text="!(loc.KeepSettings)" />
+            <RadioButton Value="1" X="0" Y="28" Width="330" Height="18" Text="!(loc.RemoveEverything)" />
+          </RadioButtonGroup>
+        </Control>
+        <Control Id="Hint" Type="Text" X="20" Y="140" Width="330" Height="18" NoPrefix="yes" Text="!(loc.RemoveOptionsHint)" />
+      </Dialog>
+
+      <Publish Dialog="ExitDialog" Control="Finish" Event="EndDialog" Value="Return" Order="999" />
+
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="InstallDirDlg" Condition="NOT Installed" />
+
+      <Publish Dialog="InstallDirDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg" />
+      <Publish Dialog="InstallDirDlg" Control="ChangeFolder" Property="_BrowseProperty" Value="[WIXUI_INSTALLDIR]" Order="1" />
+      <Publish Dialog="InstallDirDlg" Control="ChangeFolder" Event="SpawnDialog" Value="BrowseDlg" Order="2" />
+      <Publish Dialog="InstallDirDlg" Control="Next" Event="SetTargetPath" Value="[WIXUI_INSTALLDIR]" Order="1" />
+      <Publish Dialog="InstallDirDlg" Control="Next" Event="DoAction" Value="CheckSimHub" Order="2" />
+      <Publish Dialog="InstallDirDlg" Control="Next" Event="SpawnDialog" Value="SimHubNotFoundDlg" Order="3" Condition="NOT SIMHUBFOUND" />
+      <Publish Dialog="InstallDirDlg" Control="Next" Event="NewDialog" Value="VerifyReadyDlg" Order="4" Condition="SIMHUBFOUND" />
+
+      <Publish Dialog="BrowseDlg" Control="OK" Event="SetTargetPath" Value="[_BrowseProperty]" Order="1" />
+      <Publish Dialog="BrowseDlg" Control="OK" Event="EndDialog" Value="Return" Order="2" />
+
+      <Publish Dialog="MaintenanceWelcomeDlg" Control="Next" Event="NewDialog" Value="MaintenanceTypeDlg" />
+      <Publish Dialog="MaintenanceTypeDlg" Control="Back" Event="NewDialog" Value="MaintenanceWelcomeDlg" />
+      <Publish Dialog="MaintenanceTypeDlg" Control="RepairButton" Event="NewDialog" Value="VerifyReadyDlg" />
+      <Publish Dialog="MaintenanceTypeDlg" Control="RemoveButton" Event="NewDialog" Value="RemoveOptionsDlg" />
+
+      <Publish Dialog="RemoveOptionsDlg" Control="Back" Event="NewDialog" Value="MaintenanceTypeDlg" />
+      <Publish Dialog="RemoveOptionsDlg" Control="Next" Event="NewDialog" Value="VerifyReadyDlg" />
+
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="InstallDirDlg" Order="1" Condition="NOT Installed" />
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="RemoveOptionsDlg" Order="2" Condition="Installed AND WixUI_InstallMode = &quot;Remove&quot;" />
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="MaintenanceTypeDlg" Order="3" Condition="Installed AND WixUI_InstallMode &lt;&gt; &quot;Remove&quot;" />
+    </UI>
+
+    <UIRef Id="WixUI_Common" />
+  </Package>
+</Wix>

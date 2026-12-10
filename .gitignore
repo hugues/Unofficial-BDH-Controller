@@ -6,4 +6,5 @@ payload-*/
 BDH-ActiveShifter-*.msi.zip
 User.BDHExternalControls-*-test.zip
 releases/*.zip
-releases/*.exe
+releases/*.msi
+releases/*.wixpdb

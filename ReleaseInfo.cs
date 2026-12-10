@@ -9,7 +9,7 @@ namespace User.BDHExternalControls
     [DataContract]
     internal sealed class ReleaseInfo
     {
-        internal const string InstallerName = "BDHEnhancedControls-Setup.exe";
+        internal const string InstallerName = "BDHEnhancedControls-Setup.msi";
         private const string DownloadPrefix =
             "/hugues/Unofficial-BDH-Controller/releases/download/";
 
