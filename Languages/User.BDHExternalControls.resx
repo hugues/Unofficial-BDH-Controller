@@ -47,4 +47,18 @@
   <data name="BDHExternalControls_EngagedRpmStrength" xml:space="preserve"><value>Engaged RPM Strength</value></data>
   <data name="BDHExternalControls_SpringStrength" xml:space="preserve"><value>Spring Strength</value></data>
   <data name="BDHExternalControls_Haptics" xml:space="preserve"><value>Haptics</value></data>
+  <data name="BDHExternalControls_ProfileDelete" xml:space="preserve"><value>Delete</value></data>
+  <data name="BDHExternalControls_ProfileDeleteConfirm" xml:space="preserve"><value>Delete profile &quot;{0}&quot;?</value></data>
+  <data name="BDHExternalControls_ProfileDeleted" xml:space="preserve"><value>Profile &quot;{0}&quot; deleted.</value></data>
+  <data name="BDHExternalControls_ProfileError" xml:space="preserve"><value>Profile operation failed: </value></data>
+  <data name="BDHExternalControls_ProfileFolder" xml:space="preserve"><value>Open folder</value></data>
+  <data name="BDHExternalControls_ProfileLoad" xml:space="preserve"><value>Load</value></data>
+  <data name="BDHExternalControls_ProfileLoaded" xml:space="preserve"><value>Profile &quot;{0}&quot; loaded.</value></data>
+  <data name="BDHExternalControls_ProfileMissing" xml:space="preserve"><value>Profile &quot;{0}&quot; does not exist.</value></data>
+  <data name="BDHExternalControls_ProfileName" xml:space="preserve"><value>Profile name</value></data>
+  <data name="BDHExternalControls_ProfileNameRequired" xml:space="preserve"><value>Enter or select a profile name.</value></data>
+  <data name="BDHExternalControls_ProfileOverwrite" xml:space="preserve"><value>Profile &quot;{0}&quot; already exists. Overwrite it?</value></data>
+  <data name="BDHExternalControls_ProfileSave" xml:space="preserve"><value>Save</value></data>
+  <data name="BDHExternalControls_ProfileSaved" xml:space="preserve"><value>Profile &quot;{0}&quot; saved.</value></data>
+  <data name="BDHExternalControls_ProfilesTitle" xml:space="preserve"><value>Profiles</value></data>
 </root>

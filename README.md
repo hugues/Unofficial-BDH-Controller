@@ -36,6 +36,10 @@ that exact name on the GitHub release, whose tag must match the plugin version
 
     <img width="800" alt="BDH Extended values" src="Extra/BDH Extended simhub controls.png" />
 
+- Saves and restores all parameter settings (fallback values, conditions, automatic mode, block order,
+  but not the input bindings) as named profiles, managed from the top of the Settings page. Profiles are
+  JSON files stored in `PluginsData\BDHExternalControls\Profiles` in the SimHub folder.
+
 The **Toggle Haptics** action switches automatic haptics on or off. Enabling it
 saves the official plugin's haptics state; disabling it restores that state, or
 Off if no state was saved.
