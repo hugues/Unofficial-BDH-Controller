@@ -2,7 +2,7 @@
 
 ## Overview
 
-Le script de packaging compile les binaires et produit un ZIP et un installateur Windows. Le ZIP contient notamment :
+Le script de packaging compile les binaires et produit un installateur Windows. Il inclut notamment :
 - `User.BDHExternalControls.dll` - Plugin principal
 - `User.BDHExternalControls.pdb` - Symboles de débogage
 - `fr/User.BDHExternalControls.resources.dll` - Ressources de localisation française
@@ -11,9 +11,7 @@ Le plugin cible .NET Framework 4.8.1, requis sur la machine qui exécute SimHub.
 Pour compiler, installez un SDK .NET et les assemblies de référence .NET Framework 4.8.1.
 Installez également Inno Setup 6 et les dépendances SimHub et BDH officielles.
 
-Les packages sont stockés dans le dossier `releases/` avec un nom incluant:
-- Le commit hash court (premiers 7 caractères)
-- L'horodatage (YYYY-MM-DD_HH-MM-SS)
+L'installateur est enregistré dans `releases/BDHEnhancedControls-Setup.exe`.
 
 ## Utilisation
 
@@ -26,9 +24,7 @@ cd "C:\Users\Grruzh\Documents\BDH-Active RevEng"
 
 Le script va:
 1. ✅ Compiler le projet en mode Release
-2. ✅ Créer un fichier ZIP avec tous les binaires
-3. ✅ Afficher les détails du package (taille, contenu, etc.)
-4. ✅ Générer `releases/BDHEnhancedControls-Setup.exe` avec Inno Setup 6
+2. ✅ Générer `releases/BDHEnhancedControls-Setup.exe` avec Inno Setup 6
 
 Pour une publication GitHub, ajoutez cet EXE à la release avec son nom exact et
 un tag correspondant à la version du projet. Le bouton de mise à jour dépend de
@@ -67,7 +63,7 @@ BDH-Active RevEng/
 ├── build-and-package.bat       # Wrapper batch pour Windows
 ├── Build-Helper.psm1           # Module PowerShell avec fonction helper
 ├── releases/                   # Dossier contenant les packages
-│   └── User.BDHExternalControls_<hash>_<timestamp>.zip
+│   └── BDHEnhancedControls-Setup.exe
 ├── bin/
 │   └── Release/
 │       └── net481/
@@ -89,21 +85,9 @@ La génération a réussi.
 
 Build successful!
 
-Creating package: User.BDHExternalControls_b8f84ee_2026-12-06_22-20-18.zip
-
-Package Details:
-  Name: User.BDHExternalControls_b8f84ee_2026-12-06_22-20-18.zip
-  Size: 24.47 KB
-  Path: C:\Users\Grruzh\Documents\BDH-Active RevEng\releases\User.BDHExternalControls_b8f84ee_2026-12-06_22-20-18.zip
-  Modified: 12/06/2026 22:20:21
-
-Contents:
-  - fr\User.BDHExternalControls.resources.dll (6.5 KB)
-  - User.BDHExternalControls.dll (39 KB)
-  - User.BDHExternalControls.pdb (15.46 KB)
-
-Build and package complete!
-Output: C:\Users\Grruzh\Documents\BDH-Active RevEng\releases\User.BDHExternalControls_b8f84ee_2026-12-06_22-20-18.zip
+Building installer with Inno Setup 6...
+Build and installer complete!
+Installer: C:\Users\Grruzh\Documents\BDH-Active RevEng\releases\BDHEnhancedControls-Setup.exe
 ```
 
 ## Dépannage
@@ -119,17 +103,16 @@ powershell -ExecutionPolicy Bypass -NoProfile -File "build-and-package.ps1"
 2. Vérifiez la syntaxe C# du code modifié
 3. Exécutez `dotnet build` directement pour voir les erreurs
 
-### Les fichiers ZIP ne se créent pas
+### L'installateur ne se crée pas
 1. Vérifiez que le dossier `releases/` existe
 2. Vérifiez les permissions d'écriture dans le dossier du projet
-3. Vérifiez que `Compress-Archive` est disponible (Windows Server 2012+ ou PowerShell 5.0+)
+3. Vérifiez que le compilateur Inno Setup 6 est installé
 
 ## Notes
 
-- Les packages ZIP sont compressés en "Optimal" pour minimiser la taille
 - Le `.pdb` est inclus pour faciliter le débogage
 - Les fichiers de ressources français (`fr/`) sont inclus pour la localisation
-- Chaque package est **indépendant** et **auto-contenu** (pas de dépendances externes)
+- SimHub et le plugin BDH officiel doivent être installés séparément
 
 ## Prochaines améliorations
 

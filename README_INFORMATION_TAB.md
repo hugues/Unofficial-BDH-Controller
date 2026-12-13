@@ -151,7 +151,7 @@ dotnet build --no-restore
 ### Package
 ```bash
 # Automatique: build-and-package.ps1
-# Output: releases\User.BDHExternalControls_<hash>_<date>.zip
+# Output: releases\BDHEnhancedControls-Setup.exe
 # Contient:
 # - User.BDHExternalControls.dll (62.5 KB)
 # - fr\User.BDHExternalControls.resources.dll (8 KB)
