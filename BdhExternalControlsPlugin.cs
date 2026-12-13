@@ -51,6 +51,7 @@ namespace User.BDHExternalControls
         private DynamicSettings _dynamicSettings = new DynamicSettings();
         private NCalcEngineBase _formulaEngine;
         private bool _dynamicSendPending;
+        private readonly HashSet<string> _pendingManualValues = new HashSet<string>();
         private DateTime _nextDynamicSendAttempt;
         private bool _activeShifterAssemblyAvailable;
 
@@ -1731,7 +1732,19 @@ namespace User.BDHExternalControls
             
             if (!setting.AutoUpdateEnabled)
             {
-                return false;
+                if (!_pendingManualValues.Remove(name))
+                {
+                    return false;
+                }
+
+                int manualValue = setting.OverrideValue ?? setting.DefaultValue;
+                if (manualValue == current)
+                {
+                    return false;
+                }
+
+                write(manualValue);
+                return true;
             }
             
             int value = EvaluateConditionalNumeric(name, setting);
@@ -2106,12 +2119,15 @@ namespace User.BDHExternalControls
                 setting.AutoUpdateEnabled = enabled;
                 if (enabled)
                 {
+                    _pendingManualValues.Remove(name);
                     setting.OverrideValue = null;
                     setting.OverrideBoolean = null;
                 }
                 else
                 {
-                    setting.OverrideValue = EvaluateConditionalNumeric(name, setting);
+                    setting.OverrideValue = setting.DefaultValue;
+                    setting.ActiveCondition = null;
+                    _pendingManualValues.Add(name);
                 }
             }
         }

@@ -18,7 +18,8 @@ This feature adds the ability to toggle dynamic value updates on a per-property 
 - Conditions are completely ignored
 - Current value becomes independently modifiable via commands
 - Commands from the official plugin modify the current value, not the fallback
-- When toggled OFF, the current override value captures the previous evaluated value
+- When toggled OFF, numeric properties use their fallback value as the initial manual value
+- Dynamic haptics instead restore the previously saved official haptics state
 
 ## Properties with Auto-Update Toggle
 

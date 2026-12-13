@@ -26,7 +26,7 @@ Implemented the user interface:
 - Toggle state drives manual value input functionality:
   - When ON (checked): Dynamic conditions evaluate normally
   - When OFF (unchecked): Override values take precedence
-- Added auto-capture of current value when toggling OFF
+- Initially captured the current value when toggling OFF; numeric properties now use their fallback value instead
 - Added auto-clear of override values when toggling ON
 - Added English localization: "Auto-Update"
 - Added French localization: "Mise à jour automatique"
@@ -55,6 +55,7 @@ AUTO-UPDATE ON (default)
 
 AUTO-UPDATE OFF
 ├── Conditions completely ignored
+├── Numeric properties initially use their fallback value
 ├── Override values take precedence
 ├── Current value independently modifiable
 └── Official plugin changes affect override
@@ -99,7 +100,7 @@ else
 
 ### Scenario 2: Manual Control (Auto-Update OFF)
 1. User unchecks the "Auto-Update" checkbox
-2. Current evaluated value is captured as override
+2. The numeric fallback value becomes the initial manual override
 3. Conditions are completely ignored
 4. User can manually adjust value via commands
 5. Official plugin changes only affect the override value
@@ -126,7 +127,7 @@ else
    - Verify conditions are ignored when OFF
 
 2. **Value Override:**
-   - Verify override values capture correctly when toggling OFF
+   - Verify numeric fallback values are applied when toggling OFF
    - Verify override values clear when toggling ON
    - Test Increase/Decrease commands in both states
 

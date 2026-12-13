@@ -16,6 +16,7 @@ For each property (Clutch Biting Point, Grinding Strength, etc.):
 
 2. **Auto-Update OFF (unchecked)** ❌
    - Conditions are ignored
+   - Numeric properties switch to their fallback value
    - Current value becomes independently modifiable
    - Official plugin changes update your manual value
    - You have full control over the value
