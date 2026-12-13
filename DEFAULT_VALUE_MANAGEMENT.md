@@ -145,7 +145,7 @@ private void AdjustDefaultValue(string name, int delta)
 {
     lock (_hapticsLock)
     {
-        ConditionalValue setting = _automaticSettings.Values[name];
+        ConditionalValue setting = _dynamicSettings.Values[name];
         setting.DefaultValue = Clamp(setting.DefaultValue + delta);
     }
 }
@@ -276,14 +276,14 @@ bdhPlugin.Settings.ClutchBitingPoint = 400;
 ✅ **APRÈS (correct):**
 ```csharp
 // Les triggers modifient seulement la valeur par défaut
-_automaticSettings.Values["Clutch Biting Point"].DefaultValue = 400;
+_dynamicSettings.Values["Clutch Biting Point"].DefaultValue = 400;
 ```
 
 ### 2. Persistence
 
 La DefaultValue est **sauvegardée automatiquement** via:
 ```csharp
-this.SaveCommonSettings("AutomaticSettings", _automaticSettings);
+this.SaveCommonSettings("DynamicSettings", _dynamicSettings);
 ```
 
 **Moment de la sauvegarde:**

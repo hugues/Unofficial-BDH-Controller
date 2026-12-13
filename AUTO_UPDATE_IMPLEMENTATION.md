@@ -2,7 +2,7 @@
 
 ## Overview
 
-The Auto-Update Toggle feature has been successfully implemented. This feature allows users to toggle automatic value updates on a per-property basis, providing fine-grained control over when values should be automatically updated vs. manually controlled.
+The Auto-Update Toggle feature has been successfully implemented. This feature allows users to toggle dynamic value updates on a per-property basis, providing fine-grained control over when values should be dynamically updated vs. manually controlled.
 
 ## Commits Created
 
@@ -15,16 +15,16 @@ Implemented the core functionality:
 - Modified `EvaluateConditionalBoolean()` to check override values when AutoUpdateEnabled is false  
 - Modified `AdjustDefaultValue()` to modify override values when AutoUpdateEnabled is false
 - Originally implemented auto-update action handlers, since removed. Use the
-  toggle in each property header, or **Toggle Haptics** for automatic haptics.
+  toggle in each property header, or **Toggle Haptics** for dynamic haptics.
 - Exposed `AutoUpdateEnabled.[PropertyName]` delegates for UI binding
 
 ### Commit 2: ui(auto-update-toggle): UI Integration
 **Hash:** 56ee2bc
 
 Implemented the user interface:
-- Modified `AddAutomaticEditor()` to include Auto-Update toggle checkbox at the top of each property section
+- Modified `AddDynamicEditor()` to include Auto-Update toggle checkbox at the top of each property section
 - Toggle state drives manual value input functionality:
-  - When ON (checked): Automatic conditions evaluate normally
+  - When ON (checked): Dynamic conditions evaluate normally
   - When OFF (unchecked): Override values take precedence
 - Added auto-capture of current value when toggling OFF
 - Added auto-clear of override values when toggling ON
@@ -93,7 +93,7 @@ else
 ### Scenario 1: Normal Operation (Auto-Update ON)
 1. User checks the "Auto-Update" checkbox (default)
 2. Conditions evaluate based on game state
-3. Values update automatically
+3. Values update dynamically
 4. User can adjust fallback values via UI or commands
 5. Official plugin values update fallback values
 
@@ -107,14 +107,14 @@ else
 
 ## Persistence
 
-- **Auto-Update Toggle State:** Persisted in AutomaticSettings
+- **Auto-Update Toggle State:** Persisted in DynamicSettings
 - **Override Values:** Session-only (not persisted between restarts)
 - **Fallback Values:** Persisted (unchanged from previous behavior)
 
 ## Backwards Compatibility
 
 - All properties default to `AutoUpdateEnabled = true`
-- Existing saved settings automatically get AutoUpdateEnabled = true on load
+- Existing saved settings dynamically get AutoUpdateEnabled = true on load
 - Override values being null is equivalent to auto-update being enabled
 - No breaking changes to existing action system or API
 

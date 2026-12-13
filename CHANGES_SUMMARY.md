@@ -21,12 +21,12 @@
 
 ---
 
-### 2. refactor: Replace AutomaticValue with ConditionalValue system (6b6e725)
+### 2. refactor: Replace DynamicValue with ConditionalValue system (6b6e725)
 **Description:** Refactoring complet du système d'évaluation des valeurs automatiques
 
 **Architecture nouvelle:**
 
-#### ConditionalValue (remplace AutomaticValue)
+#### ConditionalValue (remplace DynamicValue)
 ```csharp
 public sealed class ConditionalValue
 {
@@ -104,7 +104,7 @@ public sealed class Condition
 - BDHExternalControls_Delete
 
 **Compatibilité:**
-- Classe `AutomaticValue` conservée pour compatibilité avec les données sauvegardées
+- Classe `DynamicValue` conservée pour compatibilité avec les données sauvegardées
 - Les données existantes doivent être converties manuellement (TODO: ajouter une migration)
 
 **Fichier modifié:** BdhExternalControlsPlugin.cs
@@ -128,7 +128,7 @@ public sealed class Condition
 
 ## Prochaines étapes possibles
 
-1. **Migration des données:** Ajouter une logique pour convertir les `AutomaticValue` anciens en `ConditionalValue` lors du chargement
+1. **Migration des données:** Ajouter une logique pour convertir les `DynamicValue` anciens en `ConditionalValue` lors du chargement
 2. **UI persistance:** Sauvegarder l'état de l'interface (conditions étendues/repliées)
 3. **Validation:** Ajouter de la validation sur les formules au moment de la saisie
 4. **Performance:** Optimiser si l'évaluation devient trop coûteuse avec beaucoup de conditions

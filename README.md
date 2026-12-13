@@ -36,7 +36,7 @@ that exact name on the GitHub release, whose tag must match the plugin version
 
     <img width="800" alt="BDH Extended values" src="Extra/BDH Extended simhub controls.png" />
 
-The **Toggle Haptics** action switches automatic haptics on or off. Enabling it
+The **Toggle Haptics** action switches dynamic haptics on or off. Enabling it
 saves the official plugin's haptics state; disabling it restores that state, or
 Off if no state was saved.
 

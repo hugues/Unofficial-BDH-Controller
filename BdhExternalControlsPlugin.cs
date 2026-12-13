@@ -48,10 +48,10 @@ namespace User.BDHExternalControls
         private bool _pendingHapticsRestoreValue;
         private bool _hapticsSnapshotCaptured;
         private bool _savedHapticsEnabled;
-        private AutomaticSettings _automaticSettings = new AutomaticSettings();
+        private DynamicSettings _dynamicSettings = new DynamicSettings();
         private NCalcEngineBase _formulaEngine;
-        private bool _automaticSendPending;
-        private DateTime _nextAutomaticSendAttempt;
+        private bool _dynamicSendPending;
+        private DateTime _nextDynamicSendAttempt;
         private bool _activeShifterAssemblyAvailable;
 
         static BdhExternalControlsPlugin()
@@ -386,13 +386,13 @@ namespace User.BDHExternalControls
                 }
             });
 
-            tabs.SelectedIndex = Math.Max(0, Math.Min(tabs.Items.Count - 1, _automaticSettings.SelectedTabIndex));
+            tabs.SelectedIndex = Math.Max(0, Math.Min(tabs.Items.Count - 1, _dynamicSettings.SelectedTabIndex));
             tabs.SelectionChanged += (sender, args) =>
             {
                 if (args.OriginalSource == tabs && tabs.SelectedIndex >= 0)
                 {
-                    _automaticSettings.SelectedTabIndex = tabs.SelectedIndex;
-                    this.SaveCommonSettings("AutomaticSettings", _automaticSettings);
+                    _dynamicSettings.SelectedTabIndex = tabs.SelectedIndex;
+                    this.SaveCommonSettings("DynamicSettings", _dynamicSettings);
                 }
             };
 
@@ -558,8 +558,8 @@ namespace User.BDHExternalControls
         [MethodImpl(MethodImplOptions.NoInlining)]
         private void InitActiveShifter(PluginManager pluginManager)
         {
-            _automaticSettings = this.ReadCommonSettings("AutomaticSettings", () => new AutomaticSettings());
-            _automaticSettings.EnsureDefaults();
+            _dynamicSettings = this.ReadCommonSettings("DynamicSettings", () => new DynamicSettings());
+            _dynamicSettings.EnsureDefaults();
             _formulaEngine = new NCalcEngineBase { UseCache = false };
 
             RegisterSettingProperty("BdhPluginAvailable", _ => true, false);
@@ -577,13 +577,13 @@ namespace User.BDHExternalControls
             RegisterSettingProperty("UnengagedRevolutionsStrength", settings => settings.UnengagedRevolutionsStrength, -1);
             RegisterSettingProperty("EngagedRevolutionsStrength", settings => settings.EngagedRevolutionsStrength, -1);
             RegisterSettingProperty("SpringStrength", settings => settings.SpringStrength, -1);
-            RegisterDefaultsProperty("ClutchBitingPoint", () => _automaticSettings.Values["Clutch Biting Point"].DefaultValue, -1);
-            RegisterDefaultsProperty("GrindingStrength", () => _automaticSettings.Values["Grinding Strength"].DefaultValue, -1);
-            RegisterDefaultsProperty("RetentionStrength", () => _automaticSettings.Values["Retention Strength"].DefaultValue, -1);
-            RegisterDefaultsProperty("UnengagedRevolutionsStrength", () => _automaticSettings.Values["Unengaged RPM Strength"].DefaultValue, -1);
-            RegisterDefaultsProperty("EngagedRevolutionsStrength", () => _automaticSettings.Values["Engaged RPM Strength"].DefaultValue, -1);
-            RegisterDefaultsProperty("SpringStrength", () => _automaticSettings.Values["Spring Strength"].DefaultValue, -1);
-            RegisterDefaultsProperty("Haptics", () => _automaticSettings.Values["Haptics"].DefaultBoolean, false);
+            RegisterDefaultsProperty("ClutchBitingPoint", () => _dynamicSettings.Values["Clutch Biting Point"].DefaultValue, -1);
+            RegisterDefaultsProperty("GrindingStrength", () => _dynamicSettings.Values["Grinding Strength"].DefaultValue, -1);
+            RegisterDefaultsProperty("RetentionStrength", () => _dynamicSettings.Values["Retention Strength"].DefaultValue, -1);
+            RegisterDefaultsProperty("UnengagedRevolutionsStrength", () => _dynamicSettings.Values["Unengaged RPM Strength"].DefaultValue, -1);
+            RegisterDefaultsProperty("EngagedRevolutionsStrength", () => _dynamicSettings.Values["Engaged RPM Strength"].DefaultValue, -1);
+            RegisterDefaultsProperty("SpringStrength", () => _dynamicSettings.Values["Spring Strength"].DefaultValue, -1);
+            RegisterDefaultsProperty("Haptics", () => _dynamicSettings.Values["Haptics"].DefaultBoolean, false);
 
             RegisterNumeric(
                 "Clutch Biting Point",
@@ -638,7 +638,7 @@ namespace User.BDHExternalControls
                 DevicePlugin bdhPlugin = pluginManager.GetPlugin<DevicePlugin>();
                 if (bdhPlugin == null || bdhPlugin.Settings == null)
                 {
-                    foreach (ConditionalValue setting in _automaticSettings.Values.Values)
+                    foreach (ConditionalValue setting in _dynamicSettings.Values.Values)
                     {
                         if (setting != null)
                         {
@@ -649,17 +649,17 @@ namespace User.BDHExternalControls
                 }
 
                 bool changed = RestorePendingHaptics(bdhPlugin.Settings);
-                changed |= UpdateAutomaticSettings(bdhPlugin.Settings);
-                _automaticSendPending |= changed;
-                if (_automaticSendPending && DateTime.UtcNow >= _nextAutomaticSendAttempt)
+                changed |= UpdateDynamicSettings(bdhPlugin.Settings);
+                _dynamicSendPending |= changed;
+                if (_dynamicSendPending && DateTime.UtcNow >= _nextDynamicSendAttempt)
                 {
-                    if (SendSettings(bdhPlugin, "automatic settings"))
+                    if (SendSettings(bdhPlugin, "dynamic settings"))
                     {
-                        _automaticSendPending = false;
+                        _dynamicSendPending = false;
                     }
                     else
                     {
-                        _nextAutomaticSendAttempt = DateTime.UtcNow.AddSeconds(1);
+                        _nextDynamicSendAttempt = DateTime.UtcNow.AddSeconds(1);
                     }
                 }
             }
@@ -694,7 +694,7 @@ namespace User.BDHExternalControls
                     }
                 }
             }
-            this.SaveCommonSettings("AutomaticSettings", _automaticSettings);
+            this.SaveCommonSettings("DynamicSettings", _dynamicSettings);
         }
 
         private void AddNumericSection(
@@ -710,9 +710,9 @@ namespace User.BDHExternalControls
                 string.Format(SLoc.GetValue("BDHExternalControls_Increase", "Increase {0}"), title));
             AddEditor(bindingPanel, "Decrease " + actionName,
                 string.Format(SLoc.GetValue("BDHExternalControls_Decrease", "Decrease {0}"), title));
-            AddEditor(bindingPanel, "Toggle Automatic " + actionName,
-                string.Format(SLoc.GetValue("BDHExternalControls_ToggleAutomatic", "Toggle automatic mode for {0}"), title));
-            AddAutomaticEditor(parent, actionName, title, false, settings => readCurrent(settings), true, refreshValues, bindingPanel);
+            AddEditor(bindingPanel, "Toggle Dynamic " + actionName,
+                string.Format(SLoc.GetValue("BDHExternalControls_ToggleDynamic", "Toggle dynamic mode for {0}"), title));
+            AddDynamicEditor(parent, actionName, title, false, settings => readCurrent(settings), true, refreshValues, bindingPanel);
         }
 
         private const string BlockDragFormat = "BDHExternalControls.Block";
@@ -787,19 +787,19 @@ namespace User.BDHExternalControls
                 parent.Children.Insert(index, source);
                 lock (_hapticsLock)
                 {
-                    _automaticSettings.BlockOrder = parent.Children.OfType<Border>()
+                    _dynamicSettings.BlockOrder = parent.Children.OfType<Border>()
                         .Select(child => child.Tag as string)
                         .Where(tag => tag != null)
                         .ToList();
                 }
-                this.SaveCommonSettings("AutomaticSettings", _automaticSettings);
+                this.SaveCommonSettings("DynamicSettings", _dynamicSettings);
                 args.Effects = DragDropEffects.Move;
             };
         }
 
         private void ApplyBlockOrder(Panel parent)
         {
-            List<string> order = _automaticSettings.BlockOrder;
+            List<string> order = _dynamicSettings.BlockOrder;
             if (order == null || order.Count == 0)
             {
                 return;
@@ -831,9 +831,9 @@ namespace User.BDHExternalControls
             AddEditor(hapticsBindings, "Disable Haptics",
                 SLoc.GetValue("BDHExternalControls_DisableHaptics", "Disable haptics"));
             AddEditor(hapticsBindings, "Toggle Haptics",
-                SLoc.GetValue("BDHExternalControls_ToggleHaptics", "Toggle automatic haptics"));
+                SLoc.GetValue("BDHExternalControls_ToggleHaptics", "Toggle dynamic haptics"));
             
-            AddAutomaticEditor(parent, "Haptics", hapticsTitle,
+            AddDynamicEditor(parent, "Haptics", hapticsTitle,
                 true, settings => settings.IsEnabled, true, refreshValues, hapticsBindings);
         }
 
@@ -915,7 +915,7 @@ namespace User.BDHExternalControls
             return container;
         }
 
-        private void AddAutomaticEditor(
+        private void AddDynamicEditor(
             Panel parent,
             string name,
             string title,
@@ -925,7 +925,7 @@ namespace User.BDHExternalControls
             List<Action<DeviceSettings>> refreshValues,
             Panel bindings)
         {
-            ConditionalValue setting = _automaticSettings.Values[name];
+            ConditionalValue setting = _dynamicSettings.Values[name];
 
             var layout = new Grid();
             layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -994,9 +994,9 @@ namespace User.BDHExternalControls
             });
             Grid.SetRow(details, 1);
             layout.Children.Add(details);
-            var automaticDetails = new StackPanel();
-            Grid.SetColumn(automaticDetails, 1);
-            details.Children.Add(automaticDetails);
+            var dynamicDetails = new StackPanel();
+            Grid.SetColumn(dynamicDetails, 1);
+            details.Children.Add(dynamicDetails);
             var bindingSection = new StackPanel { Margin = new Thickness(0, 0, 16, 0) };
             bindingSection.Children.Add(CreateSectionHeading(
                 SLoc.GetValue("BDHExternalControls_BindingsTab", "Bindings")));
@@ -1004,7 +1004,7 @@ namespace User.BDHExternalControls
             details.Children.Add(bindingSection);
 
             var defaultSection = new StackPanel();
-            automaticDetails.Children.Add(defaultSection);
+            dynamicDetails.Children.Add(defaultSection);
             
             var autoUpdatePanel = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 12) };
             var toggleSwitch = CreateToggleSwitch(
@@ -1361,7 +1361,7 @@ namespace User.BDHExternalControls
             }
 
             var conditionsSection = new StackPanel();
-            automaticDetails.Children.Add(new Border
+            dynamicDetails.Children.Add(new Border
             {
                 Background = new SolidColorBrush(Color.FromRgb(30, 30, 30)),
                 CornerRadius = new CornerRadius(5),
@@ -1690,23 +1690,23 @@ namespace User.BDHExternalControls
             return true;
         }
 
-        private bool UpdateAutomaticSettings(DeviceSettings settings)
+        private bool UpdateDynamicSettings(DeviceSettings settings)
         {
             bool changed = false;
-            changed |= UpdateAutomaticNumeric("Clutch Biting Point",
+            changed |= UpdateDynamicNumeric("Clutch Biting Point",
                 settings.ClutchBitingPoint, value => settings.ClutchBitingPoint = value);
-            changed |= UpdateAutomaticNumeric("Grinding Strength",
+            changed |= UpdateDynamicNumeric("Grinding Strength",
                 settings.GrindingStrength, value => settings.GrindingStrength = value);
-            changed |= UpdateAutomaticNumeric("Retention Strength",
+            changed |= UpdateDynamicNumeric("Retention Strength",
                 settings.RetentionStrength, value => settings.RetentionStrength = value);
-            changed |= UpdateAutomaticNumeric("Unengaged RPM Strength",
+            changed |= UpdateDynamicNumeric("Unengaged RPM Strength",
                 settings.UnengagedRevolutionsStrength, value => settings.UnengagedRevolutionsStrength = value);
-            changed |= UpdateAutomaticNumeric("Engaged RPM Strength",
+            changed |= UpdateDynamicNumeric("Engaged RPM Strength",
                 settings.EngagedRevolutionsStrength, value => settings.EngagedRevolutionsStrength = value);
-            changed |= UpdateAutomaticNumeric("Spring Strength",
+            changed |= UpdateDynamicNumeric("Spring Strength",
                 settings.SpringStrength, value => settings.SpringStrength = value);
 
-            ConditionalValue hapticsValue = _automaticSettings.Values["Haptics"];
+            ConditionalValue hapticsValue = _dynamicSettings.Values["Haptics"];
             if (hapticsValue.AutoUpdateEnabled)
             {
                 if (!_hapticsSnapshotCaptured)
@@ -1715,7 +1715,7 @@ namespace User.BDHExternalControls
                     _hapticsSnapshotCaptured = true;
                 }
 
-                if (TryAutomaticBoolean("Haptics", out bool haptics) && settings.IsEnabled != haptics)
+                if (TryDynamicBoolean("Haptics", out bool haptics) && settings.IsEnabled != haptics)
                 {
                     settings.IsEnabled = haptics;
                     changed = true;
@@ -1725,9 +1725,9 @@ namespace User.BDHExternalControls
             return changed;
         }
 
-        private bool UpdateAutomaticNumeric(string name, int current, Action<int> write)
+        private bool UpdateDynamicNumeric(string name, int current, Action<int> write)
         {
-            ConditionalValue setting = _automaticSettings.Values[name];
+            ConditionalValue setting = _dynamicSettings.Values[name];
             
             if (!setting.AutoUpdateEnabled)
             {
@@ -1744,10 +1744,10 @@ namespace User.BDHExternalControls
             return true;
         }
 
-        private bool TryAutomaticBoolean(string name, out bool value)
+        private bool TryDynamicBoolean(string name, out bool value)
         {
             value = false;
-            ConditionalValue setting = _automaticSettings.Values[name];
+            ConditionalValue setting = _dynamicSettings.Values[name];
             
             value = EvaluateConditionalBoolean(name, setting);
             return true;
@@ -1890,12 +1890,12 @@ namespace User.BDHExternalControls
             }
         }
 
-        private static void ReportFormulaError(string name, AutomaticValue setting, string reason)
+        private static void ReportFormulaError(string name, DynamicValue setting, string reason)
         {
             if (!setting.ErrorReported)
             {
                 SimHub.Logging.Current.Error(
-                    "BDH Enhanced Controls: invalid automatic value for " + name + ": " + reason + ".");
+                    "BDH Enhanced Controls: invalid dynamic value for " + name + ": " + reason + ".");
                 setting.ErrorReported = true;
             }
         }
@@ -1909,7 +1909,7 @@ namespace User.BDHExternalControls
         {
             lock (_hapticsLock)
             {
-                if (enabled && !HasConditions(_automaticSettings.Values["Haptics"]))
+                if (enabled && !HasConditions(_dynamicSettings.Values["Haptics"]))
                 {
                     return;
                 }
@@ -1926,7 +1926,7 @@ namespace User.BDHExternalControls
 
         private void TransitionHapticsAutoUpdate(bool enabled, DeviceSettings settings)
         {
-            ConditionalValue haptics = _automaticSettings.Values["Haptics"];
+            ConditionalValue haptics = _dynamicSettings.Values["Haptics"];
             if (haptics.AutoUpdateEnabled == enabled)
             {
                 return;
@@ -1941,7 +1941,7 @@ namespace User.BDHExternalControls
                 _hapticsSnapshotCaptured = false;
                 if (settings != null)
                 {
-                    _automaticSendPending |= RestorePendingHaptics(settings);
+                    _dynamicSendPending |= RestorePendingHaptics(settings);
                     _savedHapticsEnabled = settings.IsEnabled;
                     _hapticsSnapshotCaptured = true;
                 }
@@ -1953,7 +1953,7 @@ namespace User.BDHExternalControls
                 _hapticsSnapshotCaptured = false;
                 if (settings != null)
                 {
-                    _automaticSendPending |= RestorePendingHaptics(settings);
+                    _dynamicSendPending |= RestorePendingHaptics(settings);
                 }
             }
         }
@@ -2097,7 +2097,7 @@ namespace User.BDHExternalControls
                     return;
                 }
 
-                ConditionalValue setting = _automaticSettings.Values[name];
+                ConditionalValue setting = _dynamicSettings.Values[name];
                 if (setting.AutoUpdateEnabled == enabled || (enabled && !HasConditions(setting)))
                 {
                     return;
@@ -2121,12 +2121,12 @@ namespace User.BDHExternalControls
             if (name != "Haptics")
             {
                 AddTrackedAction(
-                    actionName: "Toggle Automatic " + name,
+                    actionName: "Toggle Dynamic " + name,
                     actionStart: (manager, argument) =>
                     {
                         lock (_hapticsLock)
                         {
-                            SetAutoUpdate(manager, name, !_automaticSettings.Values[name].AutoUpdateEnabled);
+                            SetAutoUpdate(manager, name, !_dynamicSettings.Values[name].AutoUpdateEnabled);
                         }
                     });
             }
@@ -2137,7 +2137,7 @@ namespace User.BDHExternalControls
                 {
                     lock (_hapticsLock)
                     {
-                        return _automaticSettings.Values[name].AutoUpdateEnabled;
+                        return _dynamicSettings.Values[name].AutoUpdateEnabled;
                     }
                 });
         }
@@ -2174,7 +2174,7 @@ namespace User.BDHExternalControls
                 {
                     lock (_hapticsLock)
                     {
-                        ConditionalValue setting = _automaticSettings.Values["Haptics"];
+                        ConditionalValue setting = _dynamicSettings.Values["Haptics"];
                         SetHapticsAutoUpdate(manager, !setting.AutoUpdateEnabled);
                     }
                 });
@@ -2184,7 +2184,7 @@ namespace User.BDHExternalControls
         {
             lock (_hapticsLock)
             {
-                ConditionalValue setting = _automaticSettings.Values[name];
+                ConditionalValue setting = _dynamicSettings.Values[name];
                 if (!setting.AutoUpdateEnabled)
                 {
                     int currentOverride = setting.OverrideValue ?? setting.DefaultValue;
@@ -2294,7 +2294,7 @@ namespace User.BDHExternalControls
         }
     }
 
-    public sealed class AutomaticSettings
+    public sealed class DynamicSettings
     {
         public Dictionary<string, ConditionalValue> Values { get; set; } =
             new Dictionary<string, ConditionalValue>();
@@ -2303,7 +2303,7 @@ namespace User.BDHExternalControls
 
         public List<string> BlockOrder { get; set; } = new List<string>();
 
-        public AutomaticSettings()
+        public DynamicSettings()
         {
             EnsureDefaults();
         }
@@ -2352,9 +2352,9 @@ namespace User.BDHExternalControls
     }
 
     // Legacy class for backwards compatibility with saved settings
-    public sealed class AutomaticValue
+    public sealed class DynamicValue
     {
-        public bool Automatic { get; set; }
+        public bool Dynamic { get; set; }
         public ExpressionValue Formula { get; set; } = new ExpressionValue("", Interpreter.NCalc);
         internal bool ErrorReported;
     }

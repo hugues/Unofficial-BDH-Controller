@@ -9,7 +9,7 @@
 - Section UI avec checkbox
 - Vérification appliquée partout dans le code
 
-#### 2. refactor: Replace AutomaticValue with ConditionalValue system
+#### 2. refactor: Replace DynamicValue with ConditionalValue system
 - Nouveau système de conditions avancé
 - Valeurs par défaut configurables
 - Conditions illimitées par paramètre
@@ -168,7 +168,7 @@ BDH-Active RevEng/
 
 ## 🎯 Prochaines étapes recommandées
 
-1. **Migration données** - Convertir les `AutomaticValue` anciens en `ConditionalValue`
+1. **Migration données** - Convertir les `DynamicValue` anciens en `ConditionalValue`
 2. **Tests d'intégration** - Vérifier le fonctionnement dans SimHub
 3. **Localisation additionnelle** - Ajouter EN, DE, etc.
 4. **GitHub Releases** - Uploader les packages automatiquement

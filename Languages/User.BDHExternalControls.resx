@@ -31,13 +31,13 @@
   <data name="BDHExternalControls_Disabled" xml:space="preserve"><value>Disabled</value></data>
   <data name="BDHExternalControls_Conditions" xml:space="preserve"><value>Conditions</value></data>
   <data name="BDHExternalControls_HapticsLabel" xml:space="preserve"><value>Haptics</value></data>
-  <data name="BDHExternalControls_ToggleHaptics" xml:space="preserve"><value>Toggle automatic haptics</value></data>
-  <data name="BDHExternalControls_ToggleAutomatic" xml:space="preserve"><value>Toggle automatic mode for {0}</value></data>
+  <data name="BDHExternalControls_ToggleHaptics" xml:space="preserve"><value>Toggle dynamic haptics</value></data>
+  <data name="BDHExternalControls_ToggleDynamic" xml:space="preserve"><value>Toggle dynamic mode for {0}</value></data>
   <data name="BDHExternalControls_ReorderBlock" xml:space="preserve"><value>Drag to reorder this block</value></data>
   <data name="BDHExternalControls_AutoUpdate" xml:space="preserve"><value>Auto-Update</value></data>
   <data name="BDHExternalControls_ConditionColumn" xml:space="preserve"><value>Condition</value></data>
   <data name="BDHExternalControls_ValueColumn" xml:space="preserve"><value>Value formula</value></data>
-  <data name="BDHExternalControls_Automatic" xml:space="preserve"><value>Automatic value</value></data>
+  <data name="BDHExternalControls_Dynamic" xml:space="preserve"><value>Dynamic value</value></data>
   <data name="BDHExternalControls_FormulaNumericHint" xml:space="preserve"><value>Enter a constant or formula returning a value from 0 to 1000.</value></data>
   <data name="BDHExternalControls_FormulaBooleanHint" xml:space="preserve"><value>Enter a constant or formula returning true/false or 1/0.</value></data>
   <data name="BDHExternalControls_ClutchBitingPoint" xml:space="preserve"><value>Clutch Biting Point</value></data>

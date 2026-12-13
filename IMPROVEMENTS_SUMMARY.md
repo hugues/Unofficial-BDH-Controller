@@ -49,7 +49,7 @@ private void AdjustDefaultValue(string name, int delta)
 {
     lock (_hapticsLock)
     {
-        ConditionalValue setting = _automaticSettings.Values[name];
+        ConditionalValue setting = _dynamicSettings.Values[name];
         setting.DefaultValue = Clamp(setting.DefaultValue + delta);
     }
 }
@@ -115,7 +115,7 @@ decreaseButton.Click += (sender, args) =>
 **Modifications:**
 - Lignes 735-742: Réorientation de `RegisterNumeric()`
 - Lignes 743-750: Nouvelle méthode `AdjustDefaultValue()`
-- Lignes 310-375: Refonte de `AddAutomaticEditor()` pour les valeurs numériques
+- Lignes 310-375: Refonte de `AddDynamicEditor()` pour les valeurs numériques
   - Ajout TextBox avec validation
   - Boutons +/- maintiennent la TextBox à jour
   - Layout vertical avec label descriptif

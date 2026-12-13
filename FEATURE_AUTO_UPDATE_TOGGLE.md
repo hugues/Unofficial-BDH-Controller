@@ -2,14 +2,14 @@
 
 ## Overview
 
-This feature adds the ability to toggle automatic value updates on a per-property basis. When disabled, users can manually set values without interference from automatic conditions.
+This feature adds the ability to toggle dynamic value updates on a per-property basis. When disabled, users can manually set values without interference from dynamic conditions.
 
 ## Functionality
 
 ### Toggle States
 
 #### Auto-Update ON (Default)
-- Current behavior: Automatic conditions evaluate and modify values
+- Current behavior: Dynamic conditions evaluate and modify values
 - Fallback values determine the default behavior
 - Commands from the official plugin update the fallback values
 - User override values are ignored
@@ -35,7 +35,7 @@ The following properties support auto-update toggling:
 ## Auto-Update Control
 
 Auto-update is controlled using the toggle in each property header. The
-**Toggle Haptics** action also switches automatic haptics; the other
+**Toggle Haptics** action also switches dynamic haptics; the other
 auto-update actions are no longer available.
 
 ## Data Model
@@ -68,7 +68,7 @@ public sealed class ConditionalValue
 - On restart with toggle ON, previous fallback values are used
 - On restart with toggle OFF, only the last saved fallback value is available
 
-Haptics are different: enabling automatic haptics captures the official
+Haptics are different: enabling dynamic haptics captures the official
 plugin's current state, and disabling them restores that state (Off if none
 was captured). A deferred restoration is retried when the plugin returns.
 
@@ -127,12 +127,12 @@ UI implementations can use these properties to:
 ## Persistence
 
 - **Override values:** Not persisted (session-only)
-- **Toggle state:** Persisted in AutomaticSettings
-- **Fallback values:** Persisted in AutomaticSettings (unchanged behavior)
+- **Toggle state:** Persisted in DynamicSettings
+- **Fallback values:** Persisted in DynamicSettings (unchanged behavior)
 
 ## Backwards Compatibility
 
 - AutoUpdateEnabled defaults to `true` for all properties
-- Existing saved settings automatically get AutoUpdateEnabled = true on load
+- Existing saved settings dynamically get AutoUpdateEnabled = true on load
 - Override values being null is equivalent to auto-update being enabled
 - No breaking changes to existing action system

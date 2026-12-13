@@ -24,10 +24,10 @@ $officialAssembly = [Reflection.Assembly]::LoadFrom((Join-Path $SimHubPath 'User
 $pluginType = $assembly.GetType('User.BDHExternalControls.BdhExternalControlsPlugin', $true)
 $settingsType = $officialAssembly.GetType('User.ActiveShifter.DeviceSettings', $true)
 $flags = [Reflection.BindingFlags]'Instance,NonPublic'
-$settingsField = $pluginType.GetField('_automaticSettings', $flags)
-$pendingSend = $pluginType.GetField('_automaticSendPending', $flags)
+$settingsField = $pluginType.GetField('_dynamicSettings', $flags)
+$pendingSend = $pluginType.GetField('_dynamicSendPending', $flags)
 $transition = $pluginType.GetMethod('TransitionHapticsAutoUpdate', $flags)
-$update = $pluginType.GetMethod('UpdateAutomaticSettings', $flags)
+$update = $pluginType.GetMethod('UpdateDynamicSettings', $flags)
 $restore = $pluginType.GetMethod('RestorePendingHaptics', $flags)
 
 function New-Fixture {
@@ -40,7 +40,7 @@ function New-Fixture {
     }
 }
 
-function Set-Automatic($fixture, [bool]$enabled, $settings) {
+function Set-Dynamic($fixture, [bool]$enabled, $settings) {
     $transition.Invoke($fixture.Plugin, [object[]]@($enabled, $settings)) | Out-Null
 }
 
@@ -49,20 +49,20 @@ foreach ($initial in @($true, $false)) {
     $f.Haptics.AutoUpdateEnabled = $false
     $f.Haptics.DefaultBoolean = -not $initial
     $f.Settings.IsEnabled = $initial
-    Set-Automatic $f $true $f.Settings
+    Set-Dynamic $f $true $f.Settings
     $update.Invoke($f.Plugin, [object[]]@($f.Settings)) | Out-Null
     if ($f.Settings.IsEnabled -eq $initial) {
-        throw 'Automatic haptics did not apply the fallback value.'
+        throw 'Dynamic haptics did not apply the fallback value.'
     }
-    Set-Automatic $f $false $f.Settings
+    Set-Dynamic $f $false $f.Settings
     if ($f.Settings.IsEnabled -ne $initial -or -not $pendingSend.GetValue($f.Plugin)) {
-        throw 'Disabling automatic haptics did not restore and queue the original state.'
+        throw 'Disabling dynamic haptics did not restore and queue the original state.'
     }
 }
 
 $f = New-Fixture
 $f.Settings.IsEnabled = $true
-Set-Automatic $f $false $f.Settings
+Set-Dynamic $f $false $f.Settings
 if ($f.Settings.IsEnabled) {
     throw 'Disabling without a saved state must restore Off.'
 }
@@ -71,21 +71,21 @@ $f = New-Fixture
 $f.Settings.IsEnabled = $true
 $f.Haptics.DefaultBoolean = $false
 $update.Invoke($f.Plugin, [object[]]@($f.Settings)) | Out-Null
-Set-Automatic $f $false $f.Settings
+Set-Dynamic $f $false $f.Settings
 if (-not $f.Settings.IsEnabled) {
-    throw 'Automatic mode did not capture the state on startup.'
+    throw 'Dynamic mode did not capture the state on startup.'
 }
 
 $f = New-Fixture
 $f.Haptics.AutoUpdateEnabled = $false
 $f.Settings.IsEnabled = $true
-Set-Automatic $f $true $f.Settings
+Set-Dynamic $f $true $f.Settings
 $f.Settings.IsEnabled = $false
-Set-Automatic $f $false $null
-Set-Automatic $f $true $null
+Set-Dynamic $f $false $null
+Set-Dynamic $f $true $null
 $restore.Invoke($f.Plugin, [object[]]@($f.Settings)) | Out-Null
 $update.Invoke($f.Plugin, [object[]]@($f.Settings)) | Out-Null
-Set-Automatic $f $false $f.Settings
+Set-Dynamic $f $false $f.Settings
 if (-not $f.Settings.IsEnabled) {
     throw 'Deferred restoration was lost after rapid toggles.'
 }

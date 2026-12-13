@@ -2,15 +2,15 @@
 
 ## Overview
 
-The Auto-Update Toggle feature allows you to control whether each property's value is automatically updated based on conditions or manually set.
+The Auto-Update Toggle feature allows you to control whether each property's value is dynamically updated based on conditions or manually set.
 
 ## Quick Start
 
 For each property (Clutch Biting Point, Grinding Strength, etc.):
 
 1. **Auto-Update ON (checked)** ✅
-   - Automatic conditions evaluate based on game state
-   - Values update automatically
+   - Dynamic conditions evaluate based on game state
+   - Values update dynamically
    - Fallback values define the defaults
    - Official plugin changes update fallback values
 
@@ -28,7 +28,7 @@ Each of these properties has an auto-update toggle:
 |----------|----------|
 | **Clutch Biting Point** | Fixed or dynamic based on conditions? |
 | **Grinding Strength** | Constant or conditional? |
-| **Retention Strength** | Manual or automatic? |
+| **Retention Strength** | Manual or dynamic? |
 | **Unengaged RPM Strength** | Fixed RPM feedback or conditional? |
 | **Engaged RPM Strength** | Fixed RPM or dynamic? |
 | **Spring Strength** | Constant spring or variable? |
@@ -37,11 +37,11 @@ Each of these properties has an auto-update toggle:
 ## Typical Workflows
 
 ### Workflow 1: Race-Day Setup (Auto-Update ON)
-You want to use automatic conditions based on track/car:
+You want to use dynamic conditions based on track/car:
 1. ✅ Enable auto-update for all properties
 2. Set up conditions for different cars/tracks
 3. Fallback values act as default when no condition matches
-4. Values automatically adjust as you race
+4. Values dynamically adjust as you race
 
 ### Workflow 2: Testing Setup (Auto-Update OFF)
 You want to test specific values without interference:
@@ -51,7 +51,7 @@ You want to test specific values without interference:
 4. When done, re-enable auto-update or adjust fallback and re-enable
 
 ### Workflow 3: Mixed Setup
-Some properties automatic, some manual:
+Some properties dynamic, some manual:
 1. ✅ Enable auto-update for properties that should be conditional
 2. ❌ Disable auto-update for properties you want to control manually
 3. Each operates independently
@@ -60,12 +60,12 @@ Some properties automatic, some manual:
 
 Use the toggle in each property header to enable or disable auto-update.
 Auto-update no longer has assignable SimHub actions except **Toggle Haptics**,
-which toggles automatic haptics. Existing bindings for the removed auto-update
+which toggles dynamic haptics. Existing bindings for the removed auto-update
 actions will no longer work. The `AutoUpdateEnabled.[PropertyName]` properties
 remain available for reading the current state.
 
-When automatic haptics are enabled, the official plugin's current haptics
-state is saved. Disabling automatic haptics restores that state, or Off if no
+When dynamic haptics are enabled, the official plugin's current haptics
+state is saved. Disabling dynamic haptics restores that state, or Off if no
 state was captured.
 
 ## State Preservation
@@ -138,4 +138,4 @@ The feature supports multiple languages:
 - **English:** "Auto-Update"
 - **French:** "Mise à jour automatique"
 
-The UI automatically displays in your SimHub language setting.
+The UI dynamically displays in your SimHub language setting.
