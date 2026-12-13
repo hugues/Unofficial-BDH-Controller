@@ -949,6 +949,11 @@ namespace User.BDHExternalControls
                 ExpandedBottomSpacer = 0,
                 ToolTip = SLoc.GetValue("BDHExternalControls_ExpandBlock", "Expand or collapse")
             };
+            expand.SetBinding(Expander.IsExpandedProperty, new Binding("IsExpanded")
+            {
+                Source = setting,
+                Mode = BindingMode.TwoWay
+            });
             System.Windows.Automation.AutomationProperties.SetName(expand, title + " - " +
                 SLoc.GetValue("BDHExternalControls_ExpandBlock", "Expand or collapse"));
             Grid.SetColumn(expand, 4);
@@ -2301,6 +2306,7 @@ namespace User.BDHExternalControls
         public bool DefaultBoolean { get; set; } = false;
         public List<Condition> Conditions { get; set; } = new List<Condition>();
         public bool AutoUpdateEnabled { get; set; } = true;
+        public bool IsExpanded { get; set; }
         public int? OverrideValue { get; set; }
         public bool? OverrideBoolean { get; set; }
         internal Condition ActiveCondition;

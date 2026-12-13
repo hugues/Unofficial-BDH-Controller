@@ -66,6 +66,7 @@ Pour chaque paramètre (Clutch, Grinding, RPM, etc.):
 Dépliez un bloc de l'onglet **Paramètres** pour accéder à sa valeur de repli,
 ses conditions et ses associations de commandes.
 Le bouton à droite ou un double-clic sur le titre déplie ou replie le bloc.
+L'état de chaque bloc est restauré au prochain démarrage de SimHub.
 
 L'onglet **Propriétés** affiche les réglages BDH utilisés et les propriétés
 exposées par le plugin compagnon, avec leurs valeurs actualisées.
