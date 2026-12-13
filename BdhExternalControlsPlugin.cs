@@ -999,8 +999,6 @@ namespace User.BDHExternalControls
             Grid.SetColumn(dynamicDetails, 1);
             details.Children.Add(dynamicDetails);
             var bindingSection = new StackPanel { Margin = new Thickness(0, 0, 16, 0) };
-            bindingSection.Children.Add(CreateSectionHeading(
-                SLoc.GetValue("BDHExternalControls_BindingsTab", "Bindings")));
             bindingSection.Children.Add(bindings);
             details.Children.Add(bindingSection);
 
