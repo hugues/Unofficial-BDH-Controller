@@ -70,6 +70,9 @@ L'état de chaque bloc est restauré au prochain démarrage de SimHub.
 
 L'onglet **Propriétés** affiche les réglages BDH utilisés et les propriétés
 exposées par le plugin compagnon, avec leurs valeurs actualisées.
+Pour chaque paramètre, les propriétés SimHub sont regroupées sous
+`BdhExternalControlsPlugin.<Paramètre>.Dynamic`, `.Current` et `.Fallback`.
+Les anciens noms restent disponibles pour les formules et dashboards existants.
 
 ## 🔧 Paramètres configurables
 

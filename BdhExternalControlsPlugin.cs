@@ -465,9 +465,7 @@ namespace User.BDHExternalControls
                 }
 
                 string prefix = nameof(BdhExternalControlsPlugin) + ".";
-                var names = pluginManager.GetAllPropertiesNames()
-                    .FindAll(propertyName => propertyName.StartsWith(prefix, StringComparison.Ordinal));
-                names.Sort(StringComparer.Ordinal);
+                var names = GetDisplayedPropertyNames(pluginManager.GetAllPropertiesNames(), prefix);
                 bool changed = names.Count != rows.Count;
                 if (!changed)
                 {
@@ -503,6 +501,48 @@ namespace User.BDHExternalControls
                 }
             });
             return columns;
+        }
+
+        private static List<string> GetDisplayedPropertyNames(IEnumerable<string> propertyNames, string prefix)
+        {
+            var names = propertyNames.Where(name => name.StartsWith(prefix, StringComparison.Ordinal)).ToList();
+            var legacyCurrentNames = new HashSet<string>(
+                names.Where(name => name.EndsWith(".Current", StringComparison.Ordinal))
+                    .Select(name => name.Substring(0, name.Length - ".Current".Length)),
+                StringComparer.Ordinal);
+            if (legacyCurrentNames.Contains(prefix + "Haptics"))
+            {
+                legacyCurrentNames.Add(prefix + "HapticsEnabled");
+            }
+            names.RemoveAll(name =>
+                name.StartsWith(prefix + "Defaults.", StringComparison.Ordinal) ||
+                name.StartsWith(prefix + "AutoUpdateEnabled.", StringComparison.Ordinal) ||
+                legacyCurrentNames.Contains(name));
+            names.Sort(ComparePropertyNames);
+            return names;
+        }
+
+        private static int ComparePropertyNames(string left, string right)
+        {
+            int leftSeparator = left.LastIndexOf('.');
+            int rightSeparator = right.LastIndexOf('.');
+            string leftGroup = left.Substring(0, leftSeparator);
+            string rightGroup = right.Substring(0, rightSeparator);
+            int groupComparison = StringComparer.Ordinal.Compare(leftGroup, rightGroup);
+            if (groupComparison != 0)
+            {
+                return groupComparison;
+            }
+
+            string leftProperty = left.Substring(leftSeparator + 1);
+            string rightProperty = right.Substring(rightSeparator + 1);
+            string[] propertyOrder = { "Dynamic", "Current", "Fallback" };
+            int leftIndex = Array.IndexOf(propertyOrder, leftProperty);
+            int rightIndex = Array.IndexOf(propertyOrder, rightProperty);
+            if (leftIndex < 0) leftIndex = propertyOrder.Length;
+            if (rightIndex < 0) rightIndex = propertyOrder.Length;
+            int orderComparison = leftIndex.CompareTo(rightIndex);
+            return orderComparison != 0 ? orderComparison : StringComparer.Ordinal.Compare(leftProperty, rightProperty);
         }
 
         private static void AddPropertyRow(
@@ -583,6 +623,21 @@ namespace User.BDHExternalControls
             RegisterDefaultsProperty("EngagedRevolutionsStrength", () => _dynamicSettings.Values["Engaged RPM Strength"].DefaultValue, -1);
             RegisterDefaultsProperty("SpringStrength", () => _dynamicSettings.Values["Spring Strength"].DefaultValue, -1);
             RegisterDefaultsProperty("Haptics", () => _dynamicSettings.Values["Haptics"].DefaultBoolean, false);
+
+            RegisterParameterProperties("ClutchBitingPoint", "Clutch Biting Point",
+                settings => settings.ClutchBitingPoint, setting => setting.DefaultValue, -1);
+            RegisterParameterProperties("GrindingStrength", "Grinding Strength",
+                settings => settings.GrindingStrength, setting => setting.DefaultValue, -1);
+            RegisterParameterProperties("RetentionStrength", "Retention Strength",
+                settings => settings.RetentionStrength, setting => setting.DefaultValue, -1);
+            RegisterParameterProperties("UnengagedRevolutionsStrength", "Unengaged RPM Strength",
+                settings => settings.UnengagedRevolutionsStrength, setting => setting.DefaultValue, -1);
+            RegisterParameterProperties("EngagedRevolutionsStrength", "Engaged RPM Strength",
+                settings => settings.EngagedRevolutionsStrength, setting => setting.DefaultValue, -1);
+            RegisterParameterProperties("SpringStrength", "Spring Strength",
+                settings => settings.SpringStrength, setting => setting.DefaultValue, -1);
+            RegisterParameterProperties("Haptics", "Haptics",
+                settings => settings.IsEnabled, setting => setting.DefaultBoolean, false);
 
             RegisterNumeric(
                 "Clutch Biting Point",
@@ -2049,6 +2104,34 @@ namespace User.BDHExternalControls
                     catch
                     {
                         return unavailableValue;
+                    }
+                });
+        }
+
+        private void RegisterParameterProperties<T>(
+            string name,
+            string settingName,
+            Func<DeviceSettings, T> readCurrent,
+            Func<ConditionalValue, T> readFallback,
+            T unavailableValue)
+        {
+            this.AttachDelegate(
+                name: name + ".Dynamic",
+                valueProvider: () =>
+                {
+                    lock (_hapticsLock)
+                    {
+                        return _dynamicSettings.Values[settingName].AutoUpdateEnabled;
+                    }
+                });
+            RegisterSettingProperty(name + ".Current", readCurrent, unavailableValue);
+            this.AttachDelegate(
+                name: name + ".Fallback",
+                valueProvider: () =>
+                {
+                    lock (_hapticsLock)
+                    {
+                        return readFallback(_dynamicSettings.Values[settingName]);
                     }
                 });
         }
