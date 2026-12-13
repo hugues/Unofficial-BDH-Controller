@@ -35,8 +35,8 @@ namespace User.BDHExternalControls
         private const int MaximumSetting = 1000;
         private const int AdjustmentStep = 10;
         private const string ConditionDragFormat = "BDHExternalControls.ConditionRow";
-        private const string PluginVersion = "0.6.0";
-        private const string CompatibleVersionPattern = "0\.5\.[0-9]+";
+        private const string PluginVersion = "0.6";
+        private const string CompatibleVersionPattern = "0.5.x";
         private const string GitHubApiUrl = "https://api.github.com/repos/hugues/Unofficial-BDH-Controller";
         private const string GitHubRepoUrl = "https://github.com/hugues/Unofficial-BDH-Controller";
         private const string OfficialBdhPluginName = "BDH H-Pattern Active Shifter";
@@ -1988,7 +1988,7 @@ namespace User.BDHExternalControls
             return new Separator { Margin = new Thickness(0, 0, 0, 12) };
         }
 
-        private static readonly TimeSpan HighlightDuration = TimeSpan.FromMilliseconds(300);
+        private static readonly TimeSpan HighlightDuration = TimeSpan.FromMilliseconds(1000);
         private readonly System.Collections.Concurrent.ConcurrentDictionary<string, long> _actionTriggerTicks =
             new System.Collections.Concurrent.ConcurrentDictionary<string, long>();
         private readonly Dictionary<string, List<Border>> _editorHighlights = new Dictionary<string, List<Border>>();
