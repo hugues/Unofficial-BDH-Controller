@@ -2268,14 +2268,14 @@ namespace User.BDHExternalControls
             {
                 ProfileSettings = _nativeProfiles,
                 DataContext = _nativeProfiles,
-                MinWidth = 240,
-                Height = 30,
+                MinWidth = 400,
+                Height = 40,
                 Margin = new Thickness(0, 0, 8, 0)
             };
             var manageButton = new Button
             {
                 Content = SLoc.GetValue("BDHExternalControls_ProfileManage", "Manage profiles"),
-                Height = 30,
+                Height = 40,
                 Padding = new Thickness(12, 4, 12, 4)
             };
             manageButton.Click += async (sender, args) =>
@@ -2303,7 +2303,6 @@ namespace User.BDHExternalControls
             row.Children.Add(manageButton);
 
             var panel = new StackPanel();
-            panel.Children.Add(CreateSectionHeading(SLoc.GetValue("BDHExternalControls_ProfilesTitle", "Profiles")));
             panel.Children.Add(row);
             panel.Children.Add(statusText);
             return new Border
