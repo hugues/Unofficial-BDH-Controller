@@ -38,6 +38,10 @@
       <HintPath>$(SimHubInstallPath)\User.ActiveShifter.dll</HintPath>
       <Private>false</Private>
     </Reference>
+    <Reference Include="Newtonsoft.Json">
+      <HintPath>$(SimHubInstallPath)\Newtonsoft.Json.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
     <Reference Include="OxyPlot">
       <HintPath>$(SimHubInstallPath)\OxyPlot.dll</HintPath>
       <Private>false</Private>
