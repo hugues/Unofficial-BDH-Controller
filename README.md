@@ -36,11 +36,13 @@ that exact name on the GitHub release, whose tag must match the plugin version
 
     <img width="800" alt="BDH Extended values" src="Extra/BDH Extended simhub controls.png" />
 
-- Saves and restores all parameter settings (fallback values, conditions, dynamic mode, block order,
-  but not the input bindings) as named profiles, managed from the top of the Settings page. Profiles are
-  JSON files stored in `PluginsData\BDHExternalControls\Profiles` in the SimHub folder. A profile can be loaded
-  automatically when a game (default: all games) and optionally a car (default: all cars) starts; the most
-  specific matching profile wins (game + car, then game, then car, then neither).
+- Uses SimHub's profiles manager to save and restore parameter settings (fallback values, conditions and
+  dynamic mode). Input bindings, block order and expansion state are not part of profiles. Select or manage
+  profiles at the top of the Settings page; automatic selection follows SimHub's best-match rules.
+  Existing JSON profiles in `PluginsData\BDHExternalControls\Profiles` are imported once and left untouched.
+  Review each imported profile's game and car selections in the manager: the former car model text may not
+  be the car ID expected by SimHub, and native automatic-selection rules differ from the previous ones.
+  Native profiles are stored in SimHub's common plugin settings.
 
 The **Toggle Haptics** action switches dynamic haptics on or off. Enabling it
 saves the official plugin's haptics state; disabling it restores that state, or

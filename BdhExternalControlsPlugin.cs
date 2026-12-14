@@ -3,6 +3,7 @@ using SimHub.Plugins;
 using SimHub.Plugins.OutputPlugins.Dash.GLCDTemplating;
 using SimHub.Plugins.OutputPlugins.Dash.TemplatingCommon;
 using SimHub.Plugins.OutputPlugins.Dash.WPFUI;
+using SimHub.Plugins.ProfilesCommon;
 using SimHub.Plugins.Styles;
 using SimHub.Plugins.UI;
 using System;
@@ -22,6 +23,7 @@ using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using System.Windows.Data;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using User.ActiveShifter;
 using WoteverLocalization;
 
@@ -55,6 +57,8 @@ namespace User.BDHExternalControls
         private readonly HashSet<string> _pendingManualValues = new HashSet<string>();
         private DateTime _nextDynamicSendAttempt;
         private bool _activeShifterAssemblyAvailable;
+        private BdhNativeProfileSettings _nativeProfiles;
+        private BdhNativeProfile _loadedNativeProfile;
 
         static BdhExternalControlsPlugin()
         {
@@ -354,7 +358,7 @@ namespace User.BDHExternalControls
                     seenProfileVersion = _profileVersion;
                     content.Children.Clear();
                     settingsRefresh.Clear();
-                    content.Children.Add(CreateProfileBar(buildSettings, status));
+                    content.Children.Add(CreateProfileBar(status));
                     AddNumericSection(content, settingsRefresh, "Clutch Biting Point", "ClutchBitingPoint", settings => settings.ClutchBitingPoint);
                     AddNumericSection(content, settingsRefresh, "Grinding Strength", "GrindingStrength", settings => settings.GrindingStrength);
                     AddNumericSection(content, settingsRefresh, "Retention Strength", "RetentionStrength", settings => settings.RetentionStrength);
@@ -623,6 +627,7 @@ namespace User.BDHExternalControls
             _dynamicSettings = this.ReadCommonSettings("DynamicSettings", () => new DynamicSettings());
             _dynamicSettings.EnsureDefaults();
             _formulaEngine = new NCalcEngineBase { UseCache = false };
+            InitializeNativeProfiles();
 
             RegisterSettingProperty("BdhPluginAvailable", _ => true, false);
             RegisterSettingProperty("ShifterConnected", _ =>
@@ -700,17 +705,11 @@ namespace User.BDHExternalControls
         }
 
         private int _profileVersion;
-        private string _currentGame;
-        private string _currentCar;
 
         public void DataUpdate(PluginManager pluginManager, ref GameData data)
         {
             if (_activeShifterAssemblyAvailable)
             {
-                lock (_hapticsLock)
-                {
-                    UpdateProfileContext(data);
-                }
                 UpdateActiveShifter(pluginManager);
             }
         }
@@ -778,6 +777,12 @@ namespace User.BDHExternalControls
                         SendSettings(bdhPlugin, "restored haptics setting during shutdown");
                     }
                 }
+            }
+            SaveNativeProfiles();
+            if (_nativeProfiles != null)
+            {
+                _nativeProfiles.CurrentProfileChanged -= NativeProfileChanged;
+                _nativeProfiles.SettingsChanged -= NativeProfileSettingsChanged;
             }
             this.SaveCommonSettings("DynamicSettings", _dynamicSettings);
         }
@@ -2074,146 +2079,136 @@ namespace User.BDHExternalControls
         private static string ProfilesDirectory =>
             Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "PluginsData", "BDHExternalControls", "Profiles");
 
-        private static string ProfilePath(string name)
+        private JObject CaptureNativeProfileValues()
         {
-            return Path.Combine(ProfilesDirectory, name + ".json");
-        }
-
-        private static string SanitizeProfileName(string name)
-        {
-            string cleaned = new string((name ?? string.Empty)
-                .Where(character => Array.IndexOf(Path.GetInvalidFileNameChars(), character) < 0)
-                .ToArray()).Trim().TrimEnd('.');
-            return cleaned;
-        }
-
-        private static List<string> ListProfiles()
-        {
-            if (!Directory.Exists(ProfilesDirectory))
-            {
-                return new List<string>();
-            }
-
-            return Directory.GetFiles(ProfilesDirectory, "*.json")
-                .Select(Path.GetFileNameWithoutExtension)
-                .OrderBy(name => name, StringComparer.CurrentCultureIgnoreCase)
-                .ToList();
-        }
-
-        private void SaveProfile(string name, bool autoLoad, string game, string car)
-        {
-            string json;
             lock (_hapticsLock)
             {
-                json = JsonConvert.SerializeObject(new ParameterProfile
+                return JObject.FromObject(_dynamicSettings.Values);
+            }
+        }
+
+        private void InitializeNativeProfiles()
+        {
+            _nativeProfiles = this.ReadCommonSettings("NativeProfiles", () => new BdhNativeProfileSettings());
+            _nativeProfiles.CaptureValues = CaptureNativeProfileValues;
+            _nativeProfiles.Init();
+
+            if (!_nativeProfiles.LegacyMigrationComplete)
+            {
+                var legacyProfiles = new List<BdhNativeProfile>();
+                if (Directory.Exists(ProfilesDirectory))
                 {
-                    AutoLoad = autoLoad,
-                    Game = game,
-                    Car = car,
-                    Values = _dynamicSettings.Values,
-                    BlockOrder = _dynamicSettings.BlockOrder
-                }, Formatting.Indented);
+                    foreach (string path in Directory.GetFiles(ProfilesDirectory, "*.json"))
+                    {
+                        ParameterProfile legacy = JsonConvert.DeserializeObject<ParameterProfile>(File.ReadAllText(path));
+                        if (legacy?.Values == null || legacy.Values.Count == 0)
+                        {
+                            throw new InvalidDataException("Cannot migrate profile without parameters: " + path);
+                        }
+
+                        legacyProfiles.Add(BdhNativeProfile.FromLegacy(Path.GetFileNameWithoutExtension(path), legacy));
+                        if (!legacy.AutoLoad || !string.IsNullOrEmpty(legacy.Car))
+                        {
+                            SimHub.Logging.Current.Warn(
+                                "BDH Enhanced Controls: check automatic loading and the car selection of migrated profile \"" +
+                                Path.GetFileNameWithoutExtension(path) + "\" in SimHub's profiles manager.");
+                        }
+                    }
+                }
+
+                foreach (BdhNativeProfile profile in legacyProfiles)
+                {
+                    if (_nativeProfiles.Profiles.Any(existing =>
+                        string.Equals(existing.Name, profile.Name, StringComparison.OrdinalIgnoreCase)))
+                    {
+                        throw new InvalidDataException("A native profile already has the name of a legacy profile: " + profile.Name);
+                    }
+                    _nativeProfiles.AddProfile(profile, false);
+                }
+                _nativeProfiles.ProfileSwitchingMode = ProfileSwitchingMode.BestMatch;
+                _nativeProfiles.LegacyMigrationComplete = true;
             }
 
-            Directory.CreateDirectory(ProfilesDirectory);
-            File.WriteAllText(ProfilePath(name), json);
+            if (_nativeProfiles.Profiles.Count == 0)
+            {
+                var profile = new BdhNativeProfile
+                {
+                    Name = SLoc.GetValue("BDHExternalControls_ProfileDefault", "Default"),
+                    Values = CaptureNativeProfileValues()
+                };
+                _nativeProfiles.AddProfile(profile, false);
+            }
+            this.SaveCommonSettings("NativeProfiles", _nativeProfiles);
+            _nativeProfiles.CurrentProfileChanged += NativeProfileChanged;
+            _nativeProfiles.SettingsChanged += NativeProfileSettingsChanged;
+            NativeProfileChanged(_nativeProfiles, EventArgs.Empty);
         }
 
-        private static ParameterProfile ReadProfileHeader(string name)
+        private void NativeProfileChanged(object sender, EventArgs args)
         {
-            try
-            {
-                return JsonConvert.DeserializeObject<ParameterProfile>(File.ReadAllText(ProfilePath(name)));
-            }
-            catch (Exception)
-            {
-                return null;
-            }
-        }
-
-        private static string NormalizeFilter(string text)
-        {
-            string trimmed = (text ?? string.Empty).Trim();
-            return trimmed.Length == 0 ||
-                trimmed == SLoc.GetValue("BDHExternalControls_AllGames", "All games") ||
-                trimmed == SLoc.GetValue("BDHExternalControls_AllCars", "All cars")
-                ? null
-                : trimmed;
-        }
-
-        private void UpdateProfileContext(GameData data)
-        {
-            string game = data != null && data.GameRunning ? data.GameName : null;
-            string car = data?.NewData?.CarModel;
-            if (string.IsNullOrEmpty(car))
-            {
-                car = data?.NewData?.CarId;
-            }
-
-            if (string.IsNullOrEmpty(game))
+            BdhNativeProfile profile = _nativeProfiles.CurrentProfile;
+            if (ReferenceEquals(profile, _loadedNativeProfile))
             {
                 return;
             }
 
-            car = car ?? string.Empty;
-            if (game == _currentGame && car == _currentCar)
+            ParameterProfile values;
+            try
+            {
+                values = profile?.ToParameterProfile();
+            }
+            catch (Exception exception) when (exception is JsonException || exception is InvalidOperationException)
+            {
+                SimHub.Logging.Current.Error("BDH Enhanced Controls: invalid profile \"" +
+                    profile.Name + "\": " + exception);
+                if (_loadedNativeProfile == null || !_nativeProfiles.Profiles.Contains(_loadedNativeProfile))
+                {
+                    throw;
+                }
+                _nativeProfiles.CurrentProfile = _loadedNativeProfile;
+                return;
+            }
+            lock (_hapticsLock)
+            {
+                if (_loadedNativeProfile != null && _nativeProfiles.Profiles.Contains(_loadedNativeProfile))
+                {
+                    _loadedNativeProfile.Values = CaptureNativeProfileValues();
+                }
+                if (values != null)
+                {
+                    ApplyProfile(values);
+                }
+                _loadedNativeProfile = profile;
+            }
+
+            this.SaveCommonSettings("DynamicSettings", _dynamicSettings);
+            SaveNativeProfiles();
+        }
+
+        private void NativeProfileSettingsChanged(object sender, EventArgs args)
+        {
+            SaveNativeProfiles();
+        }
+
+        private void SaveNativeProfiles()
+        {
+            if (_nativeProfiles == null)
             {
                 return;
             }
 
-            _currentGame = game;
-            _currentCar = car;
-
-            try
+            lock (_hapticsLock)
             {
-                string best = null;
-                int bestScore = -1;
-                foreach (string name in ListProfiles())
+                if (_loadedNativeProfile != null && _nativeProfiles.Profiles.Contains(_loadedNativeProfile))
                 {
-                    ParameterProfile profile = ReadProfileHeader(name);
-                    if (profile == null || !profile.AutoLoad)
-                    {
-                        continue;
-                    }
-
-                    bool gameMatches = string.IsNullOrEmpty(profile.Game) ||
-                        string.Equals(profile.Game, game, StringComparison.OrdinalIgnoreCase);
-                    bool carMatches = string.IsNullOrEmpty(profile.Car) ||
-                        string.Equals(profile.Car, car, StringComparison.OrdinalIgnoreCase);
-                    if (!gameMatches || !carMatches)
-                    {
-                        continue;
-                    }
-
-                    int score = (string.IsNullOrEmpty(profile.Game) ? 0 : 2) + (string.IsNullOrEmpty(profile.Car) ? 0 : 1);
-                    if (score > bestScore)
-                    {
-                        best = name;
-                        bestScore = score;
-                    }
+                    _loadedNativeProfile.Values = CaptureNativeProfileValues();
                 }
-
-                if (best != null)
-                {
-                    LoadProfile(best);
-                    SimHub.Logging.Current.Info(
-                        "BDH Enhanced Controls: profile \"" + best + "\" loaded automatically for " + game + " / " + car + ".");
-                }
-            }
-            catch (Exception exception)
-            {
-                SimHub.Logging.Current.Error("BDH Enhanced Controls: dynamic profile loading failed: " + exception);
+                this.SaveCommonSettings("NativeProfiles", _nativeProfiles);
             }
         }
 
-        private void LoadProfile(string name)
+        private void ApplyProfile(ParameterProfile profile)
         {
-            ParameterProfile profile = JsonConvert.DeserializeObject<ParameterProfile>(File.ReadAllText(ProfilePath(name)));
-            if (profile?.Values == null)
-            {
-                throw new InvalidDataException("The profile does not contain any parameter.");
-            }
-
             lock (_hapticsLock)
             {
                 foreach (string key in _dynamicSettings.Values.Keys.ToList())
@@ -2242,210 +2237,74 @@ namespace User.BDHExternalControls
                         target.OverrideValue = dynamic
                             ? (int?)null
                             : Clamp(source.OverrideValue ?? target.DefaultValue);
+                        if (dynamic)
+                        {
+                            _pendingManualValues.Remove(key);
+                        }
+                        else
+                        {
+                            _pendingManualValues.Add(key);
+                        }
                     }
                 }
 
-                _dynamicSettings.BlockOrder = profile.BlockOrder ?? new List<string>();
                 _dynamicSendPending = true;
                 _profileVersion++;
             }
-
-            this.SaveCommonSettings("dynamicSettings", _dynamicSettings);
         }
 
-        private FrameworkElement CreateProfileBar(Action<string> rebuild, string status)
+        private FrameworkElement CreateProfileBar(string status)
         {
-            var combo = new ComboBox
-            {
-                IsEditable = true,
-                MinWidth = 240,
-                Height = 30,
-                Margin = new Thickness(0, 0, 8, 0),
-                VerticalContentAlignment = VerticalAlignment.Center,
-                ItemsSource = ListProfiles(),
-                ToolTip = SLoc.GetValue("BDHExternalControls_ProfileName", "Profile name")
-            };
             var statusText = new TextBlock
             {
-                Text = status ?? string.Empty,
+                Text = status ?? (_nativeProfiles.Profiles.Any(profile => profile.MigrationNeedsReview)
+                    ? SLoc.GetValue("BDHExternalControls_ProfileMigrationReview",
+                        "Review the game, cars and automatic selection of imported profiles in the profiles manager.")
+                    : string.Empty),
                 Margin = new Thickness(0, 8, 0, 0),
                 TextWrapping = TextWrapping.Wrap
             };
-
-            string allGames = SLoc.GetValue("BDHExternalControls_AllGames", "All games");
-            string allCars = SLoc.GetValue("BDHExternalControls_AllCars", "All cars");
-            var knownProfiles = ListProfiles().Select(ReadProfileHeader).Where(profile => profile != null).ToList();
-            Func<string, Func<ParameterProfile, string>, string, string, ComboBox> createFilter =
-                (allLabel, selector, current, tooltip) =>
-                {
-                    var items = new List<string> { allLabel };
-                    items.AddRange(knownProfiles.Select(selector).Where(value => !string.IsNullOrEmpty(value)));
-                    if (!string.IsNullOrEmpty(current))
-                    {
-                        items.Add(current);
-                    }
-
-                    return new ComboBox
-                    {
-                        IsEditable = true,
-                        Width = 200,
-                        Height = 30,
-                        Margin = new Thickness(0, 0, 12, 0),
-                        VerticalContentAlignment = VerticalAlignment.Center,
-                        ItemsSource = items.Distinct(StringComparer.OrdinalIgnoreCase).ToList(),
-                        Text = allLabel,
-                        ToolTip = tooltip
-                    };
-                };
-            var autoLoadCheckBox = new CheckBox
+            var combo = new ProfileCombobox
             {
-                Content = SLoc.GetValue("BDHExternalControls_ProfileAutoLoad", "Load dynamically"),
-                VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(0, 0, 12, 0)
+                ProfileSettings = _nativeProfiles,
+                DataContext = _nativeProfiles,
+                MinWidth = 240,
+                Height = 30,
+                Margin = new Thickness(0, 0, 8, 0)
             };
-            var gameCombo = createFilter(allGames, profile => profile.Game, _currentGame,
-                SLoc.GetValue("BDHExternalControls_ProfileGame", "Game"));
-            var carCombo = createFilter(allCars, profile => profile.Car, _currentCar,
-                SLoc.GetValue("BDHExternalControls_ProfileCar", "Car"));
-            Action updateFilterState = () =>
+            var manageButton = new Button
             {
-                gameCombo.IsEnabled = autoLoadCheckBox.IsChecked == true;
-                carCombo.IsEnabled = autoLoadCheckBox.IsChecked == true;
-            };
-            autoLoadCheckBox.Checked += (sender, args) => updateFilterState();
-            autoLoadCheckBox.Unchecked += (sender, args) => updateFilterState();
-            updateFilterState();
-            combo.SelectionChanged += (sender, args) =>
-            {
-                string selected = combo.SelectedItem as string;
-                ParameterProfile profile = selected == null ? null : ReadProfileHeader(selected);
-                if (profile == null)
-                {
-                    return;
-                }
-
-                autoLoadCheckBox.IsChecked = profile.AutoLoad;
-                gameCombo.Text = string.IsNullOrEmpty(profile.Game) ? allGames : profile.Game;
-                carCombo.Text = string.IsNullOrEmpty(profile.Car) ? allCars : profile.Car;
-            };
-            Func<string, Action<string>, Button> createButton = (caption, click) =>
-            {
-                var button = new Button
-                {
-                    Content = caption,
-                    Height = 30,
-                    Margin = new Thickness(0, 0, 8, 0),
-                    Padding = new Thickness(12, 4, 12, 4)
-                };
-                button.Click += (sender, args) =>
-                {
-                    string name = SanitizeProfileName(combo.Text);
-                    if (name.Length == 0)
-                    {
-                        statusText.Text = SLoc.GetValue("BDHExternalControls_ProfileNameRequired", "Enter or select a profile name.");
-                        return;
-                    }
-
-                    try
-                    {
-                        click(name);
-                    }
-                    catch (Exception exception)
-                    {
-                        SimHub.Logging.Current.Error("BDH Enhanced Controls: profile operation failed: " + exception);
-                        statusText.Text = SLoc.GetValue("BDHExternalControls_ProfileError", "Profile operation failed: ") + exception.Message;
-                    }
-                };
-                return button;
-            };
-
-            Action<string> refreshList = selected =>
-            {
-                combo.ItemsSource = ListProfiles();
-                combo.Text = selected;
-            };
-
-            var saveButton = createButton(SLoc.GetValue("BDHExternalControls_ProfileSave", "Save"), name =>
-            {
-                if (File.Exists(ProfilePath(name)) && MessageBox.Show(
-                    string.Format(SLoc.GetValue("BDHExternalControls_ProfileOverwrite", "Profile \"{0}\" already exists. Overwrite it?"), name),
-                    SLoc.GetValue("BDHExternalControls_ProfilesTitle", "Profiles"),
-                    MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
-                {
-                    return;
-                }
-
-                SaveProfile(name, autoLoadCheckBox.IsChecked == true,
-                    NormalizeFilter(gameCombo.Text), NormalizeFilter(carCombo.Text));
-                refreshList(name);
-                statusText.Text = string.Format(SLoc.GetValue("BDHExternalControls_ProfileSaved", "Profile \"{0}\" saved."), name);
-            });
-            var loadButton = createButton(SLoc.GetValue("BDHExternalControls_ProfileLoad", "Load"), name =>
-            {
-                if (!File.Exists(ProfilePath(name)))
-                {
-                    statusText.Text = string.Format(SLoc.GetValue("BDHExternalControls_ProfileMissing", "Profile \"{0}\" does not exist."), name);
-                    return;
-                }
-
-                LoadProfile(name);
-                rebuild(string.Format(SLoc.GetValue("BDHExternalControls_ProfileLoaded", "Profile \"{0}\" loaded."), name));
-            });
-            var deleteButton = createButton(SLoc.GetValue("BDHExternalControls_ProfileDelete", "Delete"), name =>
-            {
-                if (!File.Exists(ProfilePath(name)))
-                {
-                    statusText.Text = string.Format(SLoc.GetValue("BDHExternalControls_ProfileMissing", "Profile \"{0}\" does not exist."), name);
-                    return;
-                }
-
-                if (MessageBox.Show(
-                    string.Format(SLoc.GetValue("BDHExternalControls_ProfileDeleteConfirm", "Delete profile \"{0}\"?"), name),
-                    SLoc.GetValue("BDHExternalControls_ProfilesTitle", "Profiles"),
-                    MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
-                {
-                    return;
-                }
-
-                File.Delete(ProfilePath(name));
-                refreshList(string.Empty);
-                statusText.Text = string.Format(SLoc.GetValue("BDHExternalControls_ProfileDeleted", "Profile \"{0}\" deleted."), name);
-            });
-            var folderButton = new Button
-            {
-                Content = SLoc.GetValue("BDHExternalControls_ProfileFolder", "Open folder"),
+                Content = SLoc.GetValue("BDHExternalControls_ProfileManage", "Manage profiles"),
                 Height = 30,
                 Padding = new Thickness(12, 4, 12, 4)
             };
-            folderButton.Click += (sender, args) =>
+            manageButton.Click += async (sender, args) =>
             {
                 try
                 {
-                    Directory.CreateDirectory(ProfilesDirectory);
-                    System.Diagnostics.Process.Start(ProfilesDirectory);
+                    SaveNativeProfiles();
+                    var manager = new ProfilesManager<BdhNativeProfile, BdhNativeProfileSettings>(_nativeProfiles);
+                    await manager.ShowDialogAsync(manageButton);
+                    SaveNativeProfiles();
+                    statusText.Text = _nativeProfiles.Profiles.Any(profile => profile.MigrationNeedsReview)
+                        ? SLoc.GetValue("BDHExternalControls_ProfileMigrationReview",
+                            "Review the game, cars and automatic selection of imported profiles in the profiles manager.")
+                        : string.Empty;
                 }
                 catch (Exception exception)
                 {
+                    SimHub.Logging.Current.Error("BDH Enhanced Controls: profile manager failed: " + exception);
                     statusText.Text = SLoc.GetValue("BDHExternalControls_ProfileError", "Profile operation failed: ") + exception.Message;
                 }
             };
 
             var row = new StackPanel { Orientation = Orientation.Horizontal };
             row.Children.Add(combo);
-            row.Children.Add(saveButton);
-            row.Children.Add(loadButton);
-            row.Children.Add(deleteButton);
-            row.Children.Add(folderButton);
-
-            var filterRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
-            filterRow.Children.Add(autoLoadCheckBox);
-            filterRow.Children.Add(gameCombo);
-            filterRow.Children.Add(carCombo);
+            row.Children.Add(manageButton);
 
             var panel = new StackPanel();
             panel.Children.Add(CreateSectionHeading(SLoc.GetValue("BDHExternalControls_ProfilesTitle", "Profiles")));
             panel.Children.Add(row);
-            panel.Children.Add(filterRow);
             panel.Children.Add(statusText);
             return new Border
             {
@@ -2777,7 +2636,6 @@ namespace User.BDHExternalControls
         public Dictionary<string, ConditionalValue> Values { get; set; } =
             new Dictionary<string, ConditionalValue>();
 
-        public List<string> BlockOrder { get; set; } = new List<string>();
     }
 
     public sealed class DynamicSettings

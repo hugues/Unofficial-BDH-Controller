@@ -61,6 +61,10 @@
   <data name="BDHExternalControls_ProfileSave" xml:space="preserve"><value>Enregistrer</value></data>
   <data name="BDHExternalControls_ProfileSaved" xml:space="preserve"><value>Profil « {0} » enregistré.</value></data>
   <data name="BDHExternalControls_ProfilesTitle" xml:space="preserve"><value>Profils</value></data>
+  <data name="BDHExternalControls_ProfileDefault" xml:space="preserve"><value>Par défaut</value></data>
+  <data name="BDHExternalControls_ProfileManage" xml:space="preserve"><value>Gérer les profils</value></data>
+  <data name="BDHExternalControls_ProfileMigrationReview" xml:space="preserve"><value>Vérifiez le jeu, les voitures et la sélection automatique des profils importés dans le gestionnaire de profils.</value></data>
+  <data name="BDHExternalControls_ProfileMigrationDescription" xml:space="preserve"><value>Profil importé : vérifiez son jeu, ses voitures et sa sélection automatique.</value></data>
   <data name="BDHExternalControls_AllCars" xml:space="preserve"><value>Toutes les voitures</value></data>
   <data name="BDHExternalControls_AllGames" xml:space="preserve"><value>Tous les jeux</value></data>
   <data name="BDHExternalControls_ProfileAutoLoad" xml:space="preserve"><value>Charger automatiquement</value></data>
