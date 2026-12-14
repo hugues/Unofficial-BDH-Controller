@@ -2304,7 +2304,10 @@ namespace User.BDHExternalControls
 
             var panel = new StackPanel();
             panel.Children.Add(row);
-            panel.Children.Add(statusText);
+            if (statusText.Text != string.Empty)
+            {
+                panel.Children.Add(statusText);
+            }
             return new Border
             {
                 Background = new SolidColorBrush(Color.FromRgb(48, 48, 48)),
