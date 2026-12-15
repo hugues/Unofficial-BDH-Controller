@@ -12,11 +12,11 @@ For each property (Clutch Biting Point, Grinding Strength, etc.):
    - Dynamic conditions evaluate based on game state
    - Values update dynamically
    - Fallback values define the defaults
-   - Official plugin changes update fallback values
 
 2. **Auto-Update OFF (unchecked)** ❌
    - Conditions are ignored
    - Numeric properties switch to their fallback value
+   - Haptics switches to Off, independently of its fallback
    - Current value becomes independently modifiable
    - Official plugin changes update your manual value
    - You have full control over the value
@@ -39,8 +39,8 @@ Each of these properties has an auto-update toggle:
 
 ### Workflow 1: Race-Day Setup (Auto-Update ON)
 You want to use dynamic conditions based on track/car:
-1. ✅ Enable auto-update for all properties
-2. Set up conditions for different cars/tracks
+1. Set up conditions for different cars/tracks
+2. ✅ Enable auto-update for the properties with conditions
 3. Fallback values act as default when no condition matches
 4. Values dynamically adjust as you race
 
@@ -60,15 +60,17 @@ Some properties dynamic, some manual:
 ## Auto-Update Control
 
 Use the toggle in each property header or the assignable **Toggle Dynamic**
-action to enable or disable dynamic updates. **Toggle Haptics** switches
-dynamic haptics. For each parameter, the SimHub properties
+action to enable or disable dynamic updates; at least one condition is required
+to enable it. **Toggle Dynamic Haptics** switches dynamic haptics. For each parameter, the SimHub properties
 `BDHEnhancedControlsPlugin.<Parameter>.Dynamic`, `.Current` and `.Fallback`
 expose its dynamic state, current value and fallback value. The former property
 names, including `AutoUpdateEnabled.[PropertyName]`, remain available.
 
-Disabling dynamic haptics applies the fallback value. The separate **Toggle
-Haptics Value** switch and assignable action invert the fallback while dynamic
-mode is on, or the official haptics value while it is off.
+Disabling dynamic haptics applies Off without changing the fallback. The value
+switch and **Toggle Haptics** action invert the fallback while dynamic mode is
+on, or the official haptics value while it is off. **Toggle Haptics Value**
+remains an alias. Existing bindings to **Toggle Haptics** that should switch
+the mode must be reassigned to **Toggle Dynamic Haptics**.
 
 ## State Preservation
 
@@ -105,7 +107,7 @@ then re-enable auto-update. The fallback value will be saved.
 - Original settings are preserved for next time
 
 **Tip 4: Gradual Transition**
-- Start with auto-update ON for all properties
+- Add conditions before enabling auto-update for the desired properties
 - Disable auto-update for specific properties you want more control over
 - Keep fallback values as your safety defaults
 

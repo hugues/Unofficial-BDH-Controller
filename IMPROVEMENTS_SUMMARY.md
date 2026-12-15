@@ -1,5 +1,8 @@
 # Résumé des Améliorations - Gestion des Valeurs Par Défaut
 
+> Document historique : le comportement et le packaging peuvent avoir changé.
+> Voir le [guide actuel](README.md).
+
 **Date:** 6 décembre 2026  
 **Version:** 1.0  
 **Auteur:** Hugues & Copilot  

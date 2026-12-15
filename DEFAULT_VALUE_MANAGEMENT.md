@@ -1,5 +1,8 @@
 # Gestion des Valeurs Par Défaut - Guide Complet
 
+> Document historique : le comportement peut avoir changé. Voir le
+> [guide actuel](AUTO_UPDATE_USER_GUIDE.md).
+
 ## 📋 Résumé des Changements
 
 Les valeurs par défaut dans le système ConditionalValue sont désormais **complètement gérables** à travers trois interfaces complémentaires :

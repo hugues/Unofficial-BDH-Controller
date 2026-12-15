@@ -18,7 +18,7 @@ L'installateur est enregistré dans `releases/BDHEnhancedControls-Setup.exe`.
 ### Option 1: Script PowerShell (Recommandé)
 
 ```powershell
-cd "C:\Users\Grruzh\Documents\BDH-Active RevEng"
+cd "C:\chemin\vers\le-projet"
 .\build-and-package.ps1
 ```
 
@@ -28,7 +28,8 @@ Le script va:
 
 Pour une publication GitHub, ajoutez cet EXE à la release avec son nom exact et
 un tag correspondant à la version du projet. Le bouton de mise à jour dépend de
-cet asset.
+cet asset. Le script ne génère pas de ZIP. L'option `-OutputDir` permet de
+choisir le dossier de sortie ; un chemin relatif est résolu depuis le projet.
 
 ### Option 2: Batch File (Windows)
 
@@ -41,18 +42,8 @@ build-and-package.bat
 Importez et utilisez la fonction helper:
 
 ```powershell
-Import-Module "C:\Users\Grruzh\Documents\BDH-Active RevEng\Build-Helper.psm1"
-Build-BDHEnhancedControls
-```
-
-### Option 4: Après chaque commit (Automatique via Git Hook)
-
-Le hook Git `post-commit` va automatiquement générer les binaires après chaque `git commit`.
-
-Pour activer le hook sur Windows:
-```powershell
-# Le hook a déjà été créé à .git/hooks/post-commit
-# Il s'exécutera automatiquement après chaque commit
+Import-Module ".\Build-Helper.psm1"
+Build-BDHEnhancedControls -ProjectPath "C:\chemin\vers\le-projet"
 ```
 
 ## Structure des fichiers
@@ -87,7 +78,7 @@ Build successful!
 
 Building installer with Inno Setup 6...
 Build and installer complete!
-Installer: C:\Users\Grruzh\Documents\BDH-Active RevEng\releases\BDHEnhancedControls-Setup.exe
+Installer: C:\chemin\vers\le-projet\releases\BDHEnhancedControls-Setup.exe
 ```
 
 ## Dépannage

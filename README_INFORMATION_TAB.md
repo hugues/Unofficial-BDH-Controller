@@ -1,5 +1,8 @@
 # 📋 Résumé complet - Onglet "Informations" ✅
 
+> Document historique : les noms de fichiers et le packaging peuvent être
+> obsolètes. Voir le [guide actuel](README.md).
+
 ## 🎯 Objectif réalisé
 
 ✅ **Ajout d'un onglet "Informations"** au plugin BDH Active Shifter – Enhanced Controls avec :

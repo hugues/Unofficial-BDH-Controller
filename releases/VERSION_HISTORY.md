@@ -1,5 +1,8 @@
 ﻿# BDH External Controls - Release History
 
+> Historical build list. Current installation instructions are in
+> [the release guide](README.md).
+
 ## Latest Builds
 
 - **User.BDHEnhancedControls_7d90378_2026-12-06_22-21-23.zip** (24,47 KB) - 2026-12-06 22:21:25

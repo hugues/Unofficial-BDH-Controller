@@ -1,5 +1,8 @@
 # Résumé des modifications - Système de paramètres amélioré
 
+> Document historique : certaines fonctionnalités décrites ont été supprimées
+> ou modifiées. Voir le [guide actuel](README.md).
+
 ## Commits effectués
 
 ### 1. feat: Add global Haptics On/Off parameter (97dc1c5)

@@ -1,5 +1,9 @@
 # Auto-Update Toggle Feature - Implementation Summary
 
+> Historical implementation note; behavior, actions and packaging below may be
+> outdated. See [the current user guide](AUTO_UPDATE_USER_GUIDE.md) and
+> [build guide](BUILD_GUIDE.md).
+
 ## Overview
 
 The Auto-Update Toggle feature has been successfully implemented. This feature allows users to toggle dynamic value updates on a per-property basis, providing fine-grained control over when values should be dynamically updated vs. manually controlled.

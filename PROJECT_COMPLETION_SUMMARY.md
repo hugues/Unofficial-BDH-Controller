@@ -1,5 +1,8 @@
 # 🎉 Projet Complété - Système de Build Automatisé
 
+> Document historique : des fonctionnalités et le packaging ont changé depuis.
+> Voir le [guide actuel](README.md).
+
 ## Résumé de la session
 
 ### ✅ 6 commits effectués

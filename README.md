@@ -12,6 +12,11 @@ SimHub to close normally, installs the plugin and its language files, then start
 SimHub again. It does not replace the official BDH plugin. Administrator rights
 may be required to write to the SimHub installation folder.
 
+When upgrading from BDH External Controls, the installer renames its old DLL to
+`User.BDHExternalControls.dll.backup` (or a numbered backup) so both plugins do
+not load. Legacy settings and profiles are imported without deleting their
+originals; existing new settings are not overwritten.
+
 The Information tab offers a direct download button when a newer release contains
 the installer. If it does not, the tab reports that the installer is unavailable.
 
@@ -44,9 +49,14 @@ that exact name on the GitHub release, whose tag must match the plugin version
   be the car ID expected by SimHub, and native automatic-selection rules differ from the previous ones.
   Native profiles are stored in SimHub's common plugin settings.
 
-The **Toggle Haptics** action switches dynamic haptics on or off. Disabling it
-applies the fallback value. The separate **Toggle Haptics Value** action and
-switch invert the fallback in dynamic mode, or the official value in manual mode.
+Each parameter needs at least one condition before dynamic mode can be enabled.
+For numeric parameters, disabling dynamic mode initially applies the fallback.
+For haptics, disabling dynamic mode instead applies **Off**, without changing
+the fallback. **Toggle Dynamic Haptics** switches dynamic mode; **Toggle
+Haptics** and the value switch invert the fallback in dynamic mode or the
+official haptics value in manual mode. The former **Toggle Haptics Value**
+action remains an alias. Existing bindings to **Toggle Haptics** must be
+reassigned to **Toggle Dynamic Haptics** if they should continue changing modes.
 
 ## Examples
 
@@ -56,6 +66,11 @@ switch invert the fallback in dynamic mode, or the official value in manual mode
 - De-activates the haptics when launching any unsupported game such as truck simulators
 
 ### StreamDeck integration
+
+The examples in `Extra` use SimHub's Stream Deck integration. The haptics button
+uses short press for **Toggle Haptics** and long press for **Toggle Dynamic
+Haptics**. Some clutch displays refer to a vJoy device named `vJoy_Device`
+(axis Z and buttons 0/1); adapt these references to your setup.
 
 - <img width="400" alt="BDH StreamDeck+ 1" src="Extra/Streamdeck + - Sample 1.png" />
 - <img width="400" alt="BDH StreamDeck+ 2" src="Extra/Streamdeck + - Sample 2.png" />

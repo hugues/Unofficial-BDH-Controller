@@ -2,31 +2,15 @@
 
 ## 📦 Installation
 
-Télécharger et lancer `BDH-ActiveShifter-EnhancedControls-latest-Setup.exe` depuis la dernière release.
+Télécharger et lancer `BDHEnhancedControls-Setup.exe` depuis la dernière release.
 Sélectionner le dossier contenant `SimHubWPF.exe` : l'installateur ferme SimHub
 normalement, installe le compagnon et ses langues, puis relance SimHub. L'onglet
 Informations propose ce téléchargement lorsqu'une version plus récente est disponible.
 
-Installation manuelle avec le ZIP :
-
-1. **Fermer SimHub**, puis copier `User.BDHEnhancedControls.dll` dans le dossier d'installation SimHub :
-   ```
-   C:\Program Files (x86)\SimHub\
-   ```
-
-2. Copier les deux fichiers du dossier `Languages` dans le dossier `Languages` de SimHub et le fichier de `fr` dans son dossier `fr`. Ne remplacez pas `User.ActiveShifter.dll`.
-
-3. **Contenu de l'archive :**
-   ```
-   User.BDHEnhancedControls.dll
-   User.BDHEnhancedControls.pdb  (optionnel, pour débogage)
-   fr/User.BDHEnhancedControls.resources.dll
-   Languages/User.BDHEnhancedControls.resx
-   Languages/User.BDHEnhancedControls.fr.resx
-   Installation-BDHEnhancedControls.txt
-   ```
-
-4. **Redémarrer SimHub** pour charger le plugin
+Lors d'une migration depuis BDH External Controls, l'ancienne DLL est renommée
+`User.BDHExternalControls.dll.backup`, avec un suffixe numérique si nécessaire.
+Les anciens réglages et profils sont importés sans supprimer les originaux ;
+les nouveaux réglages déjà présents ne sont pas écrasés.
 
 ## 📋 Contenu du package
 
@@ -36,7 +20,6 @@ Installation manuelle avec le ZIP :
 | `User.BDHEnhancedControls.pdb` | Symboles de débogage |
 | `fr/User.BDHEnhancedControls.resources.dll` | Ressources localisées français |
 | `Languages/` | Fichiers de langue SimHub |
-| `Installation-BDHEnhancedControls.txt` | Instructions d'installation |
 
 ## ⚙️ Prérequis
 
@@ -48,9 +31,10 @@ Installation manuelle avec le ZIP :
 
 ### Effets haptiques automatiques
 - En mode dynamique, les conditions déterminent la valeur, ou la valeur de repli si aucune ne correspond.
-- À sa désactivation, la valeur de repli est appliquée.
-- La commande SimHub **Toggle Haptics** bascule le mode automatique.
-- Le switch et la commande **Toggle Haptics Value** inversent la valeur de repli en mode dynamique, ou la valeur du plugin officiel en mode manuel.
+- À sa désactivation, Off est appliqué sans modifier la valeur de repli.
+- **Toggle Dynamic Haptics** bascule le mode automatique, activable uniquement si une condition existe.
+- Le switch et **Toggle Haptics** inversent la valeur de repli en mode dynamique, ou la valeur du plugin officiel en mode manuel. **Toggle Haptics Value** reste un alias.
+- Réassignez les anciens bindings **Toggle Haptics** à **Toggle Dynamic Haptics** s'ils doivent continuer à changer le mode.
 
 ### Système de conditions avancé
 Pour chaque paramètre (Clutch, Grinding, RPM, etc.):
@@ -143,17 +127,8 @@ En cas de problème:
 
 ## 🔄 Mise à jour
 
-Pour mettre à jour:
-1. Télécharger le nouveau package
-2. Remplacer le DLL dans le dossier SimHub et les fichiers de langue dans ses dossiers `Languages` et `fr`
-3. Redémarrer SimHub
+Pour mettre à jour, télécharger et lancer le nouvel installateur.
 
 ## 📄 Licence
 
 Développé comme prototype pour le BDH Active Shifter
-Version: 0.5.5.11
-
----
-
-**Version du package:** Voir le numéro de version dans le nom du ZIP de release.
-**Dernière mise à jour:** Vérifiez la date de modification du fichier ZIP
