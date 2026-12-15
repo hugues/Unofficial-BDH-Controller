@@ -74,6 +74,12 @@ foreach ($parameter in @(
     if ($manager.GetPropertyValue($base + '.Dynamic') -ne $true) {
         throw "Dynamic state did not update for $($parameter[0])."
     }
+    foreach ($suffix in @('Dynamic', 'Current', 'Fallback')) {
+        $legacy = 'BdhExternalControlsPlugin.' + $parameter[0] + '.' + $suffix
+        if ($manager.GetPropertyValue($legacy) -ne $manager.GetPropertyValue($base + '.' + $suffix)) {
+            throw "Renamed plugin alias $legacy does not match the new property."
+        }
+    }
 }
 
 $officialPluginType = $official.GetType('User.ActiveShifter.DevicePlugin', $true)

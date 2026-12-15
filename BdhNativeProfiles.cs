@@ -105,6 +105,7 @@ namespace User.BDHEnhancedControls
     public sealed class BdhNativeProfileSettings : ProfileSettingsBase<BdhNativeProfile, BdhNativeProfileSettings>
     {
         public bool LegacyMigrationComplete { get; set; }
+        public bool LegacyRenameMigrationComplete { get; set; }
 
         public bool AutoSelectProfiles
         {

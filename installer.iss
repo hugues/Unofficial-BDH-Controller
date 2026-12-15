@@ -62,6 +62,7 @@ begin
     Result := 'SimHubWPF.exe was not found. Select the SimHub installation folder.';
     Exit;
   end;
+
   try
     if SimHubRunning(Exe) then
     begin
@@ -81,5 +82,17 @@ begin
     end;
   except
     Result := 'Could not verify whether SimHub is running: ' + GetExceptionMessage;
+  end;
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  LegacyDll: String;
+begin
+  if CurStep = ssPostInstall then
+  begin
+    LegacyDll := ExpandConstant('{app}\User.BDHExternalControls.dll');
+    if FileExists(LegacyDll) and not DeleteFile(LegacyDll) then
+      RaiseException('Could not remove the old BDH External Controls plugin DLL: ' + LegacyDll);
   end;
 end;

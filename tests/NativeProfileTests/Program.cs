@@ -107,7 +107,7 @@ internal static class Program
             throw new InvalidOperationException("Run the tests from a clean output directory: " + data);
         }
 
-        string oldProfiles = Path.Combine(data, "BDHEnhancedControls", "Profiles");
+        string oldProfiles = Path.Combine(data, "BDHExternalControls", "Profiles");
         Directory.CreateDirectory(oldProfiles);
         string legacyPath = Path.Combine(oldProfiles, "Legacy.json");
         var oldProfile = new ParameterProfile { AutoLoad = true };
@@ -130,6 +130,16 @@ internal static class Program
             .SetValue(null, manager);
         var plugin = new BDHEnhancedControlsPlugin { PluginManager = manager };
         var flags = BindingFlags.Instance | BindingFlags.NonPublic;
+        string oldCommon = manager.GetCommonStoragePath("BdhExternalControlsPlugin.DynamicSettings.json");
+        string newCommon = manager.GetCommonStoragePath("BDHEnhancedControlsPlugin.DynamicSettings.json");
+        Directory.CreateDirectory(Path.GetDirectoryName(oldCommon));
+        File.WriteAllText(oldCommon, "{\"SelectedTabIndex\":1}");
+        var migrateCommon = typeof(BDHEnhancedControlsPlugin).GetMethod("MigrateLegacyCommonSettings", flags);
+        migrateCommon.Invoke(plugin, null);
+        Require(File.ReadAllText(newCommon) == File.ReadAllText(oldCommon), "Legacy settings were not copied.");
+        File.WriteAllText(newCommon, "{\"SelectedTabIndex\":2}");
+        migrateCommon.Invoke(plugin, null);
+        Require(File.ReadAllText(newCommon).Contains("2"), "Existing new settings were overwritten.");
         var state = (DynamicSettings)typeof(BDHEnhancedControlsPlugin).GetField("_dynamicSettings", flags).GetValue(plugin);
         state.Values["Spring Strength"].IsExpanded = true;
         state.BlockOrder.Add("Spring Strength");
@@ -186,7 +196,7 @@ internal static class Program
             ConditionFormula = new ExpressionValue("true", Interpreter.NCalc),
             ValueFormula = new ExpressionValue("true", Interpreter.NCalc)
         });
-        var toggleHaptics = typeof(BDHEnhancedControlsPlugin).GetMethod("ToggleHapticsValue", flags);
+        var toggleHaptics = typeof(BDHEnhancedControlsPlugin).GetMethod("ToggleHaptics", flags);
         toggleHaptics.Invoke(plugin, new[] { device });
         toggleHaptics.Invoke(plugin, new[] { device });
         typeof(BDHEnhancedControlsPlugin).GetMethod("UpdateDynamicSettings", flags).Invoke(plugin, new[] { device });
@@ -291,6 +301,42 @@ internal static class Program
         Require(ReferenceEquals(remaining, loaded) && remaining != null &&
             state.Values["Spring Strength"].DefaultValue == (int)remaining.Values["Spring Strength"]["DefaultValue"],
             "Deleting the active profile did not activate a remaining profile.");
+
+        var currentProfiles = new BdhNativeProfileSettings { LegacyMigrationComplete = true };
+        currentProfiles.Init();
+        var currentProfile = new BdhNativeProfile
+        {
+            Name = "Collision",
+            Values = JObject.FromObject(new System.Collections.Generic.Dictionary<string, ConditionalValue>
+                { ["Spring Strength"] = new ConditionalValue { DefaultValue = 321 } })
+        };
+        currentProfiles.AddProfile(currentProfile, false);
+        var legacyProfiles = new BdhNativeProfileSettings();
+        legacyProfiles.Init();
+        var legacyProfile = new BdhNativeProfile
+        {
+            Name = "Collision",
+            Values = JObject.FromObject(new System.Collections.Generic.Dictionary<string, ConditionalValue>
+                { ["Spring Strength"] = new ConditionalValue { DefaultValue = 654 } })
+        };
+        legacyProfiles.AddProfile(legacyProfile, false);
+        string oldNative = manager.GetCommonStoragePath("BdhExternalControlsPlugin.NativeProfiles.json");
+        string newNative = manager.GetCommonStoragePath("BDHEnhancedControlsPlugin.NativeProfiles.json");
+        File.WriteAllText(oldNative, JsonConvert.SerializeObject(legacyProfiles));
+        File.WriteAllText(newNative, JsonConvert.SerializeObject(currentProfiles));
+        var migrationPlugin = new BDHEnhancedControlsPlugin { PluginManager = manager };
+        typeof(BDHEnhancedControlsPlugin).GetMethod("InitializeNativeProfiles", flags).Invoke(migrationPlugin, null);
+        var migrated = (BdhNativeProfileSettings)typeof(BDHEnhancedControlsPlugin)
+            .GetField("_nativeProfiles", flags).GetValue(migrationPlugin);
+        Require(migrated.Profiles.Any(p => p.Name == "Collision" && (int)p.Values["Spring Strength"]["DefaultValue"] == 321) &&
+            migrated.Profiles.Any(p => p.Name == "Collision (imported 1)" && (int)p.Values["Spring Strength"]["DefaultValue"] == 654),
+            "Conflicting old and new profiles were not preserved under separate names.");
+        var migratedRestart = new BDHEnhancedControlsPlugin { PluginManager = manager };
+        typeof(BDHEnhancedControlsPlugin).GetMethod("InitializeNativeProfiles", flags).Invoke(migratedRestart, null);
+        var migratedAgain = (BdhNativeProfileSettings)typeof(BDHEnhancedControlsPlugin)
+            .GetField("_nativeProfiles", flags).GetValue(migratedRestart);
+        Require(migratedAgain.Profiles.Count == migrated.Profiles.Count,
+            "Restarting imported legacy profiles more than once.");
         Console.WriteLine("Native profile tests passed.");
     }
 

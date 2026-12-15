@@ -610,7 +610,7 @@ namespace User.BDHEnhancedControls
             {
                 SimHub.Logging.Current.Warn(
                     "BDH Active Shifter – Enhanced Controls: the official BDH Active Shifter plugin is unavailable. Install it and restart SimHub.");
-                this.AttachDelegate(name: "BdhPluginAvailable", valueProvider: () => false);
+                AttachCompatibleDelegate(name: "BdhPluginAvailable", valueProvider: () => false);
                 return;
             }
 
@@ -620,6 +620,7 @@ namespace User.BDHEnhancedControls
         [MethodImpl(MethodImplOptions.NoInlining)]
         private void InitActiveShifter(PluginManager pluginManager)
         {
+            MigrateLegacyCommonSettings();
             _dynamicSettings = this.ReadCommonSettings("DynamicSettings", () => new DynamicSettings());
             _dynamicSettings.EnsureDefaults();
             _formulaEngine = new NCalcEngineBase { UseCache = false };
@@ -2016,6 +2017,58 @@ namespace User.BDHEnhancedControls
         private static string ProfilesDirectory =>
             Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "PluginsData", "BDHEnhancedControls", "Profiles");
 
+        private static string LegacyProfilesDirectory =>
+            Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "PluginsData", "BDHExternalControls", "Profiles");
+
+        private void MigrateLegacyCommonSettings()
+        {
+            foreach (string name in new[] { "DynamicSettings", "NativeProfiles" })
+            {
+                string oldPath = PluginManager.GetCommonStoragePath("BdhExternalControlsPlugin." + name + ".json");
+                string newPath = PluginManager.GetCommonStoragePath(nameof(BDHEnhancedControlsPlugin) + "." + name + ".json");
+                if (File.Exists(oldPath) && !File.Exists(newPath))
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(newPath));
+                    File.Copy(oldPath, newPath);
+                }
+            }
+        }
+
+        private void ImportLegacyJsonProfiles(string directory, List<BdhNativeProfile> profiles)
+        {
+            if (!Directory.Exists(directory))
+            {
+                return;
+            }
+            foreach (string path in Directory.GetFiles(directory, "*.json"))
+            {
+                ParameterProfile legacy = JsonConvert.DeserializeObject<ParameterProfile>(File.ReadAllText(path));
+                if (legacy?.Values == null || legacy.Values.Count == 0)
+                {
+                    throw new InvalidDataException("Cannot migrate profile without parameters: " + path);
+                }
+                profiles.Add(BdhNativeProfile.FromLegacy(Path.GetFileNameWithoutExtension(path), legacy));
+                if (!legacy.AutoLoad || !string.IsNullOrEmpty(legacy.Car))
+                {
+                    SimHub.Logging.Current.Warn(
+                        "BDH Active Shifter – Enhanced Controls: check automatic loading and the car selection of migrated profile \"" +
+                        Path.GetFileNameWithoutExtension(path) + "\" in SimHub's profiles manager.");
+                }
+            }
+        }
+
+        private void AddMigratedProfile(BdhNativeProfile profile)
+        {
+            string originalName = profile.Name;
+            int suffix = 1;
+            while (_nativeProfiles.Profiles.Any(existing =>
+                string.Equals(existing.Name, profile.Name, StringComparison.OrdinalIgnoreCase)))
+            {
+                profile.Name = originalName + " (imported " + suffix++ + ")";
+            }
+            _nativeProfiles.AddProfile(profile, false);
+        }
+
         private JObject CaptureNativeProfileValues()
         {
             lock (_hapticsLock)
@@ -2026,41 +2079,51 @@ namespace User.BDHEnhancedControls
 
         private void InitializeNativeProfiles()
         {
+            MigrateLegacyCommonSettings();
             _nativeProfiles = this.ReadCommonSettings("NativeProfiles", () => new BdhNativeProfileSettings());
             _nativeProfiles.CaptureValues = CaptureNativeProfileValues;
             _nativeProfiles.Init();
 
-            if (!_nativeProfiles.LegacyMigrationComplete)
+            if (!_nativeProfiles.LegacyRenameMigrationComplete)
             {
-                var legacyProfiles = new List<BdhNativeProfile>();
-                if (Directory.Exists(ProfilesDirectory))
+                string legacyPath = PluginManager.GetCommonStoragePath("BdhExternalControlsPlugin.NativeProfiles.json");
+                if (File.Exists(legacyPath))
                 {
-                    foreach (string path in Directory.GetFiles(ProfilesDirectory, "*.json"))
+                    var legacySettings = JsonConvert.DeserializeObject<BdhNativeProfileSettings>(File.ReadAllText(legacyPath));
+                    if (legacySettings == null)
                     {
-                        ParameterProfile legacy = JsonConvert.DeserializeObject<ParameterProfile>(File.ReadAllText(path));
-                        if (legacy?.Values == null || legacy.Values.Count == 0)
+                        throw new InvalidDataException("Cannot migrate empty native profiles: " + legacyPath);
+                    }
+                    foreach (BdhNativeProfile profile in legacySettings.Profiles)
+                    {
+                        BdhNativeProfile existing = _nativeProfiles.Profiles
+                            .FirstOrDefault(candidate => candidate.ProfileId == profile.ProfileId);
+                        if (existing == null)
                         {
-                            throw new InvalidDataException("Cannot migrate profile without parameters: " + path);
+                            AddMigratedProfile(profile);
                         }
-
-                        legacyProfiles.Add(BdhNativeProfile.FromLegacy(Path.GetFileNameWithoutExtension(path), legacy));
-                        if (!legacy.AutoLoad || !string.IsNullOrEmpty(legacy.Car))
+                        else if (!JToken.DeepEquals(JObject.FromObject(existing), JObject.FromObject(profile)))
                         {
-                            SimHub.Logging.Current.Warn(
-                                "BDH Active Shifter – Enhanced Controls: check automatic loading and the car selection of migrated profile \"" +
-                                Path.GetFileNameWithoutExtension(path) + "\" in SimHub's profiles manager.");
+                            AddMigratedProfile(profile.Clone());
                         }
                     }
                 }
-
+                var legacyProfiles = new List<BdhNativeProfile>();
+                ImportLegacyJsonProfiles(LegacyProfilesDirectory, legacyProfiles);
                 foreach (BdhNativeProfile profile in legacyProfiles)
                 {
-                    if (_nativeProfiles.Profiles.Any(existing =>
-                        string.Equals(existing.Name, profile.Name, StringComparison.OrdinalIgnoreCase)))
-                    {
-                        throw new InvalidDataException("A native profile already has the name of a legacy profile: " + profile.Name);
-                    }
-                    _nativeProfiles.AddProfile(profile, false);
+                    AddMigratedProfile(profile);
+                }
+                _nativeProfiles.LegacyRenameMigrationComplete = true;
+            }
+
+            if (!_nativeProfiles.LegacyMigrationComplete)
+            {
+                var legacyProfiles = new List<BdhNativeProfile>();
+                ImportLegacyJsonProfiles(ProfilesDirectory, legacyProfiles);
+                foreach (BdhNativeProfile profile in legacyProfiles)
+                {
+                    AddMigratedProfile(profile);
                 }
                 _nativeProfiles.ProfileSwitchingMode = ProfileSwitchingMode.BestMatch;
                 _nativeProfiles.LegacyMigrationComplete = true;
@@ -2287,12 +2350,24 @@ namespace User.BDHEnhancedControls
             });
         }
 
+        private void AttachCompatibleDelegate<T>(string name, Func<T> valueProvider)
+        {
+            this.AttachDelegate(name, valueProvider);
+            PluginManager.AttachDelegate(name, typeof(BdhExternalControlsPlugin), valueProvider, null, true);
+        }
+
+        private void AddCompatibleAction(string actionName, Action<PluginManager, string> actionStart)
+        {
+            this.AddAction(actionName, actionStart);
+            PluginManager.AddAction(actionName, typeof(BdhExternalControlsPlugin), actionStart, null, true);
+        }
+
         private void RegisterSettingProperty<T>(
             string name,
             Func<DeviceSettings, T> read,
             T unavailableValue)
         {
-            this.AttachDelegate(
+            AttachCompatibleDelegate(
                 name: name,
                 valueProvider: () =>
                 {
@@ -2311,7 +2386,7 @@ namespace User.BDHEnhancedControls
             Func<T> read,
             T unavailableValue)
         {
-            this.AttachDelegate(
+            AttachCompatibleDelegate(
                 name: "Defaults." + name,
                 valueProvider: () =>
                 {
@@ -2336,7 +2411,7 @@ namespace User.BDHEnhancedControls
             Func<ConditionalValue, T> readFallback,
             T unavailableValue)
         {
-            this.AttachDelegate(
+            AttachCompatibleDelegate(
                 name: name + ".Dynamic",
                 valueProvider: () =>
                 {
@@ -2346,7 +2421,7 @@ namespace User.BDHEnhancedControls
                     }
                 });
             RegisterSettingProperty(name + ".Current", readCurrent, unavailableValue);
-            this.AttachDelegate(
+            AttachCompatibleDelegate(
                 name: name + ".Fallback",
                 valueProvider: () =>
                 {
@@ -2394,7 +2469,7 @@ namespace User.BDHEnhancedControls
         {
             if (name != "Haptics")
             {
-                this.AddAction(
+                AddCompatibleAction(
                     actionName: "Toggle Dynamic " + name,
                     actionStart: (manager, argument) =>
                     {
@@ -2405,7 +2480,7 @@ namespace User.BDHEnhancedControls
                     });
             }
 
-            this.AttachDelegate(
+            AttachCompatibleDelegate(
                 name: "AutoUpdateEnabled." + name,
                 valueProvider: () =>
                 {
@@ -2421,12 +2496,12 @@ namespace User.BDHEnhancedControls
             Func<DeviceSettings, int> read,
             Action<DeviceSettings, int> write)
         {
-            this.AddAction(
+            AddCompatibleAction(
                 actionName: "Increase " + name,
                 actionStart: (manager, argument) =>
                     AdjustDefaultValue(name, +AdjustmentStep));
 
-            this.AddAction(
+            AddCompatibleAction(
                 actionName: "Decrease " + name,
                 actionStart: (manager, argument) =>
                     AdjustDefaultValue(name, -AdjustmentStep));
@@ -2434,15 +2509,15 @@ namespace User.BDHEnhancedControls
 
         private void RegisterHapticsActions()
         {
-            this.AddAction(
+            AddCompatibleAction(
                 actionName: "Enable Haptics",
                 actionStart: (manager, argument) => Apply(manager, "Haptics", settings => settings.IsEnabled = true));
 
-            this.AddAction(
+            AddCompatibleAction(
                 actionName: "Disable Haptics",
                 actionStart: (manager, argument) => Apply(manager, "Haptics", settings => settings.IsEnabled = false));
 
-            this.AddAction(
+            AddCompatibleAction(
                 actionName: "Toggle Haptics",
                 actionStart: (manager, argument) =>
                 {
@@ -2453,7 +2528,7 @@ namespace User.BDHEnhancedControls
                     }
                 });
 
-            this.AddAction(
+            AddCompatibleAction(
                 actionName: "Toggle Haptics Value",
                 actionStart: (manager, argument) => ToggleHaptics(manager?.GetPlugin<DevicePlugin>()?.Settings));
         }
@@ -2599,6 +2674,10 @@ namespace User.BDHEnhancedControls
         {
             return Math.Max(MinimumSetting, Math.Min(MaximumSetting, value));
         }
+    }
+
+    internal sealed class BdhExternalControlsPlugin
+    {
     }
 
     public sealed class ParameterProfile
