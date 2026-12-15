@@ -44,9 +44,9 @@ that exact name on the GitHub release, whose tag must match the plugin version
   be the car ID expected by SimHub, and native automatic-selection rules differ from the previous ones.
   Native profiles are stored in SimHub's common plugin settings.
 
-The **Toggle Haptics** action switches dynamic haptics on or off. Enabling it
-saves the official plugin's haptics state; disabling it restores that state, or
-Off if no state was saved.
+The **Toggle Haptics** action switches dynamic haptics on or off. Disabling it
+applies the fallback value. The separate **Toggle Haptics Value** action and
+switch invert the fallback in dynamic mode, or the official value in manual mode.
 
 ## Examples
 

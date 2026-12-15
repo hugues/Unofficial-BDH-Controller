@@ -47,9 +47,10 @@ Installation manuelle avec le ZIP :
 ## ✨ Fonctionnalités
 
 ### Effets haptiques automatiques
-- À l'activation du mode automatique, l'état du plugin BDH est mémorisé.
-- À sa désactivation, cet état est restauré ; sans état mémorisé, il vaut Off.
+- En mode dynamique, les conditions déterminent la valeur, ou la valeur de repli si aucune ne correspond.
+- À sa désactivation, la valeur de repli est appliquée.
 - La commande SimHub **Toggle Haptics** bascule le mode automatique.
+- Le switch et la commande **Toggle Haptics Value** inversent la valeur de repli en mode dynamique, ou la valeur du plugin officiel en mode manuel.
 
 ### Système de conditions avancé
 Pour chaque paramètre (Clutch, Grinding, RPM, etc.):

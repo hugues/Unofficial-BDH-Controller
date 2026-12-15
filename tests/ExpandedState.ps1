@@ -83,4 +83,31 @@ if ($legacy.Values['Grinding Strength'].IsExpanded -or $legacy.Values['Grinding 
     throw 'Legacy settings did not preserve their values and default to collapsed.'
 }
 
+$plugin = [Activator]::CreateInstance($pluginType)
+$state = $stateField.GetValue($plugin)
+$parent = New-Object System.Windows.Controls.StackPanel
+$refresh = [Activator]::CreateInstance($refreshType)
+$pluginType.GetMethod('AddHapticsSection', $flags).Invoke(
+    $plugin, [object[]]@($parent.PSObject.BaseObject, $refresh)) | Out-Null
+$layout = $parent.Children[0].Child
+$header = $layout.Children[0]
+$toggle = $header.Children | Where-Object {
+    $_ -is [System.Windows.Controls.Border] -and [System.Windows.Controls.Grid]::GetColumn($_) -eq 1
+} | Select-Object -First 1
+if ($null -eq $toggle) { throw 'The haptics value toggle is missing.' }
+$event = New-Object System.Windows.Input.MouseButtonEventArgs(
+    [System.Windows.Input.Mouse]::PrimaryDevice, 0, [System.Windows.Input.MouseButton]::Left)
+$event.RoutedEvent = [System.Windows.UIElement]::MouseLeftButtonDownEvent
+$toggle.RaiseEvent($event)
+if (-not $state.Values['Haptics'].DefaultBoolean) {
+    throw 'The haptics value toggle did not change the dynamic fallback.'
+}
+$details = $layout.Children[1]
+$bindingPanel = $details.Children[1].Children[0]
+$names = @($bindingPanel.Children | ForEach-Object { $_.ActionName })
+if ($names -notcontains 'BdhExternalControlsPlugin.Toggle Haptics Value' -or
+    $names -notcontains 'BdhExternalControlsPlugin.Toggle Haptics') {
+    throw 'The separate haptics value and dynamic bindings are missing.'
+}
+
 Write-Output 'Expanded state tests passed.'

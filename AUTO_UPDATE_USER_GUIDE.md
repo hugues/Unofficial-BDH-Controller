@@ -66,9 +66,9 @@ dynamic haptics. For each parameter, the SimHub properties
 expose its dynamic state, current value and fallback value. The former property
 names, including `AutoUpdateEnabled.[PropertyName]`, remain available.
 
-When dynamic haptics are enabled, the official plugin's current haptics
-state is saved. Disabling dynamic haptics restores that state, or Off if no
-state was captured.
+Disabling dynamic haptics applies the fallback value. The separate **Toggle
+Haptics Value** switch and assignable action invert the fallback while dynamic
+mode is on, or the official haptics value while it is off.
 
 ## State Preservation
 

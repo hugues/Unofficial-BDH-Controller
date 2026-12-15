@@ -47,10 +47,6 @@ namespace User.BDHExternalControls
             new SolidColorBrush(Color.FromArgb(110, 30, 144, 255));
 
         private readonly object _hapticsLock = new object();
-        private bool _hapticsRestorePending;
-        private bool _pendingHapticsRestoreValue;
-        private bool _hapticsSnapshotCaptured;
-        private bool _savedHapticsEnabled;
         private DynamicSettings _dynamicSettings = new DynamicSettings();
         private NCalcEngineBase _formulaEngine;
         private bool _dynamicSendPending;
@@ -732,8 +728,7 @@ namespace User.BDHExternalControls
                     return;
                 }
 
-                bool changed = RestorePendingHaptics(bdhPlugin.Settings);
-                changed |= UpdateDynamicSettings(bdhPlugin.Settings);
+                bool changed = UpdateDynamicSettings(bdhPlugin.Settings);
                 _dynamicSendPending |= changed;
                 if (_dynamicSendPending && DateTime.UtcNow >= _nextDynamicSendAttempt)
                 {
@@ -762,22 +757,6 @@ namespace User.BDHExternalControls
         [MethodImpl(MethodImplOptions.NoInlining)]
         private void EndActiveShifter(PluginManager pluginManager)
         {
-            lock (_hapticsLock)
-            {
-                if (_hapticsRestorePending)
-                {
-                    DevicePlugin bdhPlugin = pluginManager?.GetPlugin<DevicePlugin>();
-                    if (bdhPlugin?.Settings == null)
-                    {
-                        SimHub.Logging.Current.Warn(
-                            "BDH Enhanced Controls: haptics restoration could not be completed before shutdown.");
-                    }
-                    else if (RestorePendingHaptics(bdhPlugin.Settings))
-                    {
-                        SendSettings(bdhPlugin, "restored haptics setting during shutdown");
-                    }
-                }
-            }
             SaveNativeProfiles();
             if (_nativeProfiles != null)
             {
@@ -922,6 +901,8 @@ namespace User.BDHExternalControls
                 SLoc.GetValue("BDHExternalControls_DisableHaptics", "Disable haptics"));
             AddEditor(hapticsBindings, "Toggle Haptics",
                 SLoc.GetValue("BDHExternalControls_ToggleHaptics", "Toggle dynamic haptics"));
+            AddEditor(hapticsBindings, "Toggle Haptics Value",
+                SLoc.GetValue("BDHExternalControls_ToggleHapticsValue", "Toggle haptics value"));
             
             AddDynamicEditor(parent, "Haptics", hapticsTitle,
                 true, settings => settings.IsEnabled, true, refreshValues, hapticsBindings);
@@ -1277,6 +1258,34 @@ namespace User.BDHExternalControls
             
             if (isBoolean)
             {
+                Func<DeviceSettings, bool> toggleValue = settings =>
+                    setting.AutoUpdateEnabled ? setting.DefaultBoolean :
+                    _pendingManualValues.Contains(name) && setting.OverrideBoolean.HasValue
+                        ? setting.OverrideBoolean.Value : settings != null && settings.IsEnabled;
+                var valueToggle = CreateToggleSwitch(
+                    readState: () =>
+                    {
+                        lock (_hapticsLock)
+                        {
+                            return toggleValue(PluginManager?.GetPlugin<DevicePlugin>()?.Settings);
+                        }
+                    },
+                    onToggle: () => ToggleHapticsValue(PluginManager?.GetPlugin<DevicePlugin>()?.Settings),
+                    refreshState: out Action<bool> refreshValueToggle);
+                valueToggle.ToolTip = SLoc.GetValue("BDHExternalControls_ToggleHapticsValue", "Toggle haptics value");
+                valueToggle.IsEnabled = setting.AutoUpdateEnabled || PluginManager?.GetPlugin<DevicePlugin>()?.Settings != null;
+                System.Windows.Automation.AutomationProperties.SetName(valueToggle,
+                    title + " - " + SLoc.GetValue("BDHExternalControls_ToggleHapticsValue", "Toggle haptics value"));
+                Grid.SetColumn(valueToggle, 1);
+                valueToggle.HorizontalAlignment = HorizontalAlignment.Right;
+                valueToggle.Margin = new Thickness(0, 0, 12, 0);
+                header.Children.Add(valueToggle);
+                refreshValues.Add(settings =>
+                {
+                    valueToggle.IsEnabled = setting.AutoUpdateEnabled || settings != null;
+                    refreshValueToggle(toggleValue(settings));
+                });
+
                 var currentValue = new TextBlock
                 {
                     Text = SLoc.GetValue("BDHExternalControls_Unavailable", "Unavailable"),
@@ -1800,15 +1809,12 @@ namespace User.BDHExternalControls
                 settings.SpringStrength, value => settings.SpringStrength = value);
 
             ConditionalValue hapticsValue = _dynamicSettings.Values["Haptics"];
-            if (hapticsValue.AutoUpdateEnabled)
+            if (hapticsValue.AutoUpdateEnabled || _pendingManualValues.Remove("Haptics"))
             {
-                if (!_hapticsSnapshotCaptured)
-                {
-                    _savedHapticsEnabled = settings.IsEnabled;
-                    _hapticsSnapshotCaptured = true;
-                }
-
-                if (TryDynamicBoolean("Haptics", out bool haptics) && settings.IsEnabled != haptics)
+                bool haptics = hapticsValue.AutoUpdateEnabled
+                    ? EvaluateConditionalBoolean("Haptics", hapticsValue)
+                    : hapticsValue.OverrideBoolean ?? hapticsValue.DefaultBoolean;
+                if (settings.IsEnabled != haptics)
                 {
                     settings.IsEnabled = haptics;
                     changed = true;
@@ -1846,15 +1852,6 @@ namespace User.BDHExternalControls
             }
 
             write(value);
-            return true;
-        }
-
-        private bool TryDynamicBoolean(string name, out bool value)
-        {
-            value = false;
-            ConditionalValue setting = _dynamicSettings.Values[name];
-            
-            value = EvaluateConditionalBoolean(name, setting);
             return true;
         }
 
@@ -2010,72 +2007,6 @@ namespace User.BDHExternalControls
             return setting.Conditions != null && setting.Conditions.Count > 0;
         }
 
-        private void SetHapticsAutoUpdate(PluginManager manager, bool enabled)
-        {
-            lock (_hapticsLock)
-            {
-                if (enabled && !HasConditions(_dynamicSettings.Values["Haptics"]))
-                {
-                    return;
-                }
-
-                DeviceSettings settings = manager?.GetPlugin<DevicePlugin>()?.Settings;
-                TransitionHapticsAutoUpdate(enabled, settings);
-                if (settings == null)
-                {
-                    SimHub.Logging.Current.Warn(
-                        "BDH Enhanced Controls: the BDH plugin is unavailable; haptics state will be handled when it returns.");
-                }
-            }
-        }
-
-        private void TransitionHapticsAutoUpdate(bool enabled, DeviceSettings settings)
-        {
-            ConditionalValue haptics = _dynamicSettings.Values["Haptics"];
-            if (haptics.AutoUpdateEnabled == enabled)
-            {
-                return;
-            }
-
-            haptics.AutoUpdateEnabled = enabled;
-            haptics.ActiveCondition = null;
-            haptics.OverrideBoolean = null;
-            if (enabled)
-            {
-                _savedHapticsEnabled = false;
-                _hapticsSnapshotCaptured = false;
-                if (settings != null)
-                {
-                    _dynamicSendPending |= RestorePendingHaptics(settings);
-                    _savedHapticsEnabled = settings.IsEnabled;
-                    _hapticsSnapshotCaptured = true;
-                }
-            }
-            else
-            {
-                _pendingHapticsRestoreValue = _savedHapticsEnabled;
-                _hapticsRestorePending = true;
-                _hapticsSnapshotCaptured = false;
-                if (settings != null)
-                {
-                    _dynamicSendPending |= RestorePendingHaptics(settings);
-                }
-            }
-        }
-
-        private bool RestorePendingHaptics(DeviceSettings settings)
-        {
-            if (!_hapticsRestorePending)
-            {
-                return false;
-            }
-
-            bool changed = settings.IsEnabled != _pendingHapticsRestoreValue;
-            settings.IsEnabled = _pendingHapticsRestoreValue;
-            _hapticsRestorePending = false;
-            return changed;
-        }
-
         private static string ProfilesDirectory =>
             Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "PluginsData", "BDHExternalControls", "Profiles");
 
@@ -2228,7 +2159,12 @@ namespace User.BDHExternalControls
                     bool dynamic = source.AutoUpdateEnabled && HasConditions(target);
                     if (key == "Haptics")
                     {
-                        SetHapticsAutoUpdate(PluginManager, dynamic);
+                        SetAutoUpdate(PluginManager, key, dynamic);
+                        if (!dynamic)
+                        {
+                            target.OverrideBoolean = target.DefaultBoolean;
+                            _pendingManualValues.Add(key);
+                        }
                     }
                     else
                     {
@@ -2419,12 +2355,6 @@ namespace User.BDHExternalControls
         {
             lock (_hapticsLock)
             {
-                if (name == "Haptics")
-                {
-                    SetHapticsAutoUpdate(manager, enabled);
-                    return;
-                }
-
                 ConditionalValue setting = _dynamicSettings.Values[name];
                 if (setting.AutoUpdateEnabled == enabled || (enabled && !HasConditions(setting)))
                 {
@@ -2440,7 +2370,14 @@ namespace User.BDHExternalControls
                 }
                 else
                 {
-                    setting.OverrideValue = setting.DefaultValue;
+                    if (name == "Haptics")
+                    {
+                        setting.OverrideBoolean = setting.DefaultBoolean;
+                    }
+                    else
+                    {
+                        setting.OverrideValue = setting.DefaultValue;
+                    }
                     setting.ActiveCondition = null;
                     _pendingManualValues.Add(name);
                 }
@@ -2506,9 +2443,37 @@ namespace User.BDHExternalControls
                     lock (_hapticsLock)
                     {
                         ConditionalValue setting = _dynamicSettings.Values["Haptics"];
-                        SetHapticsAutoUpdate(manager, !setting.AutoUpdateEnabled);
+                        SetAutoUpdate(manager, "Haptics", !setting.AutoUpdateEnabled);
                     }
                 });
+
+            this.AddAction(
+                actionName: "Toggle Haptics Value",
+                actionStart: (manager, argument) => ToggleHapticsValue(manager?.GetPlugin<DevicePlugin>()?.Settings));
+        }
+
+        private void ToggleHapticsValue(DeviceSettings settings)
+        {
+            lock (_hapticsLock)
+            {
+                ConditionalValue setting = _dynamicSettings.Values["Haptics"];
+                if (setting.AutoUpdateEnabled)
+                {
+                    setting.DefaultBoolean = !setting.DefaultBoolean;
+                }
+                else if (settings == null)
+                {
+                    SimHub.Logging.Current.Warn(
+                        "BDH Enhanced Controls: cannot toggle haptics because the BDH plugin is unavailable.");
+                }
+                else
+                {
+                    bool current = _pendingManualValues.Contains("Haptics") && setting.OverrideBoolean.HasValue
+                        ? setting.OverrideBoolean.Value : settings.IsEnabled;
+                    setting.OverrideBoolean = !current;
+                    _pendingManualValues.Add("Haptics");
+                }
+            }
         }
 
         private void AdjustDefaultValue(string name, int delta)
@@ -2589,6 +2554,11 @@ namespace User.BDHExternalControls
                 }
 
                 update(bdhPlugin.Settings);
+                if (settingName == "Haptics" && !_dynamicSettings.Values["Haptics"].AutoUpdateEnabled)
+                {
+                    _dynamicSettings.Values["Haptics"].OverrideBoolean = bdhPlugin.Settings.IsEnabled;
+                    _pendingManualValues.Remove("Haptics");
+                }
                 SendSettings(bdhPlugin, settingName);
             }
         }

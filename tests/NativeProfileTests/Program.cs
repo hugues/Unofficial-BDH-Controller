@@ -177,6 +177,26 @@ internal static class Program
         typeof(BdhExternalControlsPlugin).GetMethod("UpdateDynamicSettings", flags).Invoke(plugin, new[] { device });
         Require((int)deviceType.GetProperty("SpringStrength").GetValue(device) == 450,
             "A pending manual value replaced the new profile's dynamic value.");
+
+        var haptics = state.Values["Haptics"];
+        haptics.DefaultBoolean = false;
+        haptics.AutoUpdateEnabled = true;
+        haptics.Conditions.Add(new Condition
+        {
+            ConditionFormula = new ExpressionValue("true", Interpreter.NCalc),
+            ValueFormula = new ExpressionValue("true", Interpreter.NCalc)
+        });
+        var toggleHaptics = typeof(BdhExternalControlsPlugin).GetMethod("ToggleHapticsValue", flags);
+        toggleHaptics.Invoke(plugin, new[] { device });
+        toggleHaptics.Invoke(plugin, new[] { device });
+        typeof(BdhExternalControlsPlugin).GetMethod("UpdateDynamicSettings", flags).Invoke(plugin, new[] { device });
+        Require((bool)deviceType.GetProperty("IsEnabled").GetValue(device) && !haptics.DefaultBoolean,
+            "An active haptics condition did not take priority over its fallback.");
+        typeof(BdhExternalControlsPlugin).GetMethod("SetAutoUpdate", flags)
+            .Invoke(plugin, new object[] { manager, "Haptics", false });
+        typeof(BdhExternalControlsPlugin).GetMethod("UpdateDynamicSettings", flags).Invoke(plugin, new[] { device });
+        Require(!(bool)deviceType.GetProperty("IsEnabled").GetValue(device),
+            "Disabling dynamic haptics did not apply the fallback.");
         settings.CurrentProfile = second;
 
         settings.EnablePerGameProfile = false;

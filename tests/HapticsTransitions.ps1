@@ -7,95 +7,131 @@ $pluginPath = Join-Path (Split-Path -Parent $PSScriptRoot) 'bin\Release\net481\U
 if (-not (Test-Path -LiteralPath $pluginPath)) {
     throw "Build the plugin in Release mode before running this test: $pluginPath"
 }
-
-$resolveAssembly = {
+[AppDomain]::CurrentDomain.add_AssemblyResolve({
     param($sender, $eventArgs)
     $name = (New-Object System.Reflection.AssemblyName($eventArgs.Name)).Name + '.dll'
     $path = Join-Path $SimHubPath $name
-    if (Test-Path -LiteralPath $path) {
-        return [Reflection.Assembly]::LoadFrom($path)
-    }
+    if (Test-Path -LiteralPath $path) { return [Reflection.Assembly]::LoadFrom($path) }
     return $null
-}
-[AppDomain]::CurrentDomain.add_AssemblyResolve($resolveAssembly)
+})
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 $assembly = [Reflection.Assembly]::LoadFrom($pluginPath)
-$officialAssembly = [Reflection.Assembly]::LoadFrom((Join-Path $SimHubPath 'User.ActiveShifter.dll'))
+$official = [Reflection.Assembly]::LoadFrom((Join-Path $SimHubPath 'User.ActiveShifter.dll'))
 $pluginType = $assembly.GetType('User.BDHExternalControls.BdhExternalControlsPlugin', $true)
-$settingsType = $officialAssembly.GetType('User.ActiveShifter.DeviceSettings', $true)
+$settingsType = $official.GetType('User.ActiveShifter.DeviceSettings', $true)
+$conditionType = $assembly.GetType('User.BDHExternalControls.Condition', $true)
 $flags = [Reflection.BindingFlags]'Instance,NonPublic'
 $settingsField = $pluginType.GetField('_dynamicSettings', $flags)
-$pendingSend = $pluginType.GetField('_dynamicSendPending', $flags)
-$transition = $pluginType.GetMethod('TransitionHapticsAutoUpdate', $flags)
+$setDynamic = $pluginType.GetMethod('SetAutoUpdate', $flags)
+$toggle = $pluginType.GetMethod('ToggleHapticsValue', $flags)
 $update = $pluginType.GetMethod('UpdateDynamicSettings', $flags)
-$restore = $pluginType.GetMethod('RestorePendingHaptics', $flags)
 
 function New-Fixture {
     $plugin = [Activator]::CreateInstance($pluginType)
-    $settings = [Activator]::CreateInstance($settingsType)
     return @{
         Plugin = $plugin
-        Settings = $settings
+        Device = [Activator]::CreateInstance($settingsType)
         Haptics = $settingsField.GetValue($plugin).Values['Haptics']
     }
 }
-
-function Set-Dynamic($fixture, [bool]$enabled, $settings) {
-    $transition.Invoke($fixture.Plugin, [object[]]@($enabled, $settings)) | Out-Null
+function Set-Dynamic($fixture, [bool]$enabled) {
+    $setDynamic.Invoke($fixture.Plugin, [object[]]@($null, 'Haptics', $enabled)) | Out-Null
+}
+function Update($fixture) {
+    return $update.Invoke($fixture.Plugin, [object[]]@($fixture.Device))
+}
+function Toggle($fixture, $device) {
+    $toggle.Invoke($fixture.Plugin, [object[]]@($device)) | Out-Null
 }
 
-foreach ($initial in @($true, $false)) {
+foreach ($fallback in @($true, $false)) {
     $f = New-Fixture
-    $f.Haptics.AutoUpdateEnabled = $false
-    $f.Haptics.DefaultBoolean = -not $initial
-    $f.Settings.IsEnabled = $initial
-    Set-Dynamic $f $true $f.Settings
-    $update.Invoke($f.Plugin, [object[]]@($f.Settings)) | Out-Null
-    if ($f.Settings.IsEnabled -eq $initial) {
-        throw 'Dynamic haptics did not apply the fallback value.'
+    $f.Haptics.DefaultBoolean = $fallback
+    $f.Device.IsEnabled = -not $fallback
+    Set-Dynamic $f $false
+    if ($f.Haptics.AutoUpdateEnabled -or $f.Haptics.OverrideBoolean -ne $fallback) {
+        throw 'Disabling dynamic haptics did not select the fallback.'
     }
-    Set-Dynamic $f $false $f.Settings
-    if ($f.Settings.IsEnabled -ne $initial -or -not $pendingSend.GetValue($f.Plugin)) {
-        throw 'Disabling dynamic haptics did not restore and queue the original state.'
+    if (-not (Update $f) -or $f.Device.IsEnabled -ne $fallback) {
+        throw 'Disabling dynamic haptics did not apply the fallback.'
+    }
+    $f.Device.IsEnabled = -not $fallback
+    Update $f | Out-Null
+    if ($f.Device.IsEnabled -eq $fallback) {
+        throw 'The fallback was applied repeatedly in manual mode.'
     }
 }
 
 $f = New-Fixture
-$f.Settings.IsEnabled = $true
-Set-Dynamic $f $false $f.Settings
-if ($f.Settings.IsEnabled) {
-    throw 'Disabling without a saved state must restore Off.'
-}
-
-$f = New-Fixture
-$f.Settings.IsEnabled = $true
 $f.Haptics.DefaultBoolean = $false
-$update.Invoke($f.Plugin, [object[]]@($f.Settings)) | Out-Null
-Set-Dynamic $f $false $f.Settings
-if (-not $f.Settings.IsEnabled) {
-    throw 'Dynamic mode did not capture the state on startup.'
+$f.Device.IsEnabled = $true
+Toggle $f $f.Device
+if (-not $f.Haptics.DefaultBoolean -or -not $f.Haptics.AutoUpdateEnabled) {
+    throw 'Toggling in dynamic mode must change only the fallback.'
 }
+Update $f | Out-Null
+if (-not $f.Device.IsEnabled) { throw 'Dynamic fallback was not applied.' }
 
 $f = New-Fixture
-$f.Haptics.AutoUpdateEnabled = $false
-$f.Settings.IsEnabled = $true
-Set-Dynamic $f $true $f.Settings
-$f.Settings.IsEnabled = $false
-Set-Dynamic $f $false $null
-Set-Dynamic $f $true $null
-$restore.Invoke($f.Plugin, [object[]]@($f.Settings)) | Out-Null
-$update.Invoke($f.Plugin, [object[]]@($f.Settings)) | Out-Null
-Set-Dynamic $f $false $f.Settings
-if (-not $f.Settings.IsEnabled) {
-    throw 'Deferred restoration was lost after rapid toggles.'
+$f.Haptics.DefaultBoolean = $true
+$condition = [Activator]::CreateInstance($conditionType)
+$condition.Enabled = $false
+$f.Haptics.Conditions.Add($condition)
+Set-Dynamic $f $false
+Update $f | Out-Null
+$f.Device.IsEnabled = $false
+Toggle $f $f.Device
+Update $f | Out-Null
+if (-not $f.Device.IsEnabled -or -not $f.Haptics.DefaultBoolean) {
+    throw 'Manual toggle must invert the official value without changing the fallback.'
+}
+Toggle $f $f.Device
+Toggle $f $f.Device
+Update $f | Out-Null
+if (-not $f.Device.IsEnabled) { throw 'Rapid manual toggles did not cancel each other.' }
+
+$f.Haptics.DefaultBoolean = $false
+Set-Dynamic $f $true
+Update $f | Out-Null
+if ($f.Device.IsEnabled -or -not $f.Haptics.AutoUpdateEnabled) {
+    throw 'Enabling dynamic mode did not resume evaluation.'
+}
+Set-Dynamic $f $false
+Toggle $f $f.Device
+Update $f | Out-Null
+if (-not $f.Device.IsEnabled) {
+    throw 'A pending fallback overwrote a newer manual toggle.'
 }
 
-$saved = $settingsField.GetValue($f.Plugin)
-$saved.Values['Global Haptics Enable'] = [Activator]::CreateInstance(
-    $assembly.GetType('User.BDHExternalControls.ConditionalValue', $true))
-$saved.EnsureDefaults()
-if ($saved.Values.ContainsKey('Global Haptics Enable')) {
-    throw 'Legacy global haptics settings were not removed.'
+$profile = [Activator]::CreateInstance($assembly.GetType('User.BDHExternalControls.ParameterProfile', $true))
+$profileHaptics = [Activator]::CreateInstance($assembly.GetType('User.BDHExternalControls.ConditionalValue', $true))
+$profileHaptics.AutoUpdateEnabled = $false
+$profileHaptics.DefaultBoolean = $false
+$profile.Values.Add('Haptics', $profileHaptics)
+$pluginType.GetMethod('ApplyProfile', $flags).Invoke($f.Plugin, [object[]]@($profile)) | Out-Null
+Update $f | Out-Null
+if ($f.Device.IsEnabled) { throw 'Loading a manual profile did not apply its haptics fallback.' }
+
+$simhub = [Reflection.Assembly]::LoadFrom((Join-Path $SimHubPath 'SimHub.Plugins.dll'))
+$managerType = $simhub.GetType('SimHub.Plugins.PluginManager', $true)
+$manager = [Activator]::CreateInstance($managerType)
+$managerType.GetField('Instance', [Reflection.BindingFlags]'Static,Public,NonPublic').SetValue($null, $manager)
+$f = New-Fixture
+$f.Plugin.PluginManager = $manager
+$pluginType.GetMethod('RegisterHapticsActions', $flags).Invoke($f.Plugin, @()) | Out-Null
+$actions = $managerType.GetField('GeneratedActions', $flags).GetValue($manager)
+$valueAction = @($actions.Values | Where-Object { $_.ActionName -eq 'Toggle Haptics Value' })
+$dynamicAction = @($actions.Values | Where-Object { $_.ActionName -eq 'Toggle Haptics' })
+if ($valueAction.Count -ne 1 -or $dynamicAction.Count -ne 1) {
+    throw 'The separate haptics value and dynamic actions were not registered.'
+}
+$valueAction[0].ActionStart.Invoke($manager, '')
+if (-not $f.Haptics.DefaultBoolean -or -not $f.Haptics.AutoUpdateEnabled) {
+    throw 'The haptics value action did not toggle the dynamic fallback.'
+}
+$dynamicAction[0].ActionStart.Invoke($manager, '')
+if ($f.Haptics.AutoUpdateEnabled) {
+    throw 'The existing haptics action no longer toggles dynamic mode.'
 }
 
 Write-Output 'Haptics transition tests passed.'

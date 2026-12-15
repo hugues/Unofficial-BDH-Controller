@@ -77,6 +77,9 @@ if ($device.GrindingStrength -ne 250) {
     throw 'A newer manual value was overwritten by a pending fallback.'
 }
 
+$condition = [Activator]::CreateInstance($conditionType)
+$condition.Enabled = $false
+$setting.Conditions.Add($condition)
 $setAutoUpdate.Invoke($plugin, [object[]]@($null, 'Grinding Strength', $true)) | Out-Null
 $setAutoUpdate.Invoke($plugin, [object[]]@($null, 'Grinding Strength', $false)) | Out-Null
 $setAutoUpdate.Invoke($plugin, [object[]]@($null, 'Grinding Strength', $true)) | Out-Null

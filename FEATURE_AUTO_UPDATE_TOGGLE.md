@@ -18,8 +18,7 @@ This feature adds the ability to toggle dynamic value updates on a per-property 
 - Conditions are completely ignored
 - Current value becomes independently modifiable via commands
 - Commands from the official plugin modify the current value, not the fallback
-- When toggled OFF, numeric properties use their fallback value as the initial manual value
-- Dynamic haptics instead restore the previously saved official haptics state
+- When toggled OFF, properties use their fallback value as the initial manual value
 
 ## Properties with Auto-Update Toggle
 
@@ -37,7 +36,9 @@ The following properties support auto-update toggling:
 
 Auto-update is controlled using the toggle in each property header. The
 **Toggle Haptics** action also switches dynamic haptics; the other
-auto-update actions are no longer available.
+**Toggle Dynamic** actions control the numeric properties. The separate
+**Toggle Haptics Value** action switches the fallback in dynamic mode or the
+official value in manual mode.
 
 ## Data Model
 
@@ -64,14 +65,13 @@ public sealed class ConditionalValue
 - `AutoUpdateEnabled.[PropertyName]` - Current toggle state for each property (boolean)
 
 **Internal State:**
-- When toggle is OFF and no override exists, the current evaluated value is captured
+- When toggled OFF, the fallback becomes the initial manual value
 - Override values are session-specific (not persisted between restarts)
 - On restart with toggle ON, previous fallback values are used
 - On restart with toggle OFF, only the last saved fallback value is available
 
-Haptics are different: enabling dynamic haptics captures the official
-plugin's current state, and disabling them restores that state (Off if none
-was captured). A deferred restoration is retried when the plugin returns.
+Haptics fallback changes take effect when no condition matches; in manual mode
+the haptics value can be changed independently of the fallback.
 
 ## Implementation Details
 
