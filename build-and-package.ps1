@@ -5,7 +5,7 @@ param(
 )
 
 $projectRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
-$releaseDir = Join-Path $projectRoot $OutputDir
+$releaseDir = if ([System.IO.Path]::IsPathRooted($OutputDir)) { $OutputDir } else { Join-Path $projectRoot $OutputDir }
 $ErrorActionPreference = "Stop"
 
 # Create release directory if it doesn't exist
@@ -14,7 +14,7 @@ if (-not (Test-Path $releaseDir)) {
 }
 
 Write-Host "Building project..." -ForegroundColor Cyan
-dotnet build --configuration Release --nologo
+dotnet build (Join-Path $projectRoot "BDHEnhancedControls.csproj") --configuration Release --nologo
 
 if ($LASTEXITCODE -ne 0) {
     Write-Host "Build failed!" -ForegroundColor Red
@@ -42,3 +42,4 @@ if ($LASTEXITCODE -ne 0) {
 
 Write-Host ""
 Write-Host "Build and installer complete!" -ForegroundColor Green
+Write-Host "Installer: $(Join-Path $releaseDir 'BDHEnhancedControls-Setup.exe')"
