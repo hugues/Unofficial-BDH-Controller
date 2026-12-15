@@ -2,7 +2,7 @@
 
 ## 🎯 Objectif réalisé
 
-✅ **Ajout d'un onglet "Informations"** au plugin BDH Active Shifter – Enhanced Controls avec :
+✅ **Ajout d'un onglet "Informations"** au plugin BDH Active Shifter – Enhanced Controls avec :
 - 📌 Nom du plugin et version locale
 - 🌐 Dernière version disponible sur GitHub
 - 🔍 Vérification du plugin officiel BDH
@@ -193,7 +193,7 @@ Toutes les chaînes sont localisables via le système `SLoc` :
 | Clé | Défaut |
 |-----|--------|
 | `BDHEnhancedControls_InformationsTab` | "Informations" |
-| `BDHEnhancedControls_InformationsTitle` | "BDH Active Shifter – Enhanced Controls - Information" |
+| `BDHEnhancedControls_InformationsTitle` | "BDH Active Shifter – Enhanced Controls - Information" |
 | `BDHEnhancedControls_LocalVersion` | "Local Plugin Version:" |
 | `BDHEnhancedControls_LatestVersion` | "Latest Available Version:" |
 | `BDHEnhancedControls_Loading` | "Loading..." |

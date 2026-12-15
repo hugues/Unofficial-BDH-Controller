@@ -2,7 +2,7 @@
 
 ## Vue d'ensemble
 
-Un nouvel onglet **"Informations"** est maintenant disponible en premier dans les paramètres du plugin BDH Active Shifter – Enhanced Controls. Cet onglet fournit des informations essentielles sur :
+Un nouvel onglet **"Informations"** est maintenant disponible en premier dans les paramètres du plugin BDH Active Shifter – Enhanced Controls. Cet onglet fournit des informations essentielles sur :
 
 1. **La version locale du plugin**
 2. **La dernière version disponible sur GitHub**
@@ -97,7 +97,7 @@ Toutes les chaînes de l'onglet peuvent être localisées. Les clés de localisa
 | Clé | Défaut | Utilisé pour |
 |-----|--------|-------------|
 | `BDHEnhancedControls_InformationsTab` | "Informations" | Titre de l'onglet |
-| `BDHEnhancedControls_InformationsTitle` | "BDH Active Shifter – Enhanced Controls - Information" | Titre du contenu |
+| `BDHEnhancedControls_InformationsTitle` | "BDH Active Shifter – Enhanced Controls - Information" | Titre du contenu |
 | `BDHEnhancedControls_LocalVersion` | "Local Plugin Version:" | Label version locale |
 | `BDHEnhancedControls_LatestVersion` | "Latest Available Version:" | Label version GitHub |
 | `BDHEnhancedControls_Loading` | "Loading..." | État de chargement |
@@ -160,4 +160,4 @@ Toutes les chaînes de l'onglet peuvent être localisées. Les clés de localisa
 
 **Version de ce guide** : 1.0  
 **Date** : 2026-12-08  
-**Plugin** : BDH Active Shifter – Enhanced Controls v0.5.5.9
+**Plugin** : BDH Active Shifter – Enhanced Controls v0.5.5.9

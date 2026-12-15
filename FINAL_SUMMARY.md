@@ -2,7 +2,7 @@
 
 ## Mission accomplie ! ✅
 
-Vous avez demandé d'ajouter un onglet "Informations" au plugin BDH Active Shifter – Enhanced Controls.
+Vous avez demandé d'ajouter un onglet "Informations" au plugin BDH Active Shifter – Enhanced Controls.
 
 **État** : ✅ **100% COMPLÈTE**
 
@@ -125,7 +125,7 @@ Repository: https://github.com/hugues/Unofficial-BDH-Controller
 📄 INFORMATION_TAB_CHANGES.md          (4.7 KB)
 📄 INFORMATION_TAB_USAGE.md            (5.7 KB)
 📄 TEST_INFORMATION_TAB.md             (5.9 KB)
-📄 TECHNICAL_INFORMATION_TAB.md        (10.7.0 KB)
+📄 TECHNICAL_INFORMATION_TAB.md        (10.7.1 KB)
 ```
 
 ### Commits Git
@@ -144,7 +144,7 @@ Repository: https://github.com/hugues/Unofficial-BDH-Controller
 Contient:
 - User.BDHEnhancedControls.dll (63.5 KB)
 - fr\User.BDHEnhancedControls.resources.dll (8 KB)
-- User.BDHEnhancedControls.pdb (20.7.06 KB)
+- User.BDHEnhancedControls.pdb (20.7.16 KB)
 ```
 
 **Prêt à l'installation** ✅
@@ -155,7 +155,7 @@ Contient:
 
 Checklist rapide de vérification (dans SimHub) :
 
-1. [ ] Ouvrir les paramètres du plugin BDH Active Shifter – Enhanced Controls
+1. [ ] Ouvrir les paramètres du plugin BDH Active Shifter – Enhanced Controls
 2. [ ] Vérifier que "Informations" est le premier onglet
 3. [ ] Vérifier l'affichage de la version locale "0.5.5.9" en vert
 4. [ ] Attendre 1-3 secondes pour le chargement GitHub

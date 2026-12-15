@@ -4,7 +4,7 @@
 
 ### ✅ Affichage de base
 - [ ] L'onglet "Informations" est le premier onglet (avant "Settings")
-- [ ] L'onglet a un titre "BDH Active Shifter – Enhanced Controls - Information"
+- [ ] L'onglet a un titre "BDH Active Shifter – Enhanced Controls - Information"
 - [ ] Les 5 sections sont visibles :
   - [ ] Local Plugin Version
   - [ ] Latest Available Version
@@ -62,7 +62,7 @@
 ```
 Étapes:
 1. Lancer SimHub
-2. Ouvrir les paramètres du plugin BDH Active Shifter – Enhanced Controls
+2. Ouvrir les paramètres du plugin BDH Active Shifter – Enhanced Controls
 3. Cliquer sur "Informations"
 
 Résultats attendus:

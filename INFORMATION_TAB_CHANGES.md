@@ -1,7 +1,7 @@
 # Onglet "Informations" - Résumé des modifications
 
 ## Résumé
-Un nouvel onglet **"Informations"** a été ajouté au plugin BDH Active Shifter – Enhanced Controls. Cet onglet affiche des informations essentielles sur le plugin et sa compatibilité.
+Un nouvel onglet **"Informations"** a été ajouté au plugin BDH Active Shifter – Enhanced Controls. Cet onglet affiche des informations essentielles sur le plugin et sa compatibilité.
 
 ## Modifications apportées
 
@@ -22,7 +22,7 @@ private const string OfficialBdhPluginName = "BDH H-Pattern Active Shifter";
 
 #### Nouvelle méthode `CreateInformationsPanel()` (lignes ~79-195)
 Crée le panneau UI contenant :
-- **Titre** : "BDH Active Shifter – Enhanced Controls - Information"
+- **Titre** : "BDH Active Shifter – Enhanced Controls - Information"
 - **Version locale du plugin** : Affiche la version actuelle en vert
 - **Dernière version disponible** : Charge depuis GitHub (vert si compatible 0.5.x, rouge sinon)
 - **Plugin officiel BDH** : Vérifie la présence du plugin officiel et affiche sa version
@@ -61,7 +61,7 @@ Aucune dépendance externe n'a été ajoutée. Le projet utilise uniquement les 
 
 Les chaînes suivantes peuvent être localisées via le système `SLoc` :
 - `BDHEnhancedControls_InformationsTab` = "Informations"
-- `BDHEnhancedControls_InformationsTitle` = "BDH Active Shifter – Enhanced Controls - Information"
+- `BDHEnhancedControls_InformationsTitle` = "BDH Active Shifter – Enhanced Controls - Information"
 - `BDHEnhancedControls_LocalVersion` = "Local Plugin Version:"
 - `BDHEnhancedControls_LatestVersion` = "Latest Available Version:"
 - `BDHEnhancedControls_Loading` = "Loading..."

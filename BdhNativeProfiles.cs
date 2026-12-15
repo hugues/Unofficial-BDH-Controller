@@ -115,7 +115,7 @@ namespace User.BDHEnhancedControls
         [JsonIgnore]
         public Func<JObject> CaptureValues { get; set; }
 
-        public override string FileFilter => "BDH Active Shifter – Enhanced Controls profile (*.json)|*.json";
+        public override string FileFilter => "BDH Active Shifter – Enhanced Controls profile (*.json)|*.json";
         public override string FileExtension => ".json";
 
         public override void InitProfile(BdhNativeProfile profile)

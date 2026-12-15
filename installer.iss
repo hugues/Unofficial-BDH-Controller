@@ -7,7 +7,7 @@
 
 [Setup]
 AppId={{E811B47A-44B2-4E9D-9612-2E2357FA4C8E}
-AppName=BDH Active Shifter – Enhanced Controls
+AppName=BDH Active Shifter – Enhanced Controls
 AppVersion={#PluginVersion}
 DefaultDirName={autopf32}\SimHub
 DisableProgramGroupPage=yes

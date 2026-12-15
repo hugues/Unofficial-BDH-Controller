@@ -1,8 +1,8 @@
-# BDH H-Pattern Active Shifter – Extended controls for SimHub
+# BDH H-Pattern Active Shifter – Extended controls for SimHub
 
 **WARNING** This is an **UNOFFICIAL** plugin, it comes as-is, without any warranty.
 
-This plugin allows extended SimHub controls over your BDH H-Pattern Active Shifter.
+This plugin allows extended SimHub controls over your BDH H-Pattern Active Shifter.
 
 ## Installation and updates
 
@@ -19,22 +19,22 @@ To build a release, install Inno Setup 6 and the .NET SDK on a Windows machine
 with SimHub and the official BDH plugin installed, then run `build-and-package.ps1`.
 Publish the generated `releases/BDHEnhancedControls-Setup.exe` as an asset with
 that exact name on the GitHub release, whose tag must match the plugin version
-(for example `v0.7.0`).
+(for example `v0.7.1`).
 
 ## Key features
 
-- Exposes the main available properties from the official BDH Plugin
+- Exposes the main available properties from the official BDH Plugin
 
-    <img width="800" alt="BDH Properties" src="Extra/BDH Available properties.png" />
+    <img width="800" alt="BDH Properties" src="Extra/BDH Available properties.png" />
   
 - Offers SimHub Actions for all available properties (increase/decrease or switch on/off/toggle),
   except for the orientation (for obvious reasons)
 
-    <img width="800" alt="BDH Controls" src="Extra/BDH Extended controls - bindings.png" />
+    <img width="800" alt="BDH Controls" src="Extra/BDH Extended controls - bindings.png" />
 
 - Allows the user to define default values for all properties, and add any Conditional values based on Ncalc/javacript formulas
 
-    <img width="800" alt="BDH Extended values" src="Extra/BDH Extended simhub controls.png" />
+    <img width="800" alt="BDH Extended values" src="Extra/BDH Extended simhub controls.png" />
 
 - Uses SimHub's profiles manager to save and restore parameter settings (fallback values, conditions and
   dynamic mode). Input bindings, block order and expansion state are not part of profiles. Select or manage
@@ -57,5 +57,5 @@ switch invert the fallback in dynamic mode, or the official value in manual mode
 
 ### StreamDeck integration
 
-- <img width="400" alt="BDH StreamDeck+ 1" src="Extra/Streamdeck + - Sample 1.png" />
-- <img width="400" alt="BDH StreamDeck+ 2" src="Extra/Streamdeck + - Sample 2.png" />
+- <img width="400" alt="BDH StreamDeck+ 1" src="Extra/Streamdeck + - Sample 1.png" />
+- <img width="400" alt="BDH StreamDeck+ 2" src="Extra/Streamdeck + - Sample 2.png" />

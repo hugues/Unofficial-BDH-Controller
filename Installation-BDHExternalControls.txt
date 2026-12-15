@@ -1,4 +1,4 @@
-BDH Active Shifter – Enhanced Controls 0.7.0
+BDH Active Shifter – Enhanced Controls 0.7.1
 
 Prerequis : .NET Framework 4.8.1 doit etre installe sur la machine SimHub.
 Le plugin officiel BDH Active Shifter doit aussi etre installe pour utiliser
@@ -11,7 +11,7 @@ installez le plugin officiel et redemarrez SimHub.
 3. Copiez les deux fichiers du dossier Languages dans le dossier Languages
    de SimHub et le fichier de fr dans le dossier fr de SimHub.
    Ne remplacez pas User.ActiveShifter.dll.
-4. Relancez SimHub et ouvrez BDH Active Shifter – Enhanced Controls dans le menu lateral.
+4. Relancez SimHub et ouvrez BDH Active Shifter – Enhanced Controls dans le menu lateral.
 5. Dans l'onglet "Parametres", depliez chaque bloc pour configurer sa
    valeur de repli, ses conditions et ses commandes.
 6. La valeur courante numerique est affichee dans l'en-tete avec un curseur.

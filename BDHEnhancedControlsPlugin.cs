@@ -38,7 +38,7 @@ namespace User.BDHEnhancedControls
         private const int MaximumSetting = 1000;
         private const int AdjustmentStep = 10;
         private const string ConditionDragFormat = "BDHEnhancedControls.ConditionRow";
-        private const string PluginVersion = "0.7.0";
+        private const string PluginVersion = "0.7.1";
         private const string CompatibleVersionPattern = "0.5";
         private const string GitHubApiUrl = "https://api.github.com/repos/hugues/Unofficial-BDH-Controller";
         private const string GitHubRepoUrl = "https://github.com/hugues/Unofficial-BDH-Controller";
@@ -87,7 +87,7 @@ namespace User.BDHEnhancedControls
             // Titre
             var titleBlock = new TextBlock
             {
-                Text = SLoc.GetValue("BDHEnhancedControls_InformationsTitle", "BDH Active Shifter – Enhanced Controls - Information"),
+                Text = SLoc.GetValue("BDHEnhancedControls_InformationsTitle", "BDH Active Shifter – Enhanced Controls - Information"),
                 FontSize = 18,
                 FontWeight = System.Windows.FontWeights.Bold,
                 Margin = new Thickness(0, 0, 0, 20)
@@ -250,9 +250,9 @@ namespace User.BDHEnhancedControls
                                     }
                                     catch (Exception ex)
                                     {
-                                        SimHub.Logging.Current.Error($"BDH Active Shifter – Enhanced Controls: Unable to open installer download: {ex.Message}");
+                                        SimHub.Logging.Current.Error($"BDH Active Shifter – Enhanced Controls: Unable to open installer download: {ex.Message}");
                                         MessageBox.Show(SLoc.GetValue("BDHEnhancedControls_DownloadError",
-                                            "Unable to open the installer download."), "BDH Active Shifter – Enhanced Controls");
+                                            "Unable to open the installer download."), "BDH Active Shifter – Enhanced Controls");
                                     }
                                 };
                                 downloadButton.Visibility = Visibility.Visible;
@@ -267,7 +267,7 @@ namespace User.BDHEnhancedControls
                 }
                 catch (Exception ex)
                 {
-                    SimHub.Logging.Current.Warn($"BDH Active Shifter – Enhanced Controls: Unable to fetch latest release: {ex.Message}");
+                    SimHub.Logging.Current.Warn($"BDH Active Shifter – Enhanced Controls: Unable to fetch latest release: {ex.Message}");
                     Application.Current?.Dispatcher.Invoke(() =>
                     {
                         latestVersionBlock.Text = SLoc.GetValue("BDHEnhancedControls_FetchError", "Unable to fetch");
@@ -602,14 +602,14 @@ namespace User.BDHEnhancedControls
                                        ex is BadImageFormatException || ex is TypeLoadException)
             {
                 SimHub.Logging.Current.Error(
-                    "BDH Active Shifter – Enhanced Controls: unable to load the official BDH Active Shifter plugin: " + ex.Message);
+                    "BDH Active Shifter – Enhanced Controls: unable to load the official BDH Active Shifter plugin: " + ex.Message);
                 _activeShifterAssemblyAvailable = false;
             }
 
             if (!_activeShifterAssemblyAvailable)
             {
                 SimHub.Logging.Current.Warn(
-                    "BDH Active Shifter – Enhanced Controls: the official BDH Active Shifter plugin is unavailable. Install it and restart SimHub.");
+                    "BDH Active Shifter – Enhanced Controls: the official BDH Active Shifter plugin is unavailable. Install it and restart SimHub.");
                 this.AttachDelegate(name: "BdhPluginAvailable", valueProvider: () => false);
                 return;
             }
@@ -697,7 +697,7 @@ namespace User.BDHEnhancedControls
             RegisterAutoUpdateProperty("Engaged RPM Strength");
             RegisterAutoUpdateProperty("Spring Strength");
             RegisterAutoUpdateProperty("Haptics");
-            SimHub.Logging.Current.Info("BDH Active Shifter – Enhanced Controls prototype started.");
+            SimHub.Logging.Current.Info("BDH Active Shifter – Enhanced Controls prototype started.");
         }
 
         private int _profileVersion;
@@ -1957,7 +1957,7 @@ namespace User.BDHEnhancedControls
                 return null;
             }
 
-            return _formulaEngine.ParseValue(formula, () => "BDH Active Shifter – Enhanced Controls: " + name);
+            return _formulaEngine.ParseValue(formula, () => "BDH Active Shifter – Enhanced Controls: " + name);
         }
 
         private static bool TryNumericValue(object value, out double number)
@@ -1993,7 +1993,7 @@ namespace User.BDHEnhancedControls
             if (!condition.ErrorReported)
             {
                 SimHub.Logging.Current.Error(
-                    "BDH Active Shifter – Enhanced Controls: invalid condition for " + name + ": " + reason + ".");
+                    "BDH Active Shifter – Enhanced Controls: invalid condition for " + name + ": " + reason + ".");
                 condition.ErrorReported = true;
             }
         }
@@ -2003,7 +2003,7 @@ namespace User.BDHEnhancedControls
             if (!setting.ErrorReported)
             {
                 SimHub.Logging.Current.Error(
-                    "BDH Active Shifter – Enhanced Controls: invalid dynamic value for " + name + ": " + reason + ".");
+                    "BDH Active Shifter – Enhanced Controls: invalid dynamic value for " + name + ": " + reason + ".");
                 setting.ErrorReported = true;
             }
         }
@@ -2047,7 +2047,7 @@ namespace User.BDHEnhancedControls
                         if (!legacy.AutoLoad || !string.IsNullOrEmpty(legacy.Car))
                         {
                             SimHub.Logging.Current.Warn(
-                                "BDH Active Shifter – Enhanced Controls: check automatic loading and the car selection of migrated profile \"" +
+                                "BDH Active Shifter – Enhanced Controls: check automatic loading and the car selection of migrated profile \"" +
                                 Path.GetFileNameWithoutExtension(path) + "\" in SimHub's profiles manager.");
                         }
                     }
@@ -2096,7 +2096,7 @@ namespace User.BDHEnhancedControls
             }
             catch (Exception exception) when (exception is JsonException || exception is InvalidOperationException)
             {
-                SimHub.Logging.Current.Error("BDH Active Shifter – Enhanced Controls: invalid profile \"" +
+                SimHub.Logging.Current.Error("BDH Active Shifter – Enhanced Controls: invalid profile \"" +
                     profile.Name + "\": " + exception);
                 if (_loadedNativeProfile == null || !_nativeProfiles.Profiles.Contains(_loadedNativeProfile))
                 {
@@ -2235,7 +2235,7 @@ namespace User.BDHEnhancedControls
                 }
                 catch (Exception exception)
                 {
-                    SimHub.Logging.Current.Error("BDH Active Shifter – Enhanced Controls: profile manager failed: " + exception);
+                    SimHub.Logging.Current.Error("BDH Active Shifter – Enhanced Controls: profile manager failed: " + exception);
                     statusText.Text = SLoc.GetValue("BDHEnhancedControls_ProfileError", "Profile operation failed: ") + exception.Message;
                 }
             };
@@ -2470,7 +2470,7 @@ namespace User.BDHEnhancedControls
                 else if (settings == null)
                 {
                     SimHub.Logging.Current.Warn(
-                        "BDH Active Shifter – Enhanced Controls: cannot toggle haptics because the BDH plugin is unavailable.");
+                        "BDH Active Shifter – Enhanced Controls: cannot toggle haptics because the BDH plugin is unavailable.");
                 }
                 else
                 {
@@ -2540,7 +2540,7 @@ namespace User.BDHEnhancedControls
             }
             catch (Exception ex)
             {
-                SimHub.Logging.Current.Error($"BDH Active Shifter – Enhanced Controls: Failed to update official plugin setting {name}: {ex.Message}");
+                SimHub.Logging.Current.Error($"BDH Active Shifter – Enhanced Controls: Failed to update official plugin setting {name}: {ex.Message}");
             }
         }
 
@@ -2555,7 +2555,7 @@ namespace User.BDHEnhancedControls
                 if (bdhPlugin == null || bdhPlugin.Settings == null || bdhPlugin.DeviceController == null)
                 {
                     SimHub.Logging.Current.Error(
-                        "BDH Active Shifter – Enhanced Controls: the BDH Active Shifter plugin is not available.");
+                        "BDH Active Shifter – Enhanced Controls: the BDH Active Shifter plugin is not available.");
                     return;
                 }
 
@@ -2574,21 +2574,21 @@ namespace User.BDHEnhancedControls
             if (bdhPlugin.DeviceController == null)
             {
                 SimHub.Logging.Current.Error(
-                    "BDH Active Shifter – Enhanced Controls: cannot send " + settingName + " because the BDH device controller is unavailable.");
+                    "BDH Active Shifter – Enhanced Controls: cannot send " + settingName + " because the BDH device controller is unavailable.");
                 return false;
             }
 
             if (!bdhPlugin.DeviceController.IsConnected)
             {
                 SimHub.Logging.Current.Warn(
-                    "BDH Active Shifter – Enhanced Controls: " + settingName + " changed, but the shifter is not connected.");
+                    "BDH Active Shifter – Enhanced Controls: " + settingName + " changed, but the shifter is not connected.");
                 return false;
             }
 
             if (!bdhPlugin.DeviceController.SendSettings())
             {
                 SimHub.Logging.Current.Error(
-                    "BDH Active Shifter – Enhanced Controls: failed to send " + settingName + " to the shifter.");
+                    "BDH Active Shifter – Enhanced Controls: failed to send " + settingName + " to the shifter.");
                 return false;
             }
 
