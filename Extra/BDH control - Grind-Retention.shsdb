@@ -15,17 +15,20 @@
         "labelMode": 3,
         "iconMode": 0,
         "OnPress": {},
-        "OnShortPress": {},
+        "OnShortPress": {
+          "ActionMode": 1,
+          "SimHubActionName": "BDHEnhancedControlsPlugin.Toggle Dynamic Grinding Strength"
+        },
         "OnLongPress": {},
         "OnRotateLeft": {
-          "ActionMode": 2,
+          "ActionMode": 1,
           "SimHubActionName": "BDHEnhancedControlsPlugin.Decrease Grinding Strength",
-          "SimHubInputName": "Decrease BDH Grinding Strenght"
+          "SimHubInputName": "Decrease BDH Grinding Strength"
         },
         "OnRotateRight": {
-          "ActionMode": 2,
+          "ActionMode": 1,
           "SimHubActionName": "BDHEnhancedControlsPlugin.Increase Grinding Strength",
-          "SimHubInputName": "Increase BDH Grinding Strenght"
+          "SimHubInputName": "Increase BDH Grinding Strength"
         },
         "HasActionOverrides": false,
         "TextExpression": {
@@ -38,7 +41,7 @@
           },
           {
             "Formula": {
-              "Expression": "(changed(1000, [BDHEnhancedControlsPlugin.Defaults.GrindingStrength]) ?\r\n[BDHEnhancedControlsPlugin.Defaults.GrindingStrength] :\r\n[BDHEnhancedControlsPlugin.GrindingStrength])/1000"
+              "Expression": "(changed(1000, [BDHEnhancedControlsPlugin.GrindingStrength.Fallback]) ?\r\n[BDHEnhancedControlsPlugin.GrindingStrength.Fallback] :\r\n[BDHEnhancedControlsPlugin.GrindingStrength.Current])/1000"
             },
             "Format": "0%",
             "Size": 70.0
@@ -49,6 +52,9 @@
             "ReverseIconColors": false,
             "IconPlacement": 2,
             "Image": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+PGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRkZGRkZGIiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PGxpbmUgeDE9IjE4IiB5MT0iNSIgeDI9IjE4IiB5Mj0iMjQiLz48Y2lyY2xlIGN4PSIxOCIgY3k9IjMzIiByPSI4Ii8+PGNpcmNsZSBjeD0iMTgiIGN5PSIzMyIgcj0iMi41Ii8+PGxpbmUgeDE9IjM4IiB5MT0iOCIgeDI9IjM4IiB5Mj0iMjYiLz48cGF0aCBkPSJNMzMgMTMgTDM4IDggTDQzIDEzIi8+PC9nPjwvc3ZnPg0K",
+            "UseFillColor": true,
+            "FillColor": "#FF808080",
+            "FillMode": 1,
             "UseBlinkingBorderColor": false,
             "UseBlinkingIconBackgroundColor": false,
             "UseBlinkingIconForegroundColor": false,
@@ -69,7 +75,7 @@
             "IconBackgroundColor": "#00FFFFFF",
             "IconForegroundColor": "#00FFFFFF",
             "LabelFont": "Arial",
-            "TextColor": "#FFFFFFFF",
+            "TextColor": "#FF808080",
             "IconAlpha": 100.0
           }
         },
@@ -84,21 +90,48 @@
       },
       {
         "actionMode": 0,
+        "labelMode": 2,
+        "iconMode": 0,
+        "HasActionOverrides": false,
+        "ButtonRenderer": {
+          "IconStyle": {
+            "Overrides": [
+              "TextColor",
+              "FillColor"
+            ],
+            "TextColor": "#FFFFFFFF"
+          }
+        },
+        "Uid": "7e0c220b-d8dc-4e29-b3bb-88fd4901ab79",
+        "StateTitle": "Default state Copy",
+        "DisplayStateTitle": "Default state Copy",
+        "IsEnabledExpression": {
+          "Expression": "[BDHEnhancedControlsPlugin.GrindingStrength.Dynamic]"
+        },
+        "IsConditional": true
+      },
+      {
+        "actionMode": 0,
         "labelMode": 3,
         "iconMode": 0,
+        "OnShortPress": {
+          "ActionMode": 1,
+          "SimHubActionName": "BDHEnhancedControlsPlugin.Toggle Dynamic Retention Strength"
+        },
         "OnRotateLeft": {
-          "ActionMode": 2,
+          "ActionMode": 1,
           "SimHubActionName": "BDHEnhancedControlsPlugin.Decrease Retention Strength",
-          "SimHubInputName": "Decrease BDH Retention Strenght"
+          "SimHubInputName": "Decrease BDH Retention Strength"
         },
         "OnRotateRight": {
-          "ActionMode": 2,
+          "ActionMode": 1,
           "SimHubActionName": "BDHEnhancedControlsPlugin.Increase Retention Strength",
-          "SimHubInputName": "Increase BDH Retention Strenght"
+          "SimHubInputName": "Increase BDH Retention Strength"
         },
         "ActionOverrides": [
           "OnRotateLeft",
-          "OnRotateRight"
+          "OnRotateRight",
+          "OnShortPress"
         ],
         "HasActionOverrides": true,
         "TextExpression": {
@@ -111,7 +144,7 @@
           },
           {
             "Formula": {
-              "Expression": "(changed(1000, [BDHEnhancedControlsPlugin.Defaults.RetentionStrength]) ?\r\n[BDHEnhancedControlsPlugin.Defaults.RetentionStrength] :\r\n[BDHEnhancedControlsPlugin.RetentionStrength])/1000"
+              "Expression": "(changed(1000, [BDHEnhancedControlsPlugin.RetentionStrength.Fallback]) ?\r\n[BDHEnhancedControlsPlugin.RetentionStrength.Fallback] :\r\n[BDHEnhancedControlsPlugin.RetentionStrength.Current])/1000"
             },
             "Format": "0%",
             "Size": 70.0
@@ -130,7 +163,67 @@
         "StateTitle": "Button state",
         "DisplayStateTitle": "Button state",
         "IsEnabledExpression": {
-          "Expression": "[Gear] != 'N' || [BDHEnhancedControlsPlugin.TemporaryHapticsDisableActive]"
+          "Expression": "[Gear] != 'N' || [InputStatus.ControlMapperPlugin.BD-H Active temporary disable haptics]"
+        },
+        "IsConditional": true
+      },
+      {
+        "actionMode": 0,
+        "labelMode": 3,
+        "iconMode": 0,
+        "OnShortPress": {
+          "ActionMode": 1,
+          "SimHubActionName": "BDHEnhancedControlsPlugin.Toggle Dynamic Retention Strength"
+        },
+        "OnRotateLeft": {
+          "ActionMode": 1,
+          "SimHubActionName": "BDHEnhancedControlsPlugin.Decrease Retention Strength",
+          "SimHubInputName": "Decrease BDH Retention Strength"
+        },
+        "OnRotateRight": {
+          "ActionMode": 1,
+          "SimHubActionName": "BDHEnhancedControlsPlugin.Increase Retention Strength",
+          "SimHubInputName": "Increase BDH Retention Strength"
+        },
+        "ActionOverrides": [
+          "OnRotateLeft",
+          "OnRotateRight",
+          "OnShortPress"
+        ],
+        "HasActionOverrides": true,
+        "TextExpression": {
+          "Expression": "[BDHEnhancedControlsPlugin.EngagedRevolutionsStrength]"
+        },
+        "RichLabel": [
+          {
+            "Text": "Retention\n",
+            "Size": 40.0
+          },
+          {
+            "Formula": {
+              "Expression": "(changed(1000, [BDHEnhancedControlsPlugin.RetentionStrength.Fallback]) ?\r\n[BDHEnhancedControlsPlugin.RetentionStrength.Fallback] :\r\n[BDHEnhancedControlsPlugin.RetentionStrength.Current])/1000"
+            },
+            "Format": "0%",
+            "Size": 70.0
+          }
+        ],
+        "ButtonRenderer": {
+          "IconStyle": {
+            "Overrides": [
+              "Image",
+              "TextColor",
+              "FillColor"
+            ],
+            "Image": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+PGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRkZGRkZGIiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PGxpbmUgeDE9IjE4IiB5MT0iNSIgeDI9IjE4IiB5Mj0iMjQiLz48Y2lyY2xlIGN4PSIxOCIgY3k9IjMzIiByPSI4Ii8+PGNpcmNsZSBjeD0iMTgiIGN5PSIzMyIgcj0iMi41Ii8+PGxpbmUgeDE9IjM4IiB5MT0iOCIgeDI9IjM4IiB5Mj0iMjYiLz48cGF0aCBkPSJNMzMgMjEgTDM4IDI2IEw0MyAyMSIvPjwvZz48L3N2Zz4NCg==",
+            "TextColor": "#FFFFFFFF"
+          }
+        },
+        "StaticLabel": "Retention\n",
+        "Uid": "9b4edccf-86d0-4820-8bcf-4cbfe6194e23",
+        "StateTitle": "Button state Copy",
+        "DisplayStateTitle": "Button state Copy",
+        "IsEnabledExpression": {
+          "Expression": "[BDHEnhancedControlsPlugin.RetentionStrength.Dynamic] && \r\n([Gear] != 'N' || [InputStatus.ControlMapperPlugin.BD-H Active temporary disable haptics])"
         },
         "IsConditional": true
       }

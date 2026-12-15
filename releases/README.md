@@ -2,7 +2,7 @@
 
 ## 📦 Installation
 
-Télécharger et lancer `BDHEnhancedControls-Setup.exe` depuis la dernière release.
+Télécharger et lancer `BDH-ActiveShifter-EnhancedControls-latest-Setup.exe` depuis la dernière release.
 Sélectionner le dossier contenant `SimHubWPF.exe` : l'installateur ferme SimHub
 normalement, installe le compagnon et ses langues, puis relance SimHub. L'onglet
 Informations propose ce téléchargement lorsqu'une version plus récente est disponible.
