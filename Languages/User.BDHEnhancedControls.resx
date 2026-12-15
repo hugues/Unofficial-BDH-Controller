@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="BDHEnhancedControls_SettingsTab" xml:space="preserve"><value>Settings</value></data>
+  <data name="BDHEnhancedControls_PropertiesTab" xml:space="preserve"><value>Properties</value></data>
+  <data name="BDHEnhancedControls_OfficialProperties" xml:space="preserve"><value>Official BDH settings</value></data>
+  <data name="BDHEnhancedControls_PluginProperties" xml:space="preserve"><value>Plugin properties</value></data>
+  <data name="BDHEnhancedControls_ExpandBlock" xml:space="preserve"><value>Expand or collapse</value></data>
+  <data name="BDHEnhancedControls_DownloadUpdate" xml:space="preserve"><value>Download update installer</value></data>
+  <data name="BDHEnhancedControls_InstallerUnavailable" xml:space="preserve"><value>Installer unavailable for this release</value></data>
+  <data name="BDHEnhancedControls_DownloadError" xml:space="preserve"><value>Unable to open the installer download.</value></data>
+  <data name="BDHEnhancedControls_FetchError" xml:space="preserve"><value>Unable to fetch</value></data>
+  <data name="BDHEnhancedControls_BindingsTab" xml:space="preserve"><value>Bindings</value></data>
+  <data name="BDHEnhancedControls_Increase" xml:space="preserve"><value>Increase {0}</value></data>
+  <data name="BDHEnhancedControls_Decrease" xml:space="preserve"><value>Decrease {0}</value></data>
+  <data name="BDHEnhancedControls_Enable" xml:space="preserve"><value>Enable {0}</value></data>
+  <data name="BDHEnhancedControls_Disable" xml:space="preserve"><value>Disable {0}</value></data>
+  <data name="BDHEnhancedControls_Toggle" xml:space="preserve"><value>Toggle {0}</value></data>
+  <data name="BDHEnhancedControls_ConditionActiveColumn" xml:space="preserve"><value>Active</value></data>
+  <data name="BDHEnhancedControls_ReorderCondition" xml:space="preserve"><value>Drag to reorder this condition</value></data>
+  <data name="BDHEnhancedControls_DefaultValue" xml:space="preserve"><value>Fallback value</value></data>
+  <data name="BDHEnhancedControls_FallbackValue" xml:space="preserve"><value>Fallback value</value></data>
+  <data name="BDHEnhancedControls_EnableByDefault" xml:space="preserve"><value>Enabled</value></data>
+  <data name="BDHEnhancedControls_CurrentValue" xml:space="preserve"><value>Current value</value></data>
+  <data name="BDHEnhancedControls_Unavailable" xml:space="preserve"><value>Unavailable</value></data>
+  <data name="BDHEnhancedControls_ActiveShifterMissing" xml:space="preserve"><value>The official BDH Active Shifter plugin could not be loaded. Install it and restart SimHub. See the SimHub log for details.</value></data>
+  <data name="BDHEnhancedControls_Enabled" xml:space="preserve"><value>Enabled</value></data>
+  <data name="BDHEnhancedControls_Disabled" xml:space="preserve"><value>Disabled</value></data>
+  <data name="BDHEnhancedControls_Conditions" xml:space="preserve"><value>Conditions</value></data>
+  <data name="BDHEnhancedControls_HapticsLabel" xml:space="preserve"><value>Haptics</value></data>
+  <data name="BDHEnhancedControls_ToggleDynamic" xml:space="preserve"><value>Toggle dynamic {0}</value></data>
+  <data name="BDHEnhancedControls_ReorderBlock" xml:space="preserve"><value>Drag to reorder this block</value></data>
+  <data name="BDHEnhancedControls_AutoUpdate" xml:space="preserve"><value>Auto-Update</value></data>
+  <data name="BDHEnhancedControls_ConditionColumn" xml:space="preserve"><value>Condition</value></data>
+  <data name="BDHEnhancedControls_ValueColumn" xml:space="preserve"><value>Value formula</value></data>
+  <data name="BDHEnhancedControls_Dynamic" xml:space="preserve"><value>Dynamic value</value></data>
+  <data name="BDHEnhancedControls_FormulaNumericHint" xml:space="preserve"><value>Enter a constant or formula returning a value from 0 to 1000.</value></data>
+  <data name="BDHEnhancedControls_FormulaBooleanHint" xml:space="preserve"><value>Enter a constant or formula returning true/false or 1/0.</value></data>
+  <data name="BDHEnhancedControls_ClutchBitingPoint" xml:space="preserve"><value>Clutch Biting Point</value></data>
+  <data name="BDHEnhancedControls_GrindingStrength" xml:space="preserve"><value>Grinding Strength</value></data>
+  <data name="BDHEnhancedControls_RetentionStrength" xml:space="preserve"><value>Retention Strength</value></data>
+  <data name="BDHEnhancedControls_UnengagedRpmStrength" xml:space="preserve"><value>Unengaged RPM Strength</value></data>
+  <data name="BDHEnhancedControls_EngagedRpmStrength" xml:space="preserve"><value>Engaged RPM Strength</value></data>
+  <data name="BDHEnhancedControls_SpringStrength" xml:space="preserve"><value>Spring Strength</value></data>
+  <data name="BDHEnhancedControls_Haptics" xml:space="preserve"><value>Haptics</value></data>
+  <data name="BDHEnhancedControls_ProfileDelete" xml:space="preserve"><value>Delete</value></data>
+  <data name="BDHEnhancedControls_ProfileDeleteConfirm" xml:space="preserve"><value>Delete profile &quot;{0}&quot;?</value></data>
+  <data name="BDHEnhancedControls_ProfileDeleted" xml:space="preserve"><value>Profile &quot;{0}&quot; deleted.</value></data>
+  <data name="BDHEnhancedControls_ProfileError" xml:space="preserve"><value>Profile operation failed: </value></data>
+  <data name="BDHEnhancedControls_ProfileFolder" xml:space="preserve"><value>Open folder</value></data>
+  <data name="BDHEnhancedControls_ProfileLoad" xml:space="preserve"><value>Load</value></data>
+  <data name="BDHEnhancedControls_ProfileLoaded" xml:space="preserve"><value>Profile &quot;{0}&quot; loaded.</value></data>
+  <data name="BDHEnhancedControls_ProfileMissing" xml:space="preserve"><value>Profile &quot;{0}&quot; does not exist.</value></data>
+  <data name="BDHEnhancedControls_ProfileName" xml:space="preserve"><value>Profile name</value></data>
+  <data name="BDHEnhancedControls_ProfileNameRequired" xml:space="preserve"><value>Enter or select a profile name.</value></data>
+  <data name="BDHEnhancedControls_ProfileOverwrite" xml:space="preserve"><value>Profile &quot;{0}&quot; already exists. Overwrite it?</value></data>
+  <data name="BDHEnhancedControls_ProfileSave" xml:space="preserve"><value>Save</value></data>
+  <data name="BDHEnhancedControls_ProfileSaved" xml:space="preserve"><value>Profile &quot;{0}&quot; saved.</value></data>
+  <data name="BDHEnhancedControls_ProfilesTitle" xml:space="preserve"><value>Profiles</value></data>
+  <data name="BDHEnhancedControls_ProfileDefault" xml:space="preserve"><value>Default</value></data>
+  <data name="BDHEnhancedControls_ProfileManage" xml:space="preserve"><value>Manage profiles</value></data>
+  <data name="BDHEnhancedControls_ProfileMigrationReview" xml:space="preserve"><value>Review the game, cars and automatic selection of imported profiles in the profiles manager.</value></data>
+  <data name="BDHEnhancedControls_ProfileMigrationDescription" xml:space="preserve"><value>Imported profile: review its game, cars and automatic selection.</value></data>
+  <data name="BDHEnhancedControls_AllCars" xml:space="preserve"><value>All cars</value></data>
+  <data name="BDHEnhancedControls_AllGames" xml:space="preserve"><value>All games</value></data>
+  <data name="BDHEnhancedControls_ProfileAutoLoad" xml:space="preserve"><value>Load automatically</value></data>
+  <data name="BDHEnhancedControls_ProfileCar" xml:space="preserve"><value>Car</value></data>
+  <data name="BDHEnhancedControls_ProfileGame" xml:space="preserve"><value>Game</value></data>
+</root>

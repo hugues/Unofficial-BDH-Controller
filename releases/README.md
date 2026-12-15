@@ -9,7 +9,7 @@ Informations propose ce téléchargement lorsqu'une version plus récente est di
 
 Installation manuelle avec le ZIP :
 
-1. **Fermer SimHub**, puis copier `User.BDHExternalControls.dll` dans le dossier d'installation SimHub :
+1. **Fermer SimHub**, puis copier `User.BDHEnhancedControls.dll` dans le dossier d'installation SimHub :
    ```
    C:\Program Files (x86)\SimHub\
    ```
@@ -18,12 +18,12 @@ Installation manuelle avec le ZIP :
 
 3. **Contenu de l'archive :**
    ```
-   User.BDHExternalControls.dll
-   User.BDHExternalControls.pdb  (optionnel, pour débogage)
-   fr/User.BDHExternalControls.resources.dll
-   Languages/User.BDHExternalControls.resx
-   Languages/User.BDHExternalControls.fr.resx
-   Installation-BDHExternalControls.txt
+   User.BDHEnhancedControls.dll
+   User.BDHEnhancedControls.pdb  (optionnel, pour débogage)
+   fr/User.BDHEnhancedControls.resources.dll
+   Languages/User.BDHEnhancedControls.resx
+   Languages/User.BDHEnhancedControls.fr.resx
+   Installation-BDHEnhancedControls.txt
    ```
 
 4. **Redémarrer SimHub** pour charger le plugin
@@ -32,11 +32,11 @@ Installation manuelle avec le ZIP :
 
 | Fichier | Description |
 |---------|-------------|
-| `User.BDHExternalControls.dll` | Plugin principal |
-| `User.BDHExternalControls.pdb` | Symboles de débogage |
-| `fr/User.BDHExternalControls.resources.dll` | Ressources localisées français |
+| `User.BDHEnhancedControls.dll` | Plugin principal |
+| `User.BDHEnhancedControls.pdb` | Symboles de débogage |
+| `fr/User.BDHEnhancedControls.resources.dll` | Ressources localisées français |
 | `Languages/` | Fichiers de langue SimHub |
-| `Installation-BDHExternalControls.txt` | Instructions d'installation |
+| `Installation-BDHEnhancedControls.txt` | Instructions d'installation |
 
 ## ⚙️ Prérequis
 
@@ -72,7 +72,7 @@ L'état de chaque bloc est restauré au prochain démarrage de SimHub.
 L'onglet **Propriétés** affiche les réglages BDH utilisés et les propriétés
 exposées par le plugin compagnon, avec leurs valeurs actualisées.
 Pour chaque paramètre, les propriétés SimHub sont regroupées sous
-`BdhExternalControlsPlugin.<Paramètre>.Dynamic`, `.Current` et `.Fallback`.
+`BDHEnhancedControlsPlugin.<Paramètre>.Dynamic`, `.Current` et `.Fallback`.
 Les anciens noms restent disponibles pour les formules et dashboards existants.
 
 ## 🔧 Paramètres configurables

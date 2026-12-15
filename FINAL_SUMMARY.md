@@ -2,7 +2,7 @@
 
 ## Mission accomplie ! ✅
 
-Vous avez demandé d'ajouter un onglet "Informations" au plugin BDH Enhanced Controls.
+Vous avez demandé d'ajouter un onglet "Informations" au plugin BDH Active Shifter – Enhanced Controls.
 
 **État** : ✅ **100% COMPLÈTE**
 
@@ -111,12 +111,12 @@ Repository: https://github.com/hugues/Unofficial-BDH-Controller
 
 ### Code source
 ```
-✏️ BdhExternalControlsPlugin.cs (+165 lignes)
+✏️ BDHEnhancedControlsPlugin.cs (+165 lignes)
    - Méthode CreateInformationsPanel() (~120 lignes)
    - Méthode LoadGitHubInformations() (~80 lignes)
    - Ajout de l'onglet dans GetWPFSettingsControl()
 
-✏️ BdhExternalControls.csproj (aucun changement)
+✏️ BDHEnhancedControls.csproj (aucun changement)
 ```
 
 ### Documentation complète
@@ -139,12 +139,12 @@ Repository: https://github.com/hugues/Unofficial-BDH-Controller
 ## 🚀 Package généré
 
 ```
-📦 User.BDHExternalControls_28f3ea5_2026-12-08_19-27-18.zip
+📦 User.BDHEnhancedControls_28f3ea5_2026-12-08_19-27-18.zip
 
 Contient:
-- User.BDHExternalControls.dll (63.5 KB)
-- fr\User.BDHExternalControls.resources.dll (8 KB)
-- User.BDHExternalControls.pdb (20.66 KB)
+- User.BDHEnhancedControls.dll (63.5 KB)
+- fr\User.BDHEnhancedControls.resources.dll (8 KB)
+- User.BDHEnhancedControls.pdb (20.66 KB)
 ```
 
 **Prêt à l'installation** ✅
@@ -155,7 +155,7 @@ Contient:
 
 Checklist rapide de vérification (dans SimHub) :
 
-1. [ ] Ouvrir les paramètres du plugin BDH Enhanced Controls
+1. [ ] Ouvrir les paramètres du plugin BDH Active Shifter – Enhanced Controls
 2. [ ] Vérifier que "Informations" est le premier onglet
 3. [ ] Vérifier l'affichage de la version locale "0.5.5.9" en vert
 4. [ ] Attendre 1-3 secondes pour le chargement GitHub

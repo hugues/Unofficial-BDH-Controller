@@ -12,7 +12,7 @@ using Newtonsoft.Json.Linq;
 using SimHub.Plugins;
 using SimHub.Plugins.OutputPlugins.Dash.GLCDTemplating;
 using SimHub.Plugins.ProfilesCommon;
-using User.BDHExternalControls;
+using User.BDHEnhancedControls;
 
 internal sealed class GameManagerProxy : RealProxy
 {
@@ -73,8 +73,8 @@ internal static class Program
         {
             string executable = Path.Combine(directory, "NativeProfileTests.exe");
             File.Copy(Assembly.GetExecutingAssembly().Location, executable);
-            File.Copy(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "User.BDHExternalControls.dll"),
-                Path.Combine(directory, "User.BDHExternalControls.dll"));
+            File.Copy(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "User.BDHEnhancedControls.dll"),
+                Path.Combine(directory, "User.BDHEnhancedControls.dll"));
             var start = new ProcessStartInfo(executable)
             {
                 UseShellExecute = false,
@@ -107,7 +107,7 @@ internal static class Program
             throw new InvalidOperationException("Run the tests from a clean output directory: " + data);
         }
 
-        string oldProfiles = Path.Combine(data, "BDHExternalControls", "Profiles");
+        string oldProfiles = Path.Combine(data, "BDHEnhancedControls", "Profiles");
         Directory.CreateDirectory(oldProfiles);
         string legacyPath = Path.Combine(oldProfiles, "Legacy.json");
         var oldProfile = new ParameterProfile { AutoLoad = true };
@@ -128,14 +128,14 @@ internal static class Program
             .SetValue(manager, new GameManagerProxy().GetTransparentProxy());
         typeof(PluginManager).GetField("Instance", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)
             .SetValue(null, manager);
-        var plugin = new BdhExternalControlsPlugin { PluginManager = manager };
+        var plugin = new BDHEnhancedControlsPlugin { PluginManager = manager };
         var flags = BindingFlags.Instance | BindingFlags.NonPublic;
-        var state = (DynamicSettings)typeof(BdhExternalControlsPlugin).GetField("_dynamicSettings", flags).GetValue(plugin);
+        var state = (DynamicSettings)typeof(BDHEnhancedControlsPlugin).GetField("_dynamicSettings", flags).GetValue(plugin);
         state.Values["Spring Strength"].IsExpanded = true;
         state.BlockOrder.Add("Spring Strength");
 
-        typeof(BdhExternalControlsPlugin).GetMethod("InitializeNativeProfiles", flags).Invoke(plugin, null);
-        var settings = (BdhNativeProfileSettings)typeof(BdhExternalControlsPlugin)
+        typeof(BDHEnhancedControlsPlugin).GetMethod("InitializeNativeProfiles", flags).Invoke(plugin, null);
+        var settings = (BdhNativeProfileSettings)typeof(BDHEnhancedControlsPlugin)
             .GetField("_nativeProfiles", flags).GetValue(plugin);
         Require(settings.LegacyMigrationComplete && settings.Profiles.Count == 1, "Legacy profile was not migrated.");
         Require(settings.Profiles[0].Settings == settings && settings.Profiles[0].MigrationNeedsReview,
@@ -163,7 +163,7 @@ internal static class Program
             "User.ActiveShifter.dll"));
         Type deviceType = official.GetType("User.ActiveShifter.DeviceSettings", true);
         object device = Activator.CreateInstance(deviceType);
-        typeof(BdhExternalControlsPlugin).GetMethod("UpdateDynamicSettings", flags).Invoke(plugin, new[] { device });
+        typeof(BDHEnhancedControlsPlugin).GetMethod("UpdateDynamicSettings", flags).Invoke(plugin, new[] { device });
         Require((int)deviceType.GetProperty("SpringStrength").GetValue(device) == 800,
             "A manual value from the selected profile was not applied to the shifter.");
         Require(state.Values["Spring Strength"].IsExpanded && state.BlockOrder[0] == "Spring Strength",
@@ -171,10 +171,10 @@ internal static class Program
         settings.CurrentProfile = first;
         settings.CurrentProfile = second;
         settings.CurrentProfile = first;
-        var engine = typeof(BdhExternalControlsPlugin).GetField("_formulaEngine", flags);
+        var engine = typeof(BDHEnhancedControlsPlugin).GetField("_formulaEngine", flags);
         engine.SetValue(plugin, Activator.CreateInstance(engine.FieldType));
         deviceType.GetProperty("SpringStrength").SetValue(device, 700);
-        typeof(BdhExternalControlsPlugin).GetMethod("UpdateDynamicSettings", flags).Invoke(plugin, new[] { device });
+        typeof(BDHEnhancedControlsPlugin).GetMethod("UpdateDynamicSettings", flags).Invoke(plugin, new[] { device });
         Require((int)deviceType.GetProperty("SpringStrength").GetValue(device) == 450,
             "A pending manual value replaced the new profile's dynamic value.");
 
@@ -186,15 +186,15 @@ internal static class Program
             ConditionFormula = new ExpressionValue("true", Interpreter.NCalc),
             ValueFormula = new ExpressionValue("true", Interpreter.NCalc)
         });
-        var toggleHaptics = typeof(BdhExternalControlsPlugin).GetMethod("ToggleHapticsValue", flags);
+        var toggleHaptics = typeof(BDHEnhancedControlsPlugin).GetMethod("ToggleHapticsValue", flags);
         toggleHaptics.Invoke(plugin, new[] { device });
         toggleHaptics.Invoke(plugin, new[] { device });
-        typeof(BdhExternalControlsPlugin).GetMethod("UpdateDynamicSettings", flags).Invoke(plugin, new[] { device });
+        typeof(BDHEnhancedControlsPlugin).GetMethod("UpdateDynamicSettings", flags).Invoke(plugin, new[] { device });
         Require((bool)deviceType.GetProperty("IsEnabled").GetValue(device) && !haptics.DefaultBoolean,
             "An active haptics condition did not take priority over its fallback.");
-        typeof(BdhExternalControlsPlugin).GetMethod("SetAutoUpdate", flags)
+        typeof(BDHEnhancedControlsPlugin).GetMethod("SetAutoUpdate", flags)
             .Invoke(plugin, new object[] { manager, "Haptics", false });
-        typeof(BdhExternalControlsPlugin).GetMethod("UpdateDynamicSettings", flags).Invoke(plugin, new[] { device });
+        typeof(BDHEnhancedControlsPlugin).GetMethod("UpdateDynamicSettings", flags).Invoke(plugin, new[] { device });
         Require(!(bool)deviceType.GetProperty("IsEnabled").GetValue(device),
             "Disabling dynamic haptics did not apply the fallback.");
         settings.CurrentProfile = second;
@@ -265,13 +265,13 @@ internal static class Program
         Require((int)second.Values["Spring Strength"]["DefaultValue"] == 800,
             "Automatic switching did not preserve the previous profile.");
 
-        var restarted = new BdhExternalControlsPlugin { PluginManager = manager };
-        typeof(BdhExternalControlsPlugin).GetMethod("InitializeNativeProfiles", flags).Invoke(restarted, null);
-        var reloaded = (BdhNativeProfileSettings)typeof(BdhExternalControlsPlugin)
+        var restarted = new BDHEnhancedControlsPlugin { PluginManager = manager };
+        typeof(BDHEnhancedControlsPlugin).GetMethod("InitializeNativeProfiles", flags).Invoke(restarted, null);
+        var reloaded = (BdhNativeProfileSettings)typeof(BDHEnhancedControlsPlugin)
             .GetField("_nativeProfiles", flags).GetValue(restarted);
         Require(reloaded.LegacyMigrationComplete && reloaded.Profiles.Count == 3,
             "Restarting lost profiles or repeated the legacy migration.");
-        var restartedState = (DynamicSettings)typeof(BdhExternalControlsPlugin)
+        var restartedState = (DynamicSettings)typeof(BDHEnhancedControlsPlugin)
             .GetField("_dynamicSettings", flags).GetValue(restarted);
         Require(restartedState.Values["Spring Strength"].DefaultValue == 950,
             "Restarting did not restore the active native profile.");
@@ -286,7 +286,7 @@ internal static class Program
 
         settings.RemoveProfile(targeted);
         var remaining = settings.CurrentProfile;
-        var loaded = (BdhNativeProfile)typeof(BdhExternalControlsPlugin)
+        var loaded = (BdhNativeProfile)typeof(BDHEnhancedControlsPlugin)
             .GetField("_loadedNativeProfile", flags).GetValue(plugin);
         Require(ReferenceEquals(remaining, loaded) && remaining != null &&
             state.Values["Spring Strength"].DefaultValue == (int)remaining.Values["Spring Strength"]["DefaultValue"],

@@ -6,7 +6,7 @@
     <SimHubInstallPath Condition="'$(SimHubInstallPath)' == ''">C:\Program Files (x86)\SimHub</SimHubInstallPath>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\BdhExternalControls.csproj" />
+    <ProjectReference Include="..\..\BDHEnhancedControls.csproj" />
     <Reference Include="SimHub.Plugins"><HintPath>$(SimHubInstallPath)\SimHub.Plugins.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="GameReaderCommon"><HintPath>$(SimHubInstallPath)\GameReaderCommon.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Newtonsoft.Json"><HintPath>$(SimHubInstallPath)\Newtonsoft.Json.dll</HintPath><Private>false</Private></Reference>

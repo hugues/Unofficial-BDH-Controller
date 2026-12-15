@@ -1,7 +1,7 @@
 # Function to build and package after commit
 # Add this to your PowerShell profile or use it manually
 
-function Build-BDHExternalControls {
+function Build-BDHEnhancedControls {
     param(
         [string]$ProjectPath = "C:\Users\Grruzh\Documents\BDH-Active RevEng"
     )
@@ -26,7 +26,7 @@ function Build-BDHExternalControls {
     Pop-Location
 }
 
-# Usage: Build-BDHExternalControls
-# Or: Build-BDHExternalControls -ProjectPath "C:\path\to\project"
+# Usage: Build-BDHEnhancedControls
+# Or: Build-BDHEnhancedControls -ProjectPath "C:\path\to\project"
 
-Export-ModuleMember -Function Build-BDHExternalControls
+Export-ModuleMember -Function Build-BDHEnhancedControls

@@ -12,10 +12,10 @@
 - Respect du paramètre global dans les fonctions de désactivation/restauration temporaire
 - Comportement: Si OFF, les haptiques restent désactivées peu importe la configuration
 
-**Fichier modifié:** BdhExternalControlsPlugin.cs
+**Fichier modifié:** BDHEnhancedControlsPlugin.cs
 
 **Impacts:**
-- Nouvelles localisations requises: BDHExternalControls_GlobalHapticsEnable
+- Nouvelles localisations requises: BDHEnhancedControls_GlobalHapticsEnable
 - UI: nouvelle section avant la section "Haptics"
 - Logique: à chaque évaluation de haptiques, multiplication par `_globalHapticsEnabled`
 
@@ -93,21 +93,21 @@ public sealed class Condition
 - Plus maintenable: pas de formules complexes imbriquées
 
 **Nouvelles localisations requises:**
-- BDHExternalControls_DefaultValue
-- BDHExternalControls_EnableByDefault
-- BDHExternalControls_Conditions
-- BDHExternalControls_AddCondition
-- BDHExternalControls_ConditionEnabled
-- BDHExternalControls_ConditionTest
-- BDHExternalControls_ValueFormula
-- BDHExternalControls_ValueFormulaBool
-- BDHExternalControls_Delete
+- BDHEnhancedControls_DefaultValue
+- BDHEnhancedControls_EnableByDefault
+- BDHEnhancedControls_Conditions
+- BDHEnhancedControls_AddCondition
+- BDHEnhancedControls_ConditionEnabled
+- BDHEnhancedControls_ConditionTest
+- BDHEnhancedControls_ValueFormula
+- BDHEnhancedControls_ValueFormulaBool
+- BDHEnhancedControls_Delete
 
 **Compatibilité:**
 - Classe `DynamicValue` conservée pour compatibilité avec les données sauvegardées
 - Les données existantes doivent être converties manuellement (TODO: ajouter une migration)
 
-**Fichier modifié:** BdhExternalControlsPlugin.cs
+**Fichier modifié:** BDHEnhancedControlsPlugin.cs
 
 ---
 

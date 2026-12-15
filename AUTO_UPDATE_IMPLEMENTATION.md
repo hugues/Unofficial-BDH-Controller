@@ -148,9 +148,9 @@ else
 
 ## Files Modified
 
-- `BdhExternalControlsPlugin.cs` - Core logic and UI implementation
-- `Languages/User.BDHExternalControls.resx` - English localizations
-- `Languages/User.BDHExternalControls.fr.resx` - French localizations
+- `BDHEnhancedControlsPlugin.cs` - Core logic and UI implementation
+- `Languages/User.BDHEnhancedControls.resx` - English localizations
+- `Languages/User.BDHEnhancedControls.fr.resx` - French localizations
 - `FEATURE_AUTO_UPDATE_TOGGLE.md` - Feature documentation
 
 ## Build Status
@@ -159,4 +159,4 @@ else
 ✅ No compilation errors
 ✅ All changes packaged correctly
 
-Package created: `User.BDHExternalControls_56ee2bc_2026-12-08_19-26-47.zip`
+Package created: `User.BDHEnhancedControls_56ee2bc_2026-12-08_19-26-47.zip`

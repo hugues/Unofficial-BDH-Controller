@@ -39,7 +39,7 @@ that exact name on the GitHub release, whose tag must match the plugin version
 - Uses SimHub's profiles manager to save and restore parameter settings (fallback values, conditions and
   dynamic mode). Input bindings, block order and expansion state are not part of profiles. Select or manage
   profiles at the top of the Settings page; automatic selection follows SimHub's best-match rules.
-  Existing JSON profiles in `PluginsData\BDHExternalControls\Profiles` are imported once and left untouched.
+  Existing JSON profiles in `PluginsData\BDHEnhancedControls\Profiles` are imported once and left untouched.
   Review each imported profile's game and car selections in the manager: the former car model text may not
   be the car ID expected by SimHub, and native automatic-selection rules differ from the previous ones.
   Native profiles are stored in SimHub's common plugin settings.

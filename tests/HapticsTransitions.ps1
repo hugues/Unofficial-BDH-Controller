@@ -3,7 +3,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$pluginPath = Join-Path (Split-Path -Parent $PSScriptRoot) 'bin\Release\net481\User.BDHExternalControls.dll'
+$pluginPath = Join-Path (Split-Path -Parent $PSScriptRoot) 'bin\Release\net481\User.BDHEnhancedControls.dll'
 if (-not (Test-Path -LiteralPath $pluginPath)) {
     throw "Build the plugin in Release mode before running this test: $pluginPath"
 }
@@ -17,9 +17,9 @@ if (-not (Test-Path -LiteralPath $pluginPath)) {
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 $assembly = [Reflection.Assembly]::LoadFrom($pluginPath)
 $official = [Reflection.Assembly]::LoadFrom((Join-Path $SimHubPath 'User.ActiveShifter.dll'))
-$pluginType = $assembly.GetType('User.BDHExternalControls.BdhExternalControlsPlugin', $true)
+$pluginType = $assembly.GetType('User.BDHEnhancedControls.BDHEnhancedControlsPlugin', $true)
 $settingsType = $official.GetType('User.ActiveShifter.DeviceSettings', $true)
-$conditionType = $assembly.GetType('User.BDHExternalControls.Condition', $true)
+$conditionType = $assembly.GetType('User.BDHEnhancedControls.Condition', $true)
 $flags = [Reflection.BindingFlags]'Instance,NonPublic'
 $settingsField = $pluginType.GetField('_dynamicSettings', $flags)
 $setDynamic = $pluginType.GetMethod('SetAutoUpdate', $flags)
@@ -103,8 +103,8 @@ if (-not $f.Device.IsEnabled) {
     throw 'A pending fallback overwrote a newer manual toggle.'
 }
 
-$profile = [Activator]::CreateInstance($assembly.GetType('User.BDHExternalControls.ParameterProfile', $true))
-$profileHaptics = [Activator]::CreateInstance($assembly.GetType('User.BDHExternalControls.ConditionalValue', $true))
+$profile = [Activator]::CreateInstance($assembly.GetType('User.BDHEnhancedControls.ParameterProfile', $true))
+$profileHaptics = [Activator]::CreateInstance($assembly.GetType('User.BDHEnhancedControls.ConditionalValue', $true))
 $profileHaptics.AutoUpdateEnabled = $false
 $profileHaptics.DefaultBoolean = $false
 $profile.Values.Add('Haptics', $profileHaptics)

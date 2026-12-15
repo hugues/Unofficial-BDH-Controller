@@ -1,5 +1,5 @@
 using System;
-using User.BDHExternalControls;
+using User.BDHEnhancedControls;
 
 internal static class Program
 {

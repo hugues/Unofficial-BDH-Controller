@@ -27,19 +27,19 @@ using Newtonsoft.Json.Linq;
 using User.ActiveShifter;
 using WoteverLocalization;
 
-namespace User.BDHExternalControls
+namespace User.BDHEnhancedControls
 {
-    [PluginName("BDH Enhanced Controls 0.6")]
-    [PluginDescription("Unofficial BDH H-Pattern Active Shifter enhanced integration into SimHub")]
+    [PluginName("BDH Active Shifter Enhanced Controls")]
+    [PluginDescription("Adds extra controls over your BDH Active Shifter")]
     [PluginAuthor("Hugues <hugues+simhub@hiegel.fr>")]
-    public sealed class BdhExternalControlsPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
+    public sealed class BDHEnhancedControlsPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
     {
         private const int MinimumSetting = 0;
         private const int MaximumSetting = 1000;
         private const int AdjustmentStep = 10;
-        private const string ConditionDragFormat = "BDHExternalControls.ConditionRow";
+        private const string ConditionDragFormat = "BDHEnhancedControls.ConditionRow";
         private const string PluginVersion = "0.6";
-        private const string CompatibleVersionPattern = "0.5.x";
+        private const string CompatibleVersionPattern = "0.5";
         private const string GitHubApiUrl = "https://api.github.com/repos/hugues/Unofficial-BDH-Controller";
         private const string GitHubRepoUrl = "https://github.com/hugues/Unofficial-BDH-Controller";
         private const string OfficialBdhPluginName = "BDH H-Pattern Active Shifter";
@@ -56,7 +56,7 @@ namespace User.BDHExternalControls
         private BdhNativeProfileSettings _nativeProfiles;
         private BdhNativeProfile _loadedNativeProfile;
 
-        static BdhExternalControlsPlugin()
+        static BDHEnhancedControlsPlugin()
         {
             ActiveConditionBackground.Freeze();
         }
@@ -78,7 +78,7 @@ namespace User.BDHExternalControls
             }
         }
 
-        public string LeftMenuTitle => "BDH Enhanced Controls";
+        public string LeftMenuTitle => "BDH Active Shifter Enhanced Controls";
 
         private Panel CreateInformationsPanel(PluginManager pluginManager)
         {
@@ -87,7 +87,7 @@ namespace User.BDHExternalControls
             // Titre
             var titleBlock = new TextBlock
             {
-                Text = SLoc.GetValue("BDHExternalControls_InformationsTitle", "BDH Enhanced Controls - Information"),
+                Text = SLoc.GetValue("BDHEnhancedControls_InformationsTitle", "BDH Active Shifter – Enhanced Controls - Information"),
                 FontSize = 18,
                 FontWeight = System.Windows.FontWeights.Bold,
                 Margin = new Thickness(0, 0, 0, 20)
@@ -98,7 +98,7 @@ namespace User.BDHExternalControls
             var localVersionSection = new StackPanel { Margin = new Thickness(0, 0, 0, 20) };
             var localVersionLabel = new TextBlock
             {
-                Text = SLoc.GetValue("BDHExternalControls_LocalVersion", "Local Plugin Version:"),
+                Text = SLoc.GetValue("BDHEnhancedControls_LocalVersion", "Local Plugin Version:"),
                 FontWeight = System.Windows.FontWeights.Bold,
                 Margin = new Thickness(0, 0, 0, 5)
             };
@@ -116,13 +116,13 @@ namespace User.BDHExternalControls
             var latestVersionSection = new StackPanel { Margin = new Thickness(0, 0, 0, 20) };
             var latestVersionLabel = new TextBlock
             {
-                Text = SLoc.GetValue("BDHExternalControls_LatestVersion", "Latest Available Version:"),
+                Text = SLoc.GetValue("BDHEnhancedControls_LatestVersion", "Latest Available Version:"),
                 FontWeight = System.Windows.FontWeights.Bold,
                 Margin = new Thickness(0, 0, 0, 5)
             };
             var latestVersionValue = new TextBlock
             {
-                Text = SLoc.GetValue("BDHExternalControls_Loading", "Loading..."),
+                Text = SLoc.GetValue("BDHEnhancedControls_Loading", "Loading..."),
                 Foreground = new SolidColorBrush(Colors.Orange),
                 FontSize = 14
             };
@@ -130,7 +130,7 @@ namespace User.BDHExternalControls
             latestVersionSection.Children.Add(latestVersionValue);
             var downloadButton = new Button
             {
-                Content = SLoc.GetValue("BDHExternalControls_DownloadUpdate", "Download update installer"),
+                Content = SLoc.GetValue("BDHEnhancedControls_DownloadUpdate", "Download update installer"),
                 HorizontalAlignment = HorizontalAlignment.Left,
                 Margin = new Thickness(0, 10, 0, 0),
                 Visibility = Visibility.Collapsed
@@ -142,13 +142,13 @@ namespace User.BDHExternalControls
             var officialPluginSection = new StackPanel { Margin = new Thickness(0, 0, 0, 20) };
             var officialPluginLabel = new TextBlock
             {
-                Text = SLoc.GetValue("BDHExternalControls_OfficialPlugin", "Official BDH Plugin:"),
+                Text = SLoc.GetValue("BDHEnhancedControls_OfficialPlugin", "Official BDH Plugin:"),
                 FontWeight = System.Windows.FontWeights.Bold,
                 Margin = new Thickness(0, 0, 0, 5)
             };
             var officialPluginValue = new TextBlock
             {
-                Text = SLoc.GetValue("BDHExternalControls_Checking", "Checking..."),
+                Text = SLoc.GetValue("BDHEnhancedControls_Checking", "Checking..."),
                 FontSize = 14
             };
             officialPluginSection.Children.Add(officialPluginLabel);
@@ -159,7 +159,7 @@ namespace User.BDHExternalControls
             var compatibilitySection = new StackPanel { Margin = new Thickness(0, 0, 0, 20) };
             var compatibilityLabel = new TextBlock
             {
-                Text = SLoc.GetValue("BDHExternalControls_CompatibleVersions", "Compatible Versions:"),
+                Text = SLoc.GetValue("BDHEnhancedControls_CompatibleVersions", "Compatible Versions:"),
                 FontWeight = System.Windows.FontWeights.Bold,
                 Margin = new Thickness(0, 0, 0, 5)
             };
@@ -176,7 +176,7 @@ namespace User.BDHExternalControls
             var linkSection = new StackPanel { Margin = new Thickness(0, 20, 0, 0) };
             var linkLabel = new TextBlock
             {
-                Text = SLoc.GetValue("BDHExternalControls_Repository", "Repository:"),
+                Text = SLoc.GetValue("BDHEnhancedControls_Repository", "Repository:"),
                 FontWeight = System.Windows.FontWeights.Bold,
                 Margin = new Thickness(0, 0, 0, 5)
             };
@@ -250,16 +250,16 @@ namespace User.BDHExternalControls
                                     }
                                     catch (Exception ex)
                                     {
-                                        SimHub.Logging.Current.Error($"BDH Enhanced Controls: Unable to open installer download: {ex.Message}");
-                                        MessageBox.Show(SLoc.GetValue("BDHExternalControls_DownloadError",
-                                            "Unable to open the installer download."), "BDH Enhanced Controls");
+                                        SimHub.Logging.Current.Error($"BDH Active Shifter – Enhanced Controls: Unable to open installer download: {ex.Message}");
+                                        MessageBox.Show(SLoc.GetValue("BDHEnhancedControls_DownloadError",
+                                            "Unable to open the installer download."), "BDH Active Shifter – Enhanced Controls");
                                     }
                                 };
                                 downloadButton.Visibility = Visibility.Visible;
                             }
                             else if (latestVersion > localVersion)
                             {
-                                latestVersionBlock.Text += " - " + SLoc.GetValue("BDHExternalControls_InstallerUnavailable",
+                                latestVersionBlock.Text += " - " + SLoc.GetValue("BDHEnhancedControls_InstallerUnavailable",
                                     "Installer unavailable for this release");
                             }
                         });
@@ -267,10 +267,10 @@ namespace User.BDHExternalControls
                 }
                 catch (Exception ex)
                 {
-                    SimHub.Logging.Current.Warn($"BDH Enhanced Controls: Unable to fetch latest release: {ex.Message}");
+                    SimHub.Logging.Current.Warn($"BDH Active Shifter – Enhanced Controls: Unable to fetch latest release: {ex.Message}");
                     Application.Current?.Dispatcher.Invoke(() =>
                     {
-                        latestVersionBlock.Text = SLoc.GetValue("BDHExternalControls_FetchError", "Unable to fetch");
+                        latestVersionBlock.Text = SLoc.GetValue("BDHEnhancedControls_FetchError", "Unable to fetch");
                         latestVersionBlock.Foreground = new SolidColorBrush(Colors.Orange);
                     });
                 }
@@ -330,7 +330,7 @@ namespace User.BDHExternalControls
                         Margin = new Thickness(24),
                         TextWrapping = TextWrapping.Wrap,
                         Text = SLoc.GetValue(
-                            "BDHExternalControls_ActiveShifterMissing",
+                            "BDHEnhancedControls_ActiveShifterMissing",
                             "The official BDH Active Shifter plugin could not be loaded. Install it and restart SimHub. See the SimHub log for details.")
                     }
                 };
@@ -371,7 +371,7 @@ namespace User.BDHExternalControls
             var tabs = new SHTabControl();
             tabs.Items.Add(new SHTabItem
             {
-                Header = SLoc.GetValue("BDHExternalControls_InformationsTab", "Informations"),
+                Header = SLoc.GetValue("BDHEnhancedControls_InformationsTab", "Informations"),
                 Content = new ScrollViewer
                 {
                     VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
@@ -381,7 +381,7 @@ namespace User.BDHExternalControls
             });
             tabs.Items.Add(new SHTabItem
             {
-                Header = SLoc.GetValue("BDHExternalControls_SettingsTab", "Settings"),
+                Header = SLoc.GetValue("BDHEnhancedControls_SettingsTab", "Settings"),
                 Content = new ScrollViewer
                 {
                     VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
@@ -391,7 +391,7 @@ namespace User.BDHExternalControls
             });
             tabs.Items.Add(new SHTabItem
             {
-                Header = SLoc.GetValue("BDHExternalControls_PropertiesTab", "Properties"),
+                Header = SLoc.GetValue("BDHEnhancedControls_PropertiesTab", "Properties"),
                 Content = new ScrollViewer
                 {
                     VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
@@ -449,9 +449,9 @@ namespace User.BDHExternalControls
             var official = new StackPanel { Margin = new Thickness(0, 0, 12, 0) };
             var companion = new StackPanel { Margin = new Thickness(12, 0, 0, 0) };
             official.Children.Add(CreateSectionHeading(
-                SLoc.GetValue("BDHExternalControls_OfficialProperties", "Official BDH settings")));
+                SLoc.GetValue("BDHEnhancedControls_OfficialProperties", "Official BDH settings")));
             companion.Children.Add(CreateSectionHeading(
-                SLoc.GetValue("BDHExternalControls_PluginProperties", "Plugin properties")));
+                SLoc.GetValue("BDHEnhancedControls_PluginProperties", "Plugin properties")));
             Grid.SetColumn(companion, 1);
             columns.Children.Add(official);
             columns.Children.Add(companion);
@@ -475,7 +475,7 @@ namespace User.BDHExternalControls
             var rows = new Dictionary<string, TextBlock>();
             var unavailable = new TextBlock
             {
-                Text = SLoc.GetValue("BDHExternalControls_Unavailable", "Unavailable"),
+                Text = SLoc.GetValue("BDHEnhancedControls_Unavailable", "Unavailable"),
                 TextWrapping = TextWrapping.Wrap
             };
             companion.Children.Add(unavailable);
@@ -487,7 +487,7 @@ namespace User.BDHExternalControls
                     return;
                 }
 
-                string prefix = nameof(BdhExternalControlsPlugin) + ".";
+                string prefix = nameof(BDHEnhancedControlsPlugin) + ".";
                 var names = GetDisplayedPropertyNames(pluginManager.GetAllPropertiesNames(), prefix);
                 bool changed = names.Count != rows.Count;
                 if (!changed)
@@ -505,7 +505,7 @@ namespace User.BDHExternalControls
                 {
                     companion.Children.Clear();
                     companion.Children.Add(CreateSectionHeading(
-                        SLoc.GetValue("BDHExternalControls_PluginProperties", "Plugin properties")));
+                        SLoc.GetValue("BDHEnhancedControls_PluginProperties", "Plugin properties")));
                     companion.Children.Add(unavailable);
                     rows.Clear();
                     foreach (string propertyName in names)
@@ -519,7 +519,7 @@ namespace User.BDHExternalControls
                 {
                     object value = pluginManager.GetPropertyValue(propertyName);
                     rows[propertyName].Text = value == null
-                        ? SLoc.GetValue("BDHExternalControls_Unavailable", "Unavailable")
+                        ? SLoc.GetValue("BDHEnhancedControls_Unavailable", "Unavailable")
                         : Convert.ToString(value, CultureInfo.CurrentCulture);
                 }
             });
@@ -573,7 +573,7 @@ namespace User.BDHExternalControls
         {
             TextBlock value = CreatePropertyRow(parent, name);
             refreshValues.Add(settings => value.Text = settings == null
-                ? SLoc.GetValue("BDHExternalControls_Unavailable", "Unavailable")
+                ? SLoc.GetValue("BDHEnhancedControls_Unavailable", "Unavailable")
                 : Convert.ToString(read(settings), CultureInfo.CurrentCulture));
         }
 
@@ -602,14 +602,14 @@ namespace User.BDHExternalControls
                                        ex is BadImageFormatException || ex is TypeLoadException)
             {
                 SimHub.Logging.Current.Error(
-                    "BDH Enhanced Controls: unable to load the official BDH Active Shifter plugin: " + ex.Message);
+                    "BDH Active Shifter – Enhanced Controls: unable to load the official BDH Active Shifter plugin: " + ex.Message);
                 _activeShifterAssemblyAvailable = false;
             }
 
             if (!_activeShifterAssemblyAvailable)
             {
                 SimHub.Logging.Current.Warn(
-                    "BDH Enhanced Controls: the official BDH Active Shifter plugin is unavailable. Install it and restart SimHub.");
+                    "BDH Active Shifter – Enhanced Controls: the official BDH Active Shifter plugin is unavailable. Install it and restart SimHub.");
                 this.AttachDelegate(name: "BdhPluginAvailable", valueProvider: () => false);
                 return;
             }
@@ -697,7 +697,7 @@ namespace User.BDHExternalControls
             RegisterAutoUpdateProperty("Engaged RPM Strength");
             RegisterAutoUpdateProperty("Spring Strength");
             RegisterAutoUpdateProperty("Haptics");
-            SimHub.Logging.Current.Info("BDH Enhanced Controls prototype started.");
+            SimHub.Logging.Current.Info("BDH Active Shifter – Enhanced Controls prototype started.");
         }
 
         private int _profileVersion;
@@ -773,18 +773,18 @@ namespace User.BDHExternalControls
             string localizationKey,
             Func<DeviceSettings, int> readCurrent)
         {
-            string title = SLoc.GetValue("BDHExternalControls_" + localizationKey, actionName);
+            string title = SLoc.GetValue("BDHEnhancedControls_" + localizationKey, actionName);
             var bindingPanel = new StackPanel();
             AddEditor(bindingPanel, "Increase " + actionName,
-                string.Format(SLoc.GetValue("BDHExternalControls_Increase", "Increase {0}"), title));
+                string.Format(SLoc.GetValue("BDHEnhancedControls_Increase", "Increase {0}"), title));
             AddEditor(bindingPanel, "Decrease " + actionName,
-                string.Format(SLoc.GetValue("BDHExternalControls_Decrease", "Decrease {0}"), title));
+                string.Format(SLoc.GetValue("BDHEnhancedControls_Decrease", "Decrease {0}"), title));
             AddEditor(bindingPanel, "Toggle Dynamic " + actionName,
-                string.Format(SLoc.GetValue("BDHExternalControls_ToggleDynamic", "Toggle dynamic mode for {0}"), title));
+                string.Format(SLoc.GetValue("BDHEnhancedControls_ToggleDynamic", "Toggle dynamic mode for {0}"), title));
             AddDynamicEditor(parent, actionName, title, false, settings => readCurrent(settings), true, refreshValues, bindingPanel);
         }
 
-        private const string BlockDragFormat = "BDHExternalControls.Block";
+        private const string BlockDragFormat = "BDHEnhancedControls.Block";
 
         private void AttachBlockDragDrop(Panel parent, Border block, FrameworkElement handle)
         {
@@ -892,21 +892,21 @@ namespace User.BDHExternalControls
 
         private void AddHapticsSection(Panel parent, List<Action<DeviceSettings>> refreshValues)
         {
-            string hapticsTitle = SLoc.GetValue("BDHExternalControls_HapticsLabel", "Haptics");
+            string hapticsTitle = SLoc.GetValue("BDHEnhancedControls_HapticsLabel", "Haptics");
             var hapticsBindings = new StackPanel();
 
             AddEditor(hapticsBindings, "Enable Haptics",
-                string.Format(SLoc.GetValue("BDHExternalControls_Enable", "Enable {0}"),
-                    SLoc.GetValue("BDHExternalControls_HapticsLabel", "Haptics")));
+                string.Format(SLoc.GetValue("BDHEnhancedControls_Enable", "Enable {0}"),
+                    SLoc.GetValue("BDHEnhancedControls_HapticsLabel", "Haptics")));
             AddEditor(hapticsBindings, "Disable Haptics",
-                string.Format(SLoc.GetValue("BDHExternalControls_Disable", "Disable {0}"),
-                    SLoc.GetValue("BDHExternalControls_HapticsLabel", "Haptics")));
+                string.Format(SLoc.GetValue("BDHEnhancedControls_Disable", "Disable {0}"),
+                    SLoc.GetValue("BDHEnhancedControls_HapticsLabel", "Haptics")));
             AddEditor(hapticsBindings, "Toggle Haptics",
-                string.Format(SLoc.GetValue("BDHExternalControls_Toggle", "Toggle {0}"),
-                    SLoc.GetValue("BDHExternalControls_HapticsLabel", "Haptics")));
+                string.Format(SLoc.GetValue("BDHEnhancedControls_Toggle", "Toggle {0}"),
+                    SLoc.GetValue("BDHEnhancedControls_HapticsLabel", "Haptics")));
             AddEditor(hapticsBindings, "Toggle Dynamic Haptics",
-                string.Format(SLoc.GetValue("BDHExternalControls_ToggleDynamic", "Toggle dynamic {0}"),
-                    SLoc.GetValue("BDHExternalControls_HapticsLabel", "Haptics")));
+                string.Format(SLoc.GetValue("BDHEnhancedControls_ToggleDynamic", "Toggle dynamic {0}"),
+                    SLoc.GetValue("BDHEnhancedControls_HapticsLabel", "Haptics")));
             
             AddDynamicEditor(parent, "Haptics", hapticsTitle,
                 true, settings => settings.IsEnabled, true, refreshValues, hapticsBindings);
@@ -1023,7 +1023,7 @@ namespace User.BDHExternalControls
                 ToggleButtonMargin = new Thickness(0),
                 ExpanderMargin = new Thickness(0),
                 ExpandedBottomSpacer = 0,
-                ToolTip = SLoc.GetValue("BDHExternalControls_ExpandBlock", "Expand or collapse")
+                ToolTip = SLoc.GetValue("BDHEnhancedControls_ExpandBlock", "Expand or collapse")
             };
             expand.SetBinding(Expander.IsExpandedProperty, new Binding("IsExpanded")
             {
@@ -1031,7 +1031,7 @@ namespace User.BDHExternalControls
                 Mode = BindingMode.TwoWay
             });
             System.Windows.Automation.AutomationProperties.SetName(expand, title + " - " +
-                SLoc.GetValue("BDHExternalControls_ExpandBlock", "Expand or collapse"));
+                SLoc.GetValue("BDHEnhancedControls_ExpandBlock", "Expand or collapse"));
             Grid.SetColumn(expand, 4);
             header.Children.Add(expand);
             heading.Margin = new Thickness(0, 0, 12, 0);
@@ -1053,10 +1053,10 @@ namespace User.BDHExternalControls
                 Background = Brushes.Transparent,
                 Margin = new Thickness(0, 0, 8, 0),
                 VerticalAlignment = VerticalAlignment.Center,
-                ToolTip = SLoc.GetValue("BDHExternalControls_ReorderBlock", "Drag to reorder this block")
+                ToolTip = SLoc.GetValue("BDHEnhancedControls_ReorderBlock", "Drag to reorder this block")
             };
             System.Windows.Automation.AutomationProperties.SetName(blockHandle,
-                title + " - " + SLoc.GetValue("BDHExternalControls_ReorderBlock", "Drag to reorder this block"));
+                title + " - " + SLoc.GetValue("BDHEnhancedControls_ReorderBlock", "Drag to reorder this block"));
             var titlePanel = new DockPanel { LastChildFill = true };
             DockPanel.SetDock(blockHandle, Dock.Left);
             titlePanel.Children.Add(blockHandle);
@@ -1103,9 +1103,9 @@ namespace User.BDHExternalControls
                 refreshState: out Action<bool> refreshToggle);
             refreshValues.Add(settings => refreshToggle(setting.AutoUpdateEnabled));
             
-            toggleSwitch.ToolTip = SLoc.GetValue("BDHExternalControls_AutoUpdate", "Auto-Update");
+            toggleSwitch.ToolTip = SLoc.GetValue("BDHEnhancedControls_AutoUpdate", "Auto-Update");
             System.Windows.Automation.AutomationProperties.SetName(toggleSwitch,
-                title + " - " + SLoc.GetValue("BDHExternalControls_AutoUpdate", "Auto-Update"));
+                title + " - " + SLoc.GetValue("BDHEnhancedControls_AutoUpdate", "Auto-Update"));
             autoUpdatePanel.Children.Add(toggleSwitch);
             autoUpdatePanel.Margin = new Thickness(12, 0, 0, 0);
             autoUpdatePanel.VerticalAlignment = VerticalAlignment.Center;
@@ -1128,7 +1128,7 @@ namespace User.BDHExternalControls
 
             var fallbackLabel = new TextBlock
             {
-                Text = SLoc.GetValue("BDHExternalControls_FallbackValue", "Fallback value"),
+                Text = SLoc.GetValue("BDHEnhancedControls_FallbackValue", "Fallback value"),
                 FontWeight = FontWeights.SemiBold,
                 HorizontalAlignment = HorizontalAlignment.Right,
                 VerticalAlignment = VerticalAlignment.Center,
@@ -1140,7 +1140,7 @@ namespace User.BDHExternalControls
             {
                 var defaultCheckBox = new CheckBox
                 {
-                    Content = SLoc.GetValue("BDHExternalControls_EnableByDefault", "Enable by default"),
+                    Content = SLoc.GetValue("BDHEnhancedControls_EnableByDefault", "Enable by default"),
                     IsChecked = setting.DefaultBoolean,
                     HorizontalAlignment = HorizontalAlignment.Left,
                     VerticalAlignment = VerticalAlignment.Center,
@@ -1276,12 +1276,12 @@ namespace User.BDHExternalControls
                     },
                     onToggle: () => ToggleHaptics(PluginManager?.GetPlugin<DevicePlugin>()?.Settings),
                     refreshState: out Action<bool> refreshValueToggle);
-                valueToggle.ToolTip = string.Format(SLoc.GetValue("BDHExternalControls_Toggle", "Toggle {0}"),
-                                                    SLoc.GetValue("BDHExternalControls_HapticsLabel", "Haptics"));
+                valueToggle.ToolTip = string.Format(SLoc.GetValue("BDHEnhancedControls_Toggle", "Toggle {0}"),
+                                                    SLoc.GetValue("BDHEnhancedControls_HapticsLabel", "Haptics"));
                 valueToggle.IsEnabled = setting.AutoUpdateEnabled || PluginManager?.GetPlugin<DevicePlugin>()?.Settings != null;
                 System.Windows.Automation.AutomationProperties.SetName(valueToggle,
-                    title + " - " + string.Format(SLoc.GetValue("BDHExternalControls_Toggle", "Toggle {0}"),
-                                                  SLoc.GetValue("BDHExternalControls_HapticsLabel", "Haptics")));
+                    title + " - " + string.Format(SLoc.GetValue("BDHEnhancedControls_Toggle", "Toggle {0}"),
+                                                  SLoc.GetValue("BDHEnhancedControls_HapticsLabel", "Haptics")));
                 Grid.SetColumn(valueToggle, 1);
                 valueToggle.HorizontalAlignment = HorizontalAlignment.Right;
                 valueToggle.Margin = new Thickness(0, 0, 12, 0);
@@ -1294,7 +1294,7 @@ namespace User.BDHExternalControls
 
                 var currentValue = new TextBlock
                 {
-                    Text = SLoc.GetValue("BDHExternalControls_Unavailable", "Unavailable"),
+                    Text = SLoc.GetValue("BDHEnhancedControls_Unavailable", "Unavailable"),
                     TextWrapping = TextWrapping.Wrap,
                     VerticalAlignment = VerticalAlignment.Center
                 };
@@ -1304,14 +1304,14 @@ namespace User.BDHExternalControls
                 {
                     if (requiresDevice && settings == null)
                     {
-                        currentValue.Text = SLoc.GetValue("BDHExternalControls_Unavailable", "Unavailable");
+                        currentValue.Text = SLoc.GetValue("BDHEnhancedControls_Unavailable", "Unavailable");
                         return;
                     }
 
                     object value = readCurrent(settings);
                     currentValue.Text = ((bool)value
-                        ? SLoc.GetValue("BDHExternalControls_Enabled", "Enabled")
-                        : SLoc.GetValue("BDHExternalControls_Disabled", "Disabled"));
+                        ? SLoc.GetValue("BDHEnhancedControls_Enabled", "Enabled")
+                        : SLoc.GetValue("BDHEnhancedControls_Disabled", "Disabled"));
                 });
             }
             else
@@ -1325,10 +1325,10 @@ namespace User.BDHExternalControls
                     IsEnabled = !setting.AutoUpdateEnabled,
                     VerticalAlignment = VerticalAlignment.Center,
                     Margin = new Thickness(0, 0, 12, 0),
-                    ToolTip = SLoc.GetValue("BDHExternalControls_CurrentValue", "Current value")
+                    ToolTip = SLoc.GetValue("BDHEnhancedControls_CurrentValue", "Current value")
                 };
                 System.Windows.Automation.AutomationProperties.SetName(slider,
-                    title + " - " + SLoc.GetValue("BDHExternalControls_CurrentValue", "Current value"));
+                    title + " - " + SLoc.GetValue("BDHEnhancedControls_CurrentValue", "Current value"));
                 Grid.SetColumn(slider, 1);
                 header.Children.Add(slider);
 
@@ -1357,7 +1357,7 @@ namespace User.BDHExternalControls
                     IsReadOnly = setting.AutoUpdateEnabled
                 };
                 System.Windows.Automation.AutomationProperties.SetName(currentTextBox,
-                    title + " - " + SLoc.GetValue("BDHExternalControls_CurrentValue", "Current value"));
+                    title + " - " + SLoc.GetValue("BDHEnhancedControls_CurrentValue", "Current value"));
                 Grid.SetColumn(currentTextBox, 1);
                 
                 var increaseCurrentButton = new Button
@@ -1491,7 +1491,7 @@ namespace User.BDHExternalControls
 
             conditionsSection.Children.Add(new TextBlock
             {
-                Text = SLoc.GetValue("BDHExternalControls_Conditions", "Conditions"),
+                Text = SLoc.GetValue("BDHEnhancedControls_Conditions", "Conditions"),
                 FontWeight = FontWeights.SemiBold,
                 Margin = new Thickness(0, 0, 0, 8)
             });
@@ -1499,14 +1499,14 @@ namespace User.BDHExternalControls
             var conditionHeaders = CreateConditionRow();
             var activeHeader = new TextBlock
             {
-                Text = SLoc.GetValue("BDHExternalControls_ConditionActiveColumn", "Active"),
+                Text = SLoc.GetValue("BDHEnhancedControls_ConditionActiveColumn", "Active"),
                 FontWeight = FontWeights.SemiBold
             };
             Grid.SetColumn(activeHeader, 1);
             conditionHeaders.Children.Add(activeHeader);
             var testHeader = new TextBlock
             {
-                Text = SLoc.GetValue("BDHExternalControls_ConditionColumn", "Condition"),
+                Text = SLoc.GetValue("BDHEnhancedControls_ConditionColumn", "Condition"),
                 FontWeight = FontWeights.SemiBold,
                 Margin = new Thickness(0, 0, 8, 0)
             };
@@ -1514,7 +1514,7 @@ namespace User.BDHExternalControls
             conditionHeaders.Children.Add(testHeader);
             var valueHeader = new TextBlock
             {
-                Text = SLoc.GetValue("BDHExternalControls_ValueColumn", "Value formula"),
+                Text = SLoc.GetValue("BDHEnhancedControls_ValueColumn", "Value formula"),
                 FontWeight = FontWeights.SemiBold,
                 Margin = new Thickness(0, 0, 8, 0)
             };
@@ -1542,7 +1542,7 @@ namespace User.BDHExternalControls
             
             var addConditionButton = new Button
             {
-                Content = SLoc.GetValue("BDHExternalControls_AddCondition", "Add condition"),
+                Content = SLoc.GetValue("BDHEnhancedControls_AddCondition", "Add condition"),
                 Margin = new Thickness(0, 4, 0, 0),
                 Padding = new Thickness(8, 4, 8, 4)
             };
@@ -1587,10 +1587,10 @@ namespace User.BDHExternalControls
                 TextAlignment = TextAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
                 HorizontalAlignment = HorizontalAlignment.Stretch,
-                ToolTip = SLoc.GetValue("BDHExternalControls_ReorderCondition", "Drag to reorder this condition")
+                ToolTip = SLoc.GetValue("BDHEnhancedControls_ReorderCondition", "Drag to reorder this condition")
             };
             System.Windows.Automation.AutomationProperties.SetName(dragHandle,
-                SLoc.GetValue("BDHExternalControls_ReorderCondition", "Drag to reorder this condition"));
+                SLoc.GetValue("BDHEnhancedControls_ReorderCondition", "Drag to reorder this condition"));
             Point dragStart = new Point();
             dragHandle.PreviewMouseLeftButtonDown += (sender, args) =>
             {
@@ -1665,11 +1665,11 @@ namespace User.BDHExternalControls
             {
                 IsChecked = condition.Enabled,
                 VerticalAlignment = VerticalAlignment.Center,
-                ToolTip = SLoc.GetValue("BDHExternalControls_ConditionEnabled", "Condition enabled")
+                ToolTip = SLoc.GetValue("BDHEnhancedControls_ConditionEnabled", "Condition enabled")
             };
             Grid.SetColumn(enableCheckBox, 1);
             System.Windows.Automation.AutomationProperties.SetName(enableCheckBox,
-                SLoc.GetValue("BDHExternalControls_ConditionEnabled", "Condition enabled"));
+                SLoc.GetValue("BDHEnhancedControls_ConditionEnabled", "Condition enabled"));
             enableCheckBox.Checked += (sender, args) =>
             {
                 lock (_hapticsLock)
@@ -1697,7 +1697,7 @@ namespace User.BDHExternalControls
                 HorizontalAlignment = HorizontalAlignment.Stretch,
                 VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(0, 0, 8, 0),
-                ToolTip = SLoc.GetValue("BDHExternalControls_ConditionTest", "Condition test (must return true/false)")
+                ToolTip = SLoc.GetValue("BDHEnhancedControls_ConditionTest", "Condition test (must return true/false)")
             };
             Grid.SetColumn(conditionPicker, 2);
             DependencyPropertyDescriptor.FromProperty(FormulaPickerBase.ExpressionProperty, typeof(FormulaPicker))
@@ -1721,8 +1721,8 @@ namespace User.BDHExternalControls
                 VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(0, 0, 8, 0),
                 ToolTip = isBoolean
-                    ? SLoc.GetValue("BDHExternalControls_ValueFormulaBool", "Value if condition is true (true/false or 1/0)")
-                    : SLoc.GetValue("BDHExternalControls_ValueFormula", "Value if condition is true (0-1000)")
+                    ? SLoc.GetValue("BDHEnhancedControls_ValueFormulaBool", "Value if condition is true (true/false or 1/0)")
+                    : SLoc.GetValue("BDHEnhancedControls_ValueFormula", "Value if condition is true (0-1000)")
             };
             Grid.SetColumn(valuePicker, 3);
             DependencyPropertyDescriptor.FromProperty(FormulaPickerBase.ExpressionProperty, typeof(FormulaPicker))
@@ -1738,7 +1738,7 @@ namespace User.BDHExternalControls
             
             var deleteButton = new Button
             {
-                Content = SLoc.GetValue("BDHExternalControls_Delete", "Delete"),
+                Content = SLoc.GetValue("BDHEnhancedControls_Delete", "Delete"),
                 Width = 80,
                 Margin = new Thickness(0, 0, 0, 0),
                 Padding = new Thickness(8, 4, 8, 4)
@@ -1957,7 +1957,7 @@ namespace User.BDHExternalControls
                 return null;
             }
 
-            return _formulaEngine.ParseValue(formula, () => "BDH Enhanced Controls: " + name);
+            return _formulaEngine.ParseValue(formula, () => "BDH Active Shifter – Enhanced Controls: " + name);
         }
 
         private static bool TryNumericValue(object value, out double number)
@@ -1993,7 +1993,7 @@ namespace User.BDHExternalControls
             if (!condition.ErrorReported)
             {
                 SimHub.Logging.Current.Error(
-                    "BDH Enhanced Controls: invalid condition for " + name + ": " + reason + ".");
+                    "BDH Active Shifter – Enhanced Controls: invalid condition for " + name + ": " + reason + ".");
                 condition.ErrorReported = true;
             }
         }
@@ -2003,7 +2003,7 @@ namespace User.BDHExternalControls
             if (!setting.ErrorReported)
             {
                 SimHub.Logging.Current.Error(
-                    "BDH Enhanced Controls: invalid dynamic value for " + name + ": " + reason + ".");
+                    "BDH Active Shifter – Enhanced Controls: invalid dynamic value for " + name + ": " + reason + ".");
                 setting.ErrorReported = true;
             }
         }
@@ -2014,7 +2014,7 @@ namespace User.BDHExternalControls
         }
 
         private static string ProfilesDirectory =>
-            Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "PluginsData", "BDHExternalControls", "Profiles");
+            Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "PluginsData", "BDHEnhancedControls", "Profiles");
 
         private JObject CaptureNativeProfileValues()
         {
@@ -2047,7 +2047,7 @@ namespace User.BDHExternalControls
                         if (!legacy.AutoLoad || !string.IsNullOrEmpty(legacy.Car))
                         {
                             SimHub.Logging.Current.Warn(
-                                "BDH Enhanced Controls: check automatic loading and the car selection of migrated profile \"" +
+                                "BDH Active Shifter – Enhanced Controls: check automatic loading and the car selection of migrated profile \"" +
                                 Path.GetFileNameWithoutExtension(path) + "\" in SimHub's profiles manager.");
                         }
                     }
@@ -2070,7 +2070,7 @@ namespace User.BDHExternalControls
             {
                 var profile = new BdhNativeProfile
                 {
-                    Name = SLoc.GetValue("BDHExternalControls_ProfileDefault", "Default"),
+                    Name = SLoc.GetValue("BDHEnhancedControls_ProfileDefault", "Default"),
                     Values = CaptureNativeProfileValues()
                 };
                 _nativeProfiles.AddProfile(profile, false);
@@ -2096,7 +2096,7 @@ namespace User.BDHExternalControls
             }
             catch (Exception exception) when (exception is JsonException || exception is InvalidOperationException)
             {
-                SimHub.Logging.Current.Error("BDH Enhanced Controls: invalid profile \"" +
+                SimHub.Logging.Current.Error("BDH Active Shifter – Enhanced Controls: invalid profile \"" +
                     profile.Name + "\": " + exception);
                 if (_loadedNativeProfile == null || !_nativeProfiles.Profiles.Contains(_loadedNativeProfile))
                 {
@@ -2200,7 +2200,7 @@ namespace User.BDHExternalControls
             var statusText = new TextBlock
             {
                 Text = status ?? (_nativeProfiles.Profiles.Any(profile => profile.MigrationNeedsReview)
-                    ? SLoc.GetValue("BDHExternalControls_ProfileMigrationReview",
+                    ? SLoc.GetValue("BDHEnhancedControls_ProfileMigrationReview",
                         "Review the game, cars and automatic selection of imported profiles in the profiles manager.")
                     : string.Empty),
                 Margin = new Thickness(0, 8, 0, 0),
@@ -2216,7 +2216,7 @@ namespace User.BDHExternalControls
             };
             var manageButton = new Button
             {
-                Content = SLoc.GetValue("BDHExternalControls_ProfileManage", "Manage profiles"),
+                Content = SLoc.GetValue("BDHEnhancedControls_ProfileManage", "Manage profiles"),
                 Height = 40,
                 Padding = new Thickness(12, 4, 12, 4)
             };
@@ -2229,14 +2229,14 @@ namespace User.BDHExternalControls
                     await manager.ShowDialogAsync(manageButton);
                     SaveNativeProfiles();
                     statusText.Text = _nativeProfiles.Profiles.Any(profile => profile.MigrationNeedsReview)
-                        ? SLoc.GetValue("BDHExternalControls_ProfileMigrationReview",
+                        ? SLoc.GetValue("BDHEnhancedControls_ProfileMigrationReview",
                             "Review the game, cars and automatic selection of imported profiles in the profiles manager.")
                         : string.Empty;
                 }
                 catch (Exception exception)
                 {
-                    SimHub.Logging.Current.Error("BDH Enhanced Controls: profile manager failed: " + exception);
-                    statusText.Text = SLoc.GetValue("BDHExternalControls_ProfileError", "Profile operation failed: ") + exception.Message;
+                    SimHub.Logging.Current.Error("BDH Active Shifter – Enhanced Controls: profile manager failed: " + exception);
+                    statusText.Text = SLoc.GetValue("BDHEnhancedControls_ProfileError", "Profile operation failed: ") + exception.Message;
                 }
             };
 
@@ -2282,7 +2282,7 @@ namespace User.BDHExternalControls
         {
             parent.Children.Add(new ControlsEditor
             {
-                ActionName = nameof(BdhExternalControlsPlugin) + "." + actionName,
+                ActionName = nameof(BDHEnhancedControlsPlugin) + "." + actionName,
                 FriendlyName = friendlyName
             });
         }
@@ -2470,7 +2470,7 @@ namespace User.BDHExternalControls
                 else if (settings == null)
                 {
                     SimHub.Logging.Current.Warn(
-                        "BDH Enhanced Controls: cannot toggle haptics because the BDH plugin is unavailable.");
+                        "BDH Active Shifter – Enhanced Controls: cannot toggle haptics because the BDH plugin is unavailable.");
                 }
                 else
                 {
@@ -2540,7 +2540,7 @@ namespace User.BDHExternalControls
             }
             catch (Exception ex)
             {
-                SimHub.Logging.Current.Error($"BDH Enhanced Controls: Failed to update official plugin setting {name}: {ex.Message}");
+                SimHub.Logging.Current.Error($"BDH Active Shifter – Enhanced Controls: Failed to update official plugin setting {name}: {ex.Message}");
             }
         }
 
@@ -2555,7 +2555,7 @@ namespace User.BDHExternalControls
                 if (bdhPlugin == null || bdhPlugin.Settings == null || bdhPlugin.DeviceController == null)
                 {
                     SimHub.Logging.Current.Error(
-                        "BDH Enhanced Controls: the BDH Active Shifter plugin is not available.");
+                        "BDH Active Shifter – Enhanced Controls: the BDH Active Shifter plugin is not available.");
                     return;
                 }
 
@@ -2574,21 +2574,21 @@ namespace User.BDHExternalControls
             if (bdhPlugin.DeviceController == null)
             {
                 SimHub.Logging.Current.Error(
-                    "BDH Enhanced Controls: cannot send " + settingName + " because the BDH device controller is unavailable.");
+                    "BDH Active Shifter – Enhanced Controls: cannot send " + settingName + " because the BDH device controller is unavailable.");
                 return false;
             }
 
             if (!bdhPlugin.DeviceController.IsConnected)
             {
                 SimHub.Logging.Current.Warn(
-                    "BDH Enhanced Controls: " + settingName + " changed, but the shifter is not connected.");
+                    "BDH Active Shifter – Enhanced Controls: " + settingName + " changed, but the shifter is not connected.");
                 return false;
             }
 
             if (!bdhPlugin.DeviceController.SendSettings())
             {
                 SimHub.Logging.Current.Error(
-                    "BDH Enhanced Controls: failed to send " + settingName + " to the shifter.");
+                    "BDH Active Shifter – Enhanced Controls: failed to send " + settingName + " to the shifter.");
                 return false;
             }
 

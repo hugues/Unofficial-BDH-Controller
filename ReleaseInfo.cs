@@ -4,7 +4,7 @@ using System.Runtime.Serialization;
 using System.Runtime.Serialization.Json;
 using System.Text;
 
-namespace User.BDHExternalControls
+namespace User.BDHEnhancedControls
 {
     [DataContract]
     internal sealed class ReleaseInfo

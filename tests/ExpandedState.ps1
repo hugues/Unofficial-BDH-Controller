@@ -3,7 +3,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$pluginPath = Join-Path (Split-Path -Parent $PSScriptRoot) 'bin\Release\net481\User.BDHExternalControls.dll'
+$pluginPath = Join-Path (Split-Path -Parent $PSScriptRoot) 'bin\Release\net481\User.BDHEnhancedControls.dll'
 if (-not (Test-Path -LiteralPath $pluginPath)) {
     throw "Build the plugin in Release mode before running this test: $pluginPath"
 }
@@ -21,8 +21,8 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 [Reflection.Assembly]::LoadFrom((Join-Path $SimHubPath 'Newtonsoft.Json.dll')) | Out-Null
 $assembly = [Reflection.Assembly]::LoadFrom($pluginPath)
 $official = [Reflection.Assembly]::LoadFrom((Join-Path $SimHubPath 'User.ActiveShifter.dll'))
-$pluginType = $assembly.GetType('User.BDHExternalControls.BdhExternalControlsPlugin', $true)
-$stateType = $assembly.GetType('User.BDHExternalControls.DynamicSettings', $true)
+$pluginType = $assembly.GetType('User.BDHEnhancedControls.BDHEnhancedControlsPlugin', $true)
+$stateType = $assembly.GetType('User.BDHEnhancedControls.DynamicSettings', $true)
 $deviceType = $official.GetType('User.ActiveShifter.DeviceSettings', $true)
 $flags = [Reflection.BindingFlags]'Instance,NonPublic'
 $stateField = $pluginType.GetField('_dynamicSettings', $flags)
@@ -105,8 +105,8 @@ if (-not $state.Values['Haptics'].DefaultBoolean) {
 $details = $layout.Children[1]
 $bindingPanel = $details.Children[1].Children[0]
 $names = @($bindingPanel.Children | ForEach-Object { $_.ActionName })
-if ($names -notcontains 'BdhExternalControlsPlugin.Toggle Haptics Value' -or
-    $names -notcontains 'BdhExternalControlsPlugin.Toggle Haptics') {
+if ($names -notcontains 'BDHEnhancedControlsPlugin.Toggle Haptics Value' -or
+    $names -notcontains 'BDHEnhancedControlsPlugin.Toggle Haptics') {
     throw 'The separate haptics value and dynamic bindings are missing.'
 }
 

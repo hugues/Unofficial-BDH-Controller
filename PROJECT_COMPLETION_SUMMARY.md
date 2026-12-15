@@ -46,16 +46,16 @@
 **4 packages ZIP créés automatiquement:**
 
 ```
-User.BDHExternalControls_97dc1c5_2026-12-06_22-20-18.zip  (24.47 KB)
-User.BDHExternalControls_0a809ec_2026-12-06_22-20-49.zip  (24.46 KB)
-User.BDHExternalControls_7d90378_2026-12-06_22-21-23.zip  (24.47 KB)
-User.BDHExternalControls_cf4d94f_2026-12-06_22-21-42.zip  (24.47 KB)
+User.BDHEnhancedControls_97dc1c5_2026-12-06_22-20-18.zip  (24.47 KB)
+User.BDHEnhancedControls_0a809ec_2026-12-06_22-20-49.zip  (24.46 KB)
+User.BDHEnhancedControls_7d90378_2026-12-06_22-21-23.zip  (24.47 KB)
+User.BDHEnhancedControls_cf4d94f_2026-12-06_22-21-42.zip  (24.47 KB)
 ```
 
 Chaque package contient:
-- ✅ `User.BDHExternalControls.dll` (39 KB)
-- ✅ `User.BDHExternalControls.pdb` (15 KB)
-- ✅ `fr/User.BDHExternalControls.resources.dll` (6.5 KB)
+- ✅ `User.BDHEnhancedControls.dll` (39 KB)
+- ✅ `User.BDHEnhancedControls.pdb` (15 KB)
+- ✅ `fr/User.BDHEnhancedControls.resources.dll` (6.5 KB)
 
 ---
 
@@ -105,7 +105,7 @@ build-and-package.bat
 **Option 3: Module PowerShell**
 ```powershell
 Import-Module Build-Helper.psm1
-Build-BDHExternalControls
+Build-BDHEnhancedControls
 ```
 
 **Option 4: Auto après chaque commit**
@@ -124,8 +124,8 @@ Chaque build génère:
 
 ```
 BDH-Active RevEng/
-├── 📄 BdhExternalControlsPlugin.cs          (Code source principal)
-├── 📄 BdhExternalControls.csproj            (Projet Visual Studio)
+├── 📄 BDHEnhancedControlsPlugin.cs          (Code source principal)
+├── 📄 BDHEnhancedControls.csproj            (Projet Visual Studio)
 │
 ├── 🔨 Build Scripts
 ├── 📄 build-and-package.ps1                 (PowerShell principal)
@@ -141,13 +141,13 @@ BDH-Active RevEng/
 │
 ├── 📦 Binaires
 ├── bin/Release/net48/
-│   ├── User.BDHExternalControls.dll
-│   ├── User.BDHExternalControls.pdb
-│   └── fr/User.BDHExternalControls.resources.dll
+│   ├── User.BDHEnhancedControls.dll
+│   ├── User.BDHEnhancedControls.pdb
+│   └── fr/User.BDHEnhancedControls.resources.dll
 │
 ├── 📦 Packages
 └── releases/
-    ├── User.BDHExternalControls_*.zip
+    ├── User.BDHEnhancedControls_*.zip
     ├── README.md
     ├── VERSION_HISTORY.md
     └── (4+ archives)

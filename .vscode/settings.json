@@ -1,5 +1,6 @@
 {
     "githubPullRequests.remotes": [
         "origin"
-    ]
+    ],
+    "search.useIgnoreFiles": true
 }

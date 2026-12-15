@@ -3,7 +3,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$pluginPath = Join-Path (Split-Path -Parent $PSScriptRoot) 'bin\Release\net481\User.BDHExternalControls.dll'
+$pluginPath = Join-Path (Split-Path -Parent $PSScriptRoot) 'bin\Release\net481\User.BDHEnhancedControls.dll'
 if (-not (Test-Path -LiteralPath $pluginPath)) {
     throw "Build the plugin in Release mode before running this test: $pluginPath"
 }
@@ -20,8 +20,8 @@ if (-not (Test-Path -LiteralPath $pluginPath)) {
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 $assembly = [Reflection.Assembly]::LoadFrom($pluginPath)
 $officialAssembly = [Reflection.Assembly]::LoadFrom((Join-Path $SimHubPath 'User.ActiveShifter.dll'))
-$pluginType = $assembly.GetType('User.BDHExternalControls.BdhExternalControlsPlugin', $true)
-$conditionType = $assembly.GetType('User.BDHExternalControls.Condition', $true)
+$pluginType = $assembly.GetType('User.BDHEnhancedControls.BDHEnhancedControlsPlugin', $true)
+$conditionType = $assembly.GetType('User.BDHEnhancedControls.Condition', $true)
 $settingsType = $officialAssembly.GetType('User.ActiveShifter.DeviceSettings', $true)
 $flags = [Reflection.BindingFlags]'Instance,NonPublic'
 $settingsField = $pluginType.GetField('_dynamicSettings', $flags)

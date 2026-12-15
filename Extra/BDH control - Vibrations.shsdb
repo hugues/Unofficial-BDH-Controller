@@ -19,17 +19,17 @@
         "OnLongPress": {},
         "OnRotateLeft": {
           "ActionMode": 2,
-          "SimHubActionName": "BdhExternalControlsPlugin.Decrease Engaged RPM Strength",
+          "SimHubActionName": "BDHEnhancedControlsPlugin.Decrease Engaged RPM Strength",
           "SimHubInputName": "Decrease BDH Unengaged RPM Strength"
         },
         "OnRotateRight": {
           "ActionMode": 2,
-          "SimHubActionName": "BdhExternalControlsPlugin.Increase Engaged RPM Strength",
+          "SimHubActionName": "BDHEnhancedControlsPlugin.Increase Engaged RPM Strength",
           "SimHubInputName": "Increase BDH Unengaged RPM Strength"
         },
         "HasActionOverrides": false,
         "TextExpression": {
-          "Expression": "[BdhExternalControlsPlugin.EngagedRevolutionsStrength]"
+          "Expression": "[BDHEnhancedControlsPlugin.EngagedRevolutionsStrength]"
         },
         "RichLabel": [
           {
@@ -38,7 +38,7 @@
           },
           {
             "Formula": {
-              "Expression": "(changed(1000, [BdhExternalControlsPlugin.Defaults.UnengagedRevolutionsStrength]) ?\r\n[BdhExternalControlsPlugin.Defaults.UnengagedRevolutionsStrength] :\r\n[BdhExternalControlsPlugin.UnengagedRevolutionsStrength])/1000"
+              "Expression": "(changed(1000, [BDHEnhancedControlsPlugin.Defaults.UnengagedRevolutionsStrength]) ?\r\n[BDHEnhancedControlsPlugin.Defaults.UnengagedRevolutionsStrength] :\r\n[BDHEnhancedControlsPlugin.UnengagedRevolutionsStrength])/1000"
             },
             "Format": "0%",
             "Size": 70.0
@@ -88,12 +88,12 @@
         "iconMode": 0,
         "OnRotateLeft": {
           "ActionMode": 2,
-          "SimHubActionName": "BdhExternalControlsPlugin.Decrease Engaged RPM Strength",
+          "SimHubActionName": "BDHEnhancedControlsPlugin.Decrease Engaged RPM Strength",
           "SimHubInputName": "Decrease BDH Engaged RPM Strength"
         },
         "OnRotateRight": {
           "ActionMode": 2,
-          "SimHubActionName": "BdhExternalControlsPlugin.Increase Engaged RPM Strength",
+          "SimHubActionName": "BDHEnhancedControlsPlugin.Increase Engaged RPM Strength",
           "SimHubInputName": "Increase BDH Engaged RPM Strength"
         },
         "ActionOverrides": [
@@ -102,7 +102,7 @@
         ],
         "HasActionOverrides": true,
         "TextExpression": {
-          "Expression": "[BdhExternalControlsPlugin.EngagedRevolutionsStrength]"
+          "Expression": "[BDHEnhancedControlsPlugin.EngagedRevolutionsStrength]"
         },
         "RichLabel": [
           {
@@ -111,7 +111,7 @@
           },
           {
             "Formula": {
-              "Expression": "(changed(1000, [BdhExternalControlsPlugin.Defaults.EngagedRevolutionsStrength]) ?\r\n[BdhExternalControlsPlugin.Defaults.EngagedRevolutionsStrength] :\r\n[BdhExternalControlsPlugin.EngagedRevolutionsStrength])/1000"
+              "Expression": "(changed(1000, [BDHEnhancedControlsPlugin.Defaults.EngagedRevolutionsStrength]) ?\r\n[BDHEnhancedControlsPlugin.Defaults.EngagedRevolutionsStrength] :\r\n[BDHEnhancedControlsPlugin.EngagedRevolutionsStrength])/1000"
             },
             "Format": "0%",
             "Size": 70.0
@@ -130,7 +130,7 @@
         "StateTitle": "Engaged",
         "DisplayStateTitle": "Engaged",
         "IsEnabledExpression": {
-          "Expression": "[Gear] != 'N' || [BdhExternalControlsPlugin.TemporaryHapticsDisableActive]"
+          "Expression": "[Gear] != 'N' || [BDHEnhancedControlsPlugin.TemporaryHapticsDisableActive]"
         },
         "IsConditional": true
       }

@@ -2,7 +2,7 @@
 
 ## 🎯 Objectif réalisé
 
-✅ **Ajout d'un onglet "Informations"** au plugin BDH Enhanced Controls avec :
+✅ **Ajout d'un onglet "Informations"** au plugin BDH Active Shifter – Enhanced Controls avec :
 - 📌 Nom du plugin et version locale
 - 🌐 Dernière version disponible sur GitHub
 - 🔍 Vérification du plugin officiel BDH
@@ -16,8 +16,8 @@
 ### Code source
 | Fichier | Changes | Status |
 |---------|---------|--------|
-| **BdhExternalControlsPlugin.cs** | +165 lignes | ✅ Compilé |
-| **BdhExternalControls.csproj** | Pas de changements | ✅ OK |
+| **BDHEnhancedControlsPlugin.cs** | +165 lignes | ✅ Compilé |
+| **BDHEnhancedControls.csproj** | Pas de changements | ✅ OK |
 
 ### Documentation créée
 | Fichier | Objet | Pages |
@@ -117,7 +117,7 @@ Lignes ajoutées : 165
 Lignes modifiées: 1
 Nouvelles méthodes: 2
 Nouvelles constantes: 5
-Namespace: User.BDHExternalControls
+Namespace: User.BDHEnhancedControls
 Framework: .NET 4.8.1
 ```
 
@@ -145,7 +145,7 @@ Références: System.Net, System.Threading.Tasks
 ```bash
 cd "C:\Users\Grruzh\Documents\BDH-Active RevEng"
 dotnet build --no-restore
-# Output: bin\Release\net481\User.BDHExternalControls.dll
+# Output: bin\Release\net481\User.BDHEnhancedControls.dll
 ```
 
 ### Package
@@ -153,13 +153,13 @@ dotnet build --no-restore
 # Automatique: build-and-package.ps1
 # Output: releases\BDHEnhancedControls-Setup.exe
 # Contient:
-# - User.BDHExternalControls.dll (62.5 KB)
-# - fr\User.BDHExternalControls.resources.dll (8 KB)
-# - User.BDHExternalControls.pdb (20.43 KB)
+# - User.BDHEnhancedControls.dll (62.5 KB)
+# - fr\User.BDHEnhancedControls.resources.dll (8 KB)
+# - User.BDHEnhancedControls.pdb (20.43 KB)
 ```
 
 ### Installation
-1. Copier `User.BDHExternalControls.dll` dans le dossier plugins SimHub
+1. Copier `User.BDHEnhancedControls.dll` dans le dossier plugins SimHub
 2. Redémarrer SimHub
 3. L'onglet "Informations" apparaît automatiquement
 
@@ -192,15 +192,15 @@ Toutes les chaînes sont localisables via le système `SLoc` :
 
 | Clé | Défaut |
 |-----|--------|
-| `BDHExternalControls_InformationsTab` | "Informations" |
-| `BDHExternalControls_InformationsTitle` | "BDH Enhanced Controls - Information" |
-| `BDHExternalControls_LocalVersion` | "Local Plugin Version:" |
-| `BDHExternalControls_LatestVersion` | "Latest Available Version:" |
-| `BDHExternalControls_Loading` | "Loading..." |
-| `BDHExternalControls_OfficialPlugin` | "Official BDH Plugin:" |
-| `BDHExternalControls_Checking` | "Checking..." |
-| `BDHExternalControls_CompatibleVersions` | "Compatible Versions:" |
-| `BDHExternalControls_Repository` | "Repository:" |
+| `BDHEnhancedControls_InformationsTab` | "Informations" |
+| `BDHEnhancedControls_InformationsTitle` | "BDH Active Shifter – Enhanced Controls - Information" |
+| `BDHEnhancedControls_LocalVersion` | "Local Plugin Version:" |
+| `BDHEnhancedControls_LatestVersion` | "Latest Available Version:" |
+| `BDHEnhancedControls_Loading` | "Loading..." |
+| `BDHEnhancedControls_OfficialPlugin` | "Official BDH Plugin:" |
+| `BDHEnhancedControls_Checking` | "Checking..." |
+| `BDHEnhancedControls_CompatibleVersions` | "Compatible Versions:" |
+| `BDHEnhancedControls_Repository` | "Repository:" |
 
 ---
 
@@ -285,7 +285,7 @@ L'onglet "Informations" est entièrement implémenté, compilé et documenté. I
 - ✅ Évolutions futures
 - ✅ Maintenance à long terme
 
-**Package généré** : `User.BDHExternalControls_76bc651_2026-12-08_19-25-23.zip`
+**Package généré** : `User.BDHEnhancedControls_76bc651_2026-12-08_19-25-23.zip`
 
 ---
 

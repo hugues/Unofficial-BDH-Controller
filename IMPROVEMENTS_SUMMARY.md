@@ -110,7 +110,7 @@ decreaseButton.Click += (sender, args) =>
 
 ### Code Source
 
-**Fichier:** `BdhExternalControlsPlugin.cs`
+**Fichier:** `BDHEnhancedControlsPlugin.cs`
 
 **Modifications:**
 - Lignes 735-742: Réorientation de `RegisterNumeric()`
@@ -224,12 +224,12 @@ Input Mapping:
 | 82b2e79 | 24.71 KB | 2026-12-06 23:50:08 | Code améliorations |
 | d33ed0c | 24.68 KB | 2026-12-06 23:51:06 | Code + Documentation |
 
-**Chemin:** `releases/User.BDHExternalControls_*.zip`
+**Chemin:** `releases/User.BDHEnhancedControls_*.zip`
 
 **Contenu de chaque ZIP:**
-- `User.BDHExternalControls.dll` (39.5 KB)
-- `User.BDHExternalControls.pdb` (15.55 KB)
-- `fr/User.BDHExternalControls.resources.dll` (6.5 KB)
+- `User.BDHEnhancedControls.dll` (39.5 KB)
+- `User.BDHEnhancedControls.pdb` (15.55 KB)
+- `fr/User.BDHEnhancedControls.resources.dll` (6.5 KB)
 
 ---
 
@@ -313,8 +313,8 @@ Triggers → ConditionalValue.DefaultValue
 
 1. **Installer le binaire**
    ```
-   releases/User.BDHExternalControls_d33ed0c_2026-12-06_23-51-06.zip
-   → Extraire dans Plugins/User.BDHExternalControls/
+   releases/User.BDHEnhancedControls_d33ed0c_2026-12-06_23-51-06.zip
+   → Extraire dans Plugins/User.BDHEnhancedControls/
    ```
 
 2. **Redémarrer SimHub**

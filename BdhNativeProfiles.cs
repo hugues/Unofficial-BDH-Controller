@@ -8,7 +8,7 @@ using SimHub.Plugins;
 using SimHub.Plugins.ProfilesCommon;
 using WoteverLocalization;
 
-namespace User.BDHExternalControls
+namespace User.BDHEnhancedControls
 {
     public sealed class BdhNativeProfile : ProfileBase<BdhNativeProfile, BdhNativeProfileSettings>, IProfile
     {
@@ -70,7 +70,7 @@ namespace User.BDHExternalControls
                 Name = name,
                 GameCode = legacy.Game,
                 MigrationNeedsReview = true,
-                Description = SLoc.GetValue("BDHExternalControls_ProfileMigrationDescription",
+                Description = SLoc.GetValue("BDHEnhancedControls_ProfileMigrationDescription",
                     "Imported profile: review its game, cars and automatic selection."),
                 Values = JObject.FromObject(legacy.Values)
             };
@@ -115,7 +115,7 @@ namespace User.BDHExternalControls
         [JsonIgnore]
         public Func<JObject> CaptureValues { get; set; }
 
-        public override string FileFilter => "BDH Enhanced Controls profile (*.json)|*.json";
+        public override string FileFilter => "BDH Active Shifter – Enhanced Controls profile (*.json)|*.json";
         public override string FileExtension => ".json";
 
         public override void InitProfile(BdhNativeProfile profile)

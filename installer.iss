@@ -7,7 +7,7 @@
 
 [Setup]
 AppId={{E811B47A-44B2-4E9D-9612-2E2357FA4C8E}
-AppName=BDH Enhanced Controls
+AppName=BDH Active Shifter – Enhanced Controls
 AppVersion={#PluginVersion}
 DefaultDirName={autopf32}\SimHub
 DisableProgramGroupPage=yes
@@ -15,7 +15,7 @@ UsePreviousAppDir=no
 Uninstallable=no
 PrivilegesRequired=admin
 OutputDir={#OutputDir}
-OutputBaseFilename=BDHEnhancedControls-Setup
+OutputBaseFilename=BDH-ActiveShifter-EnhancedControls-{#PluginVersion}-Setup
 Compression=lzma2
 SolidCompression=yes
 CloseApplications=yes
@@ -26,11 +26,11 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "french"; MessagesFile: "compiler:Languages\French.isl"
 
 [Files]
-Source: "bin\Release\net481\User.BDHExternalControls.dll"; DestDir: "{app}"; Flags: ignoreversion
-Source: "bin\Release\net481\User.BDHExternalControls.pdb"; DestDir: "{app}"; Flags: ignoreversion
-Source: "bin\Release\net481\fr\User.BDHExternalControls.resources.dll"; DestDir: "{app}\fr"; Flags: ignoreversion
-Source: "Languages\User.BDHExternalControls.resx"; DestDir: "{app}\Languages"; Flags: ignoreversion
-Source: "Languages\User.BDHExternalControls.fr.resx"; DestDir: "{app}\Languages"; Flags: ignoreversion
+Source: "bin\Release\net481\User.BDHEnhancedControls.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "bin\Release\net481\User.BDHEnhancedControls.pdb"; DestDir: "{app}"; Flags: ignoreversion
+Source: "bin\Release\net481\fr\User.BDHEnhancedControls.resources.dll"; DestDir: "{app}\fr"; Flags: ignoreversion
+Source: "Languages\User.BDHEnhancedControls.resx"; DestDir: "{app}\Languages"; Flags: ignoreversion
+Source: "Languages\User.BDHEnhancedControls.fr.resx"; DestDir: "{app}\Languages"; Flags: ignoreversion
 
 [Run]
 Filename: "{app}\SimHubWPF.exe"; Flags: nowait runasoriginaluser

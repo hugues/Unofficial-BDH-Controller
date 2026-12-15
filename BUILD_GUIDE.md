@@ -3,9 +3,9 @@
 ## Overview
 
 Le script de packaging compile les binaires et produit un installateur Windows. Il inclut notamment :
-- `User.BDHExternalControls.dll` - Plugin principal
-- `User.BDHExternalControls.pdb` - Symboles de débogage
-- `fr/User.BDHExternalControls.resources.dll` - Ressources de localisation française
+- `User.BDHEnhancedControls.dll` - Plugin principal
+- `User.BDHEnhancedControls.pdb` - Symboles de débogage
+- `fr/User.BDHEnhancedControls.resources.dll` - Ressources de localisation française
 
 Le plugin cible .NET Framework 4.8.1, requis sur la machine qui exécute SimHub.
 Pour compiler, installez un SDK .NET et les assemblies de référence .NET Framework 4.8.1.
@@ -42,7 +42,7 @@ Importez et utilisez la fonction helper:
 
 ```powershell
 Import-Module "C:\Users\Grruzh\Documents\BDH-Active RevEng\Build-Helper.psm1"
-Build-BDHExternalControls
+Build-BDHEnhancedControls
 ```
 
 ### Option 4: Après chaque commit (Automatique via Git Hook)
@@ -67,10 +67,10 @@ BDH-Active RevEng/
 ├── bin/
 │   └── Release/
 │       └── net481/
-│           ├── User.BDHExternalControls.dll
-│           ├── User.BDHExternalControls.pdb
+│           ├── User.BDHEnhancedControls.dll
+│           ├── User.BDHEnhancedControls.pdb
 │           └── fr/
-│               └── User.BDHExternalControls.resources.dll
+│               └── User.BDHEnhancedControls.resources.dll
 └── ...
 ```
 

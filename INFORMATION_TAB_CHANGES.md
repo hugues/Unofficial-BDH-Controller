@@ -1,11 +1,11 @@
 # Onglet "Informations" - Résumé des modifications
 
 ## Résumé
-Un nouvel onglet **"Informations"** a été ajouté au plugin BDH Enhanced Controls. Cet onglet affiche des informations essentielles sur le plugin et sa compatibilité.
+Un nouvel onglet **"Informations"** a été ajouté au plugin BDH Active Shifter – Enhanced Controls. Cet onglet affiche des informations essentielles sur le plugin et sa compatibilité.
 
 ## Modifications apportées
 
-### 1. Fichier `BdhExternalControlsPlugin.cs`
+### 1. Fichier `BDHEnhancedControlsPlugin.cs`
 
 #### Ajouts d'imports
 - `using System.Net;` - Pour WebClient (récupération de données depuis GitHub)
@@ -22,7 +22,7 @@ private const string OfficialBdhPluginName = "BDH H-Pattern Active Shifter";
 
 #### Nouvelle méthode `CreateInformationsPanel()` (lignes ~79-195)
 Crée le panneau UI contenant :
-- **Titre** : "BDH Enhanced Controls - Information"
+- **Titre** : "BDH Active Shifter – Enhanced Controls - Information"
 - **Version locale du plugin** : Affiche la version actuelle en vert
 - **Dernière version disponible** : Charge depuis GitHub (vert si compatible 0.5.x, rouge sinon)
 - **Plugin officiel BDH** : Vérifie la présence du plugin officiel et affiche sa version
@@ -40,7 +40,7 @@ Charge asynchroniquement les informations depuis GitHub API :
 #### Modification de `GetWPFSettingsControl()` (ligne ~114)
 L'onglet "Informations" est ajouté en premier dans le TabControl, suivi par les onglets "Settings" et "Bindings" existants.
 
-### 2. Fichier `BdhExternalControls.csproj`
+### 2. Fichier `BDHEnhancedControls.csproj`
 
 Aucune dépendance externe n'a été ajoutée. Le projet utilise uniquement les APIs standard .NET Framework 4.8.1 déjà disponibles (System.Net.WebClient, System.Threading.Tasks, etc.).
 
@@ -60,15 +60,15 @@ Aucune dépendance externe n'a été ajoutée. Le projet utilise uniquement les 
 ## Localisation
 
 Les chaînes suivantes peuvent être localisées via le système `SLoc` :
-- `BDHExternalControls_InformationsTab` = "Informations"
-- `BDHExternalControls_InformationsTitle` = "BDH Enhanced Controls - Information"
-- `BDHExternalControls_LocalVersion` = "Local Plugin Version:"
-- `BDHExternalControls_LatestVersion` = "Latest Available Version:"
-- `BDHExternalControls_Loading` = "Loading..."
-- `BDHExternalControls_OfficialPlugin` = "Official BDH Plugin:"
-- `BDHExternalControls_Checking` = "Checking..."
-- `BDHExternalControls_CompatibleVersions` = "Compatible Versions:"
-- `BDHExternalControls_Repository` = "Repository:"
+- `BDHEnhancedControls_InformationsTab` = "Informations"
+- `BDHEnhancedControls_InformationsTitle` = "BDH Active Shifter – Enhanced Controls - Information"
+- `BDHEnhancedControls_LocalVersion` = "Local Plugin Version:"
+- `BDHEnhancedControls_LatestVersion` = "Latest Available Version:"
+- `BDHEnhancedControls_Loading` = "Loading..."
+- `BDHEnhancedControls_OfficialPlugin` = "Official BDH Plugin:"
+- `BDHEnhancedControls_Checking` = "Checking..."
+- `BDHEnhancedControls_CompatibleVersions` = "Compatible Versions:"
+- `BDHEnhancedControls_Repository` = "Repository:"
 
 ## Compatibilité
 

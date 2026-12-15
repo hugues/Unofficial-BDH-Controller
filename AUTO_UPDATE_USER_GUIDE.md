@@ -62,7 +62,7 @@ Some properties dynamic, some manual:
 Use the toggle in each property header or the assignable **Toggle Dynamic**
 action to enable or disable dynamic updates. **Toggle Haptics** switches
 dynamic haptics. For each parameter, the SimHub properties
-`BdhExternalControlsPlugin.<Parameter>.Dynamic`, `.Current` and `.Fallback`
+`BDHEnhancedControlsPlugin.<Parameter>.Dynamic`, `.Current` and `.Fallback`
 expose its dynamic state, current value and fallback value. The former property
 names, including `AutoUpdateEnabled.[PropertyName]`, remain available.
 

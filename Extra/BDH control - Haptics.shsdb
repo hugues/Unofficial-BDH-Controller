@@ -27,7 +27,7 @@
         "Bindings": {
           "Visible": {
             "Formula": {
-              "Expression": "[BdhExternalControlsPlugin.TemporaryHapticsDisableActive]"
+              "Expression": "[BDHEnhancedControlsPlugin.TemporaryHapticsDisableActive]"
             }
           }
         }
@@ -50,7 +50,7 @@
         "Bindings": {
           "FillColor": {
             "Formula": {
-              "Expression": "maptwocolors(\r\nabs(\r\n\t([JoystickPlugin.vJoy_Device_Z]/65536) - [BdhExternalControlsPlugin.ClutchBitingPoint]/1000),\r\n0, 0.5,\r\n'#ff0', '#0000')"
+              "Expression": "maptwocolors(\r\nabs(\r\n\t([JoystickPlugin.vJoy_Device_Z]/65536) - [BDHEnhancedControlsPlugin.ClutchBitingPoint]/1000),\r\n0, 0.5,\r\n'#ff0', '#0000')"
             }
           }
         }
@@ -90,7 +90,7 @@
         "iconMode": 0,
         "OnPress": {
           "ActionMode": 2,
-          "SimHubActionName": "BdhExternalControlsPlugin.Toggle Haptics",
+          "SimHubActionName": "BDHEnhancedControlsPlugin.Toggle Haptics",
           "SimHubInputName": "BDH Active H-Shifter Pattern - Toggle Haptics"
         },
         "OnShortPress": {},
@@ -160,7 +160,7 @@
         "StateTitle": "Button state",
         "DisplayStateTitle": "Button state",
         "IsEnabledExpression": {
-          "Expression": "![BdhExternalControlsPlugin.HapticsEnabled] &&\r\n!changed(10000, [BdhExternalControlsPlugin.HapticsEnabled])"
+          "Expression": "![BDHEnhancedControlsPlugin.HapticsEnabled] &&\r\n!changed(10000, [BDHEnhancedControlsPlugin.HapticsEnabled])"
         },
         "IsConditional": true
       },
@@ -187,7 +187,7 @@
         "StateTitle": "Button state",
         "DisplayStateTitle": "Button state",
         "IsEnabledExpression": {
-          "Expression": "![BdhExternalControlsPlugin.Defaults.GlobalHapticsEnable]"
+          "Expression": "![BDHEnhancedControlsPlugin.Defaults.GlobalHapticsEnable]"
         },
         "IsConditional": true
       }

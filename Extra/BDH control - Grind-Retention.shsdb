@@ -19,17 +19,17 @@
         "OnLongPress": {},
         "OnRotateLeft": {
           "ActionMode": 2,
-          "SimHubActionName": "BdhExternalControlsPlugin.Decrease Grinding Strength",
+          "SimHubActionName": "BDHEnhancedControlsPlugin.Decrease Grinding Strength",
           "SimHubInputName": "Decrease BDH Grinding Strenght"
         },
         "OnRotateRight": {
           "ActionMode": 2,
-          "SimHubActionName": "BdhExternalControlsPlugin.Increase Grinding Strength",
+          "SimHubActionName": "BDHEnhancedControlsPlugin.Increase Grinding Strength",
           "SimHubInputName": "Increase BDH Grinding Strenght"
         },
         "HasActionOverrides": false,
         "TextExpression": {
-          "Expression": "[BdhExternalControlsPlugin.EngagedRevolutionsStrength]"
+          "Expression": "[BDHEnhancedControlsPlugin.EngagedRevolutionsStrength]"
         },
         "RichLabel": [
           {
@@ -38,7 +38,7 @@
           },
           {
             "Formula": {
-              "Expression": "(changed(1000, [BdhExternalControlsPlugin.Defaults.GrindingStrength]) ?\r\n[BdhExternalControlsPlugin.Defaults.GrindingStrength] :\r\n[BdhExternalControlsPlugin.GrindingStrength])/1000"
+              "Expression": "(changed(1000, [BDHEnhancedControlsPlugin.Defaults.GrindingStrength]) ?\r\n[BDHEnhancedControlsPlugin.Defaults.GrindingStrength] :\r\n[BDHEnhancedControlsPlugin.GrindingStrength])/1000"
             },
             "Format": "0%",
             "Size": 70.0
@@ -88,12 +88,12 @@
         "iconMode": 0,
         "OnRotateLeft": {
           "ActionMode": 2,
-          "SimHubActionName": "BdhExternalControlsPlugin.Decrease Retention Strength",
+          "SimHubActionName": "BDHEnhancedControlsPlugin.Decrease Retention Strength",
           "SimHubInputName": "Decrease BDH Retention Strenght"
         },
         "OnRotateRight": {
           "ActionMode": 2,
-          "SimHubActionName": "BdhExternalControlsPlugin.Increase Retention Strength",
+          "SimHubActionName": "BDHEnhancedControlsPlugin.Increase Retention Strength",
           "SimHubInputName": "Increase BDH Retention Strenght"
         },
         "ActionOverrides": [
@@ -102,7 +102,7 @@
         ],
         "HasActionOverrides": true,
         "TextExpression": {
-          "Expression": "[BdhExternalControlsPlugin.EngagedRevolutionsStrength]"
+          "Expression": "[BDHEnhancedControlsPlugin.EngagedRevolutionsStrength]"
         },
         "RichLabel": [
           {
@@ -111,7 +111,7 @@
           },
           {
             "Formula": {
-              "Expression": "(changed(1000, [BdhExternalControlsPlugin.Defaults.RetentionStrength]) ?\r\n[BdhExternalControlsPlugin.Defaults.RetentionStrength] :\r\n[BdhExternalControlsPlugin.RetentionStrength])/1000"
+              "Expression": "(changed(1000, [BDHEnhancedControlsPlugin.Defaults.RetentionStrength]) ?\r\n[BDHEnhancedControlsPlugin.Defaults.RetentionStrength] :\r\n[BDHEnhancedControlsPlugin.RetentionStrength])/1000"
             },
             "Format": "0%",
             "Size": 70.0
@@ -130,7 +130,7 @@
         "StateTitle": "Button state",
         "DisplayStateTitle": "Button state",
         "IsEnabledExpression": {
-          "Expression": "[Gear] != 'N' || [BdhExternalControlsPlugin.TemporaryHapticsDisableActive]"
+          "Expression": "[Gear] != 'N' || [BDHEnhancedControlsPlugin.TemporaryHapticsDisableActive]"
         },
         "IsConditional": true
       }

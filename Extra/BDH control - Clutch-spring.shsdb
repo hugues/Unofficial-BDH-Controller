@@ -73,7 +73,7 @@
         "Bindings": {
           "Value": {
             "Formula": {
-              "Expression": "[BdhExternalControlsPlugin.ClutchBitingPoint]"
+              "Expression": "[BDHEnhancedControlsPlugin.ClutchBitingPoint]"
             }
           }
         }
@@ -116,7 +116,7 @@
         "Bindings": {
           "FillColor": {
             "Formula": {
-              "Expression": "maptwocolors(\r\nabs([Clutch]-([BdhExternalControlsPlugin.ClutchBitingPoint]/1000),\r\n0, .05, '#f00', '#ff0'\r\n)"
+              "Expression": "maptwocolors(\r\nabs([Clutch]-([BDHEnhancedControlsPlugin.ClutchBitingPoint]/1000),\r\n0, .05, '#f00', '#ff0'\r\n)"
             }
           },
           "Value": {
@@ -164,7 +164,7 @@
         "Bindings": {
           "FillColor": {
             "Formula": {
-              "Expression": "maptwocolors(\r\nabs(([JoystickPlugin.vJoy_Device_Z] / 65535) - \r\n([BdhExternalControlsPlugin.ClutchBitingPoint]/1000)),\r\n0, .05, '#f00', '#ff0'\r\n)"
+              "Expression": "maptwocolors(\r\nabs(([JoystickPlugin.vJoy_Device_Z] / 65535) - \r\n([BDHEnhancedControlsPlugin.ClutchBitingPoint]/1000)),\r\n0, .05, '#f00', '#ff0'\r\n)"
             }
           },
           "Value": {
@@ -193,7 +193,7 @@
         "Bindings": {
           "Visible": {
             "Formula": {
-              "Expression": "[Clutch] >= ([BdhExternalControlsPlugin.ClutchBitingPoint]/10)"
+              "Expression": "[Clutch] >= ([BDHEnhancedControlsPlugin.ClutchBitingPoint]/10)"
             }
           }
         }
@@ -210,17 +210,17 @@
         "OnLongPress": {},
         "OnRotateLeft": {
           "ActionMode": 2,
-          "SimHubActionName": "BdhExternalControlsPlugin.Decrease Clutch Biting Point",
+          "SimHubActionName": "BDHEnhancedControlsPlugin.Decrease Clutch Biting Point",
           "SimHubInputName": "Decrease BDH Clutch Bite Point"
         },
         "OnRotateRight": {
           "ActionMode": 2,
-          "SimHubActionName": "BdhExternalControlsPlugin.Increase Clutch Biting Point",
+          "SimHubActionName": "BDHEnhancedControlsPlugin.Increase Clutch Biting Point",
           "SimHubInputName": "Increase BDH Clutch Bite Point"
         },
         "HasActionOverrides": false,
         "TextExpression": {
-          "Expression": "[BdhExternalControlsPlugin.EngagedRevolutionsStrength]"
+          "Expression": "[BDHEnhancedControlsPlugin.EngagedRevolutionsStrength]"
         },
         "RichLabel": [
           {
@@ -238,7 +238,7 @@
           },
           {
             "Formula": {
-              "Expression": "changed(1000, [JoystickPlugin.vJoy_Device_Z]) ?\r\n[JoystickPlugin.vJoy_Device_Z]/65536 :\r\n[BdhExternalControlsPlugin.Defaults.ClutchBitingPoint]/1000"
+              "Expression": "changed(1000, [JoystickPlugin.vJoy_Device_Z]) ?\r\n[JoystickPlugin.vJoy_Device_Z]/65536 :\r\n[BDHEnhancedControlsPlugin.Defaults.ClutchBitingPoint]/1000"
             },
             "Format": "0%",
             "Size": 70.0
@@ -288,12 +288,12 @@
         "iconMode": 0,
         "OnRotateLeft": {
           "ActionMode": 2,
-          "SimHubActionName": "BdhExternalControlsPlugin.Decrease Clutch Biting Point",
+          "SimHubActionName": "BDHEnhancedControlsPlugin.Decrease Clutch Biting Point",
           "SimHubInputName": "Decrease BDH Spring Strength"
         },
         "OnRotateRight": {
           "ActionMode": 2,
-          "SimHubActionName": "BdhExternalControlsPlugin.Increase Clutch Biting Point",
+          "SimHubActionName": "BDHEnhancedControlsPlugin.Increase Clutch Biting Point",
           "SimHubInputName": "Increase BDH Spring Strength"
         },
         "ActionOverrides": [
@@ -302,7 +302,7 @@
         ],
         "HasActionOverrides": true,
         "TextExpression": {
-          "Expression": "[BdhExternalControlsPlugin.EngagedRevolutionsStrength]"
+          "Expression": "[BDHEnhancedControlsPlugin.EngagedRevolutionsStrength]"
         },
         "RichLabel": [
           {
@@ -315,7 +315,7 @@
           },
           {
             "Formula": {
-              "Expression": "[BdhExternalControlsPlugin.SpringStrength]/1000"
+              "Expression": "[BDHEnhancedControlsPlugin.SpringStrength]/1000"
             },
             "Format": "0%",
             "Size": 70.0

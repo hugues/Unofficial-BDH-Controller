@@ -2,7 +2,7 @@
 
 ## Vue d'ensemble
 
-Un nouvel onglet **"Informations"** est maintenant disponible en premier dans les paramètres du plugin BDH Enhanced Controls. Cet onglet fournit des informations essentielles sur :
+Un nouvel onglet **"Informations"** est maintenant disponible en premier dans les paramètres du plugin BDH Active Shifter – Enhanced Controls. Cet onglet fournit des informations essentielles sur :
 
 1. **La version locale du plugin**
 2. **La dernière version disponible sur GitHub**
@@ -96,15 +96,15 @@ Toutes les chaînes de l'onglet peuvent être localisées. Les clés de localisa
 
 | Clé | Défaut | Utilisé pour |
 |-----|--------|-------------|
-| `BDHExternalControls_InformationsTab` | "Informations" | Titre de l'onglet |
-| `BDHExternalControls_InformationsTitle` | "BDH Enhanced Controls - Information" | Titre du contenu |
-| `BDHExternalControls_LocalVersion` | "Local Plugin Version:" | Label version locale |
-| `BDHExternalControls_LatestVersion` | "Latest Available Version:" | Label version GitHub |
-| `BDHExternalControls_Loading` | "Loading..." | État de chargement |
-| `BDHExternalControls_OfficialPlugin` | "Official BDH Plugin:" | Label plugin officiel |
-| `BDHExternalControls_Checking` | "Checking..." | État de vérification |
-| `BDHExternalControls_CompatibleVersions` | "Compatible Versions:" | Label compatibilité |
-| `BDHExternalControls_Repository` | "Repository:" | Label lien GitHub |
+| `BDHEnhancedControls_InformationsTab` | "Informations" | Titre de l'onglet |
+| `BDHEnhancedControls_InformationsTitle` | "BDH Active Shifter – Enhanced Controls - Information" | Titre du contenu |
+| `BDHEnhancedControls_LocalVersion` | "Local Plugin Version:" | Label version locale |
+| `BDHEnhancedControls_LatestVersion` | "Latest Available Version:" | Label version GitHub |
+| `BDHEnhancedControls_Loading` | "Loading..." | État de chargement |
+| `BDHEnhancedControls_OfficialPlugin` | "Official BDH Plugin:" | Label plugin officiel |
+| `BDHEnhancedControls_Checking` | "Checking..." | État de vérification |
+| `BDHEnhancedControls_CompatibleVersions` | "Compatible Versions:" | Label compatibilité |
+| `BDHEnhancedControls_Repository` | "Repository:" | Label lien GitHub |
 
 ## Cas d'usage
 
@@ -160,4 +160,4 @@ Toutes les chaînes de l'onglet peuvent être localisées. Les clés de localisa
 
 **Version de ce guide** : 1.0  
 **Date** : 2026-12-08  
-**Plugin** : BDH Enhanced Controls v0.5.5.9
+**Plugin** : BDH Active Shifter – Enhanced Controls v0.5.5.9

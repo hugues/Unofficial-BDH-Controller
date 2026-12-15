@@ -4,6 +4,6 @@ obj/
 extracted-*/
 payload-*/
 BDH-ActiveShifter-*.msi.zip
-User.BDHExternalControls-*-test.zip
+User.BDHEnhancedControls-*-test.zip
 releases/*.zip
 releases/*.exe

@@ -3,7 +3,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$pluginPath = Join-Path (Split-Path -Parent $PSScriptRoot) 'bin\Release\net481\User.BDHExternalControls.dll'
+$pluginPath = Join-Path (Split-Path -Parent $PSScriptRoot) 'bin\Release\net481\User.BDHEnhancedControls.dll'
 if (-not (Test-Path -LiteralPath $pluginPath)) {
     throw "Build the plugin in Release mode before running this test: $pluginPath"
 }
@@ -21,8 +21,8 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 $simhub = [Reflection.Assembly]::LoadFrom((Join-Path $SimHubPath 'SimHub.Plugins.dll'))
 $assembly = [Reflection.Assembly]::LoadFrom($pluginPath)
 $official = [Reflection.Assembly]::LoadFrom((Join-Path $SimHubPath 'User.ActiveShifter.dll'))
-$pluginType = $assembly.GetType('User.BDHExternalControls.BdhExternalControlsPlugin', $true)
-$conditionalType = $assembly.GetType('User.BDHExternalControls.ConditionalValue', $true)
+$pluginType = $assembly.GetType('User.BDHEnhancedControls.BDHEnhancedControlsPlugin', $true)
+$conditionalType = $assembly.GetType('User.BDHEnhancedControls.ConditionalValue', $true)
 $deviceType = $official.GetType('User.ActiveShifter.DeviceSettings', $true)
 $managerType = $simhub.GetType('SimHub.Plugins.PluginManager', $true)
 $flags = [Reflection.BindingFlags]'Instance,NonPublic'
@@ -64,7 +64,7 @@ foreach ($parameter in @(
     $setting = $state.Values[$parameter[1]]
     $setting.AutoUpdateEnabled = $false
     if ($isBoolean) { $setting.DefaultBoolean = $true } else { $setting.DefaultValue = 321 }
-    $base = 'BdhExternalControlsPlugin.' + $parameter[0]
+    $base = 'BDHEnhancedControlsPlugin.' + $parameter[0]
     if ($manager.GetPropertyValue($base + '.Dynamic') -ne $false -or
         $manager.GetPropertyValue($base + '.Current') -ne $unavailable -or
         $manager.GetPropertyValue($base + '.Fallback') -ne $(if ($isBoolean) { $true } else { 321 })) {
@@ -87,8 +87,8 @@ $plugins = $pluginsField.GetValue($manager)
 $plugins.Add($instance)
 $device.GrindingStrength = 750
 $device.IsEnabled = $true
-if ($manager.GetPropertyValue('BdhExternalControlsPlugin.GrindingStrength.Current') -ne 750 -or
-    $manager.GetPropertyValue('BdhExternalControlsPlugin.Haptics.Current') -ne $true) {
+if ($manager.GetPropertyValue('BDHEnhancedControlsPlugin.GrindingStrength.Current') -ne 750 -or
+    $manager.GetPropertyValue('BDHEnhancedControlsPlugin.Haptics.Current') -ne $true) {
     throw 'Current properties did not read the official plugin settings.'
 }
 
@@ -107,33 +107,33 @@ foreach ($suffixes in @(
     @('HapticsEnabled', 'Haptics.Current'),
     @('Defaults.Haptics', 'Haptics.Fallback')
 )) {
-    if ($manager.GetPropertyValue('BdhExternalControlsPlugin.' + $suffixes[0]) -ne
-        $manager.GetPropertyValue('BdhExternalControlsPlugin.' + $suffixes[1])) {
+    if ($manager.GetPropertyValue('BDHEnhancedControlsPlugin.' + $suffixes[0]) -ne
+        $manager.GetPropertyValue('BDHEnhancedControlsPlugin.' + $suffixes[1])) {
         throw "Legacy alias $($suffixes[0]) does not match $($suffixes[1])."
     }
 }
 
 $names = [Collections.Generic.List[string]]::new()
 @(
-    'BdhExternalControlsPlugin.GrindingStrength.Fallback',
-    'BdhExternalControlsPlugin.GrindingStrength.Current',
-    'BdhExternalControlsPlugin.GrindingStrength.Dynamic',
-    'BdhExternalControlsPlugin.GrindingStrength',
-    'BdhExternalControlsPlugin.Defaults.GrindingStrength',
-    'BdhExternalControlsPlugin.AutoUpdateEnabled.Grinding Strength',
-    'BdhExternalControlsPlugin.Haptics.Current',
-    'BdhExternalControlsPlugin.HapticsEnabled',
-    'BdhExternalControlsPlugin.ShifterConnected',
+    'BDHEnhancedControlsPlugin.GrindingStrength.Fallback',
+    'BDHEnhancedControlsPlugin.GrindingStrength.Current',
+    'BDHEnhancedControlsPlugin.GrindingStrength.Dynamic',
+    'BDHEnhancedControlsPlugin.GrindingStrength',
+    'BDHEnhancedControlsPlugin.Defaults.GrindingStrength',
+    'BDHEnhancedControlsPlugin.AutoUpdateEnabled.Grinding Strength',
+    'BDHEnhancedControlsPlugin.Haptics.Current',
+    'BDHEnhancedControlsPlugin.HapticsEnabled',
+    'BDHEnhancedControlsPlugin.ShifterConnected',
     'OtherPlugin.GrindingStrength.Current'
 ) | ForEach-Object { $names.Add($_) }
 $displayed = $pluginType.GetMethod('GetDisplayedPropertyNames', $staticFlags).Invoke(
-    $null, [object[]]@($names, 'BdhExternalControlsPlugin.'))
+    $null, [object[]]@($names, 'BDHEnhancedControlsPlugin.'))
 $expected = @(
-    'BdhExternalControlsPlugin.ShifterConnected',
-    'BdhExternalControlsPlugin.GrindingStrength.Dynamic',
-    'BdhExternalControlsPlugin.GrindingStrength.Current',
-    'BdhExternalControlsPlugin.GrindingStrength.Fallback',
-    'BdhExternalControlsPlugin.Haptics.Current'
+    'BDHEnhancedControlsPlugin.ShifterConnected',
+    'BDHEnhancedControlsPlugin.GrindingStrength.Dynamic',
+    'BDHEnhancedControlsPlugin.GrindingStrength.Current',
+    'BDHEnhancedControlsPlugin.GrindingStrength.Fallback',
+    'BDHEnhancedControlsPlugin.Haptics.Current'
 )
 if (($displayed -join '|') -ne ($expected -join '|')) {
     throw "Unexpected displayed property order: $($displayed -join ', ')"

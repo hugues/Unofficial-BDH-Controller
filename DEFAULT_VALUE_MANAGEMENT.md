@@ -379,4 +379,4 @@ Cela est **normal** et non-problématique.
 
 - [CHANGES_SUMMARY.md](./CHANGES_SUMMARY.md) - Résumé complet des changements
 - [releases/README.md](./releases/README.md) - Guide d'installation
-- [BdhExternalControlsPlugin.cs](./BdhExternalControlsPlugin.cs) - Code source
+- [BDHEnhancedControlsPlugin.cs](./BDHEnhancedControlsPlugin.cs) - Code source
