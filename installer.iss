@@ -15,7 +15,7 @@ UsePreviousAppDir=no
 Uninstallable=no
 PrivilegesRequired=admin
 OutputDir={#OutputDir}
-OutputBaseFilename=BDHEnhancedControls-Setup
+OutputBaseFilename=BDH-ActiveShifter-EnhancedControls-{#PluginVersion}-Setup
 Compression=lzma2
 SolidCompression=yes
 CloseApplications=yes
@@ -87,23 +87,15 @@ end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
 var
-  LegacyDll, LegacyBackup: String;
-  Suffix: Integer;
+  LegacyDll: String;
 begin
   if CurStep = ssPostInstall then
   begin
     LegacyDll := ExpandConstant('{app}\User.BDHExternalControls.dll');
-    if FileExists(LegacyDll) then
-    begin
-      LegacyBackup := LegacyDll + '.backup';
-      Suffix := 1;
-      while FileExists(LegacyBackup) do
-      begin
-        LegacyBackup := LegacyDll + '.backup.' + IntToStr(Suffix);
-        Suffix := Suffix + 1;
-      end;
-      if not RenameFile(LegacyDll, LegacyBackup) then
-        RaiseException('Could not back up the old BDH External Controls plugin DLL: ' + LegacyDll);
-    end;
+    if FileExists(LegacyDll) and not DeleteFile(LegacyDll) then
+      RaiseException('Could not remove the old BDH External Controls plugin DLL: ' + LegacyDll);
+    LegacyDll := ExpandConstant('{app}\fr\User.BDHExternalControls.resources.dll');
+    if FileExists(LegacyDll) and not DeleteFile(LegacyDll) then
+      RaiseException('Could not remove the old BDH External Controls resource DLL: ' + LegacyDll);
   end;
 end;

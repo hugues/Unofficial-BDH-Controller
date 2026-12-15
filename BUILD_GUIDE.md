@@ -11,7 +11,7 @@ Le plugin cible .NET Framework 4.8.1, requis sur la machine qui exécute SimHub.
 Pour compiler, installez un SDK .NET et les assemblies de référence .NET Framework 4.8.1.
 Installez également Inno Setup 6 et les dépendances SimHub et BDH officielles.
 
-L'installateur est enregistré dans `releases/BDHEnhancedControls-Setup.exe`.
+L'installateur est enregistré dans `releases/BDH-ActiveShifter-EnhancedControls-<version>-Setup.exe`.
 
 ## Utilisation
 
@@ -24,7 +24,7 @@ cd "C:\chemin\vers\le-projet"
 
 Le script va:
 1. ✅ Compiler le projet en mode Release
-2. ✅ Générer `releases/BDHEnhancedControls-Setup.exe` avec Inno Setup 6
+2. ✅ Générer `releases/BDH-ActiveShifter-EnhancedControls-<version>-Setup.exe` avec Inno Setup 6
 
 Pour une publication GitHub, ajoutez cet EXE à la release avec son nom exact et
 un tag correspondant à la version du projet. Le bouton de mise à jour dépend de
@@ -54,7 +54,7 @@ BDH-Active RevEng/
 ├── build-and-package.bat       # Wrapper batch pour Windows
 ├── Build-Helper.psm1           # Module PowerShell avec fonction helper
 ├── releases/                   # Dossier contenant les packages
-│   └── BDHEnhancedControls-Setup.exe
+│   └── BDH-ActiveShifter-EnhancedControls-<version>-Setup.exe
 ├── bin/
 │   └── Release/
 │       └── net481/
@@ -78,7 +78,7 @@ Build successful!
 
 Building installer with Inno Setup 6...
 Build and installer complete!
-Installer: C:\chemin\vers\le-projet\releases\BDHEnhancedControls-Setup.exe
+Installer: C:\chemin\vers\le-projet\releases\BDH-ActiveShifter-EnhancedControls-0.7.1-Setup.exe
 ```
 
 ## Dépannage

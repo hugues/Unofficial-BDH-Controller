@@ -6,25 +6,25 @@ This plugin allows extended SimHub controls over your BDH H-Pattern Active Shift
 
 ## Installation and updates
 
-Download `BDHEnhancedControls-Setup.exe` from the latest GitHub release and run it
+Download `BDH-ActiveShifter-EnhancedControls-<version>-Setup.exe` from the latest GitHub release and run it
 on Windows. Select the folder containing `SimHubWPF.exe`. The installer requests
 SimHub to close normally, installs the plugin and its language files, then starts
 SimHub again. It does not replace the official BDH plugin. Administrator rights
 may be required to write to the SimHub installation folder.
 
-When upgrading from BDH External Controls, the installer renames its old DLL to
-`User.BDHExternalControls.dll.backup` (or a numbered backup) so both plugins do
-not load. Legacy settings and profiles are imported without deleting their
-originals; existing new settings are not overwritten.
+When upgrading from BDH External Controls, the installer removes the old plugin
+and French resource DLLs so both plugins do not load. Existing `.backup` files
+are left untouched. Legacy settings and profiles are imported without deleting
+their originals; existing new settings are not overwritten.
 
 The Information tab offers a direct download button when a newer release contains
 the installer. If it does not, the tab reports that the installer is unavailable.
 
 To build a release, install Inno Setup 6 and the .NET SDK on a Windows machine
 with SimHub and the official BDH plugin installed, then run `build-and-package.ps1`.
-Publish the generated `releases/BDHEnhancedControls-Setup.exe` as an asset with
-that exact name on the GitHub release, whose tag must match the plugin version
-(for example `v0.7.1`).
+Publish the generated `releases/BDH-ActiveShifter-EnhancedControls-<version>-Setup.exe`
+on the GitHub release, whose tag must match the version in the filename
+(for example `v0.7.1` and `BDH-ActiveShifter-EnhancedControls-0.7.1-Setup.exe`).
 
 ## Key features
 

@@ -5,13 +5,13 @@ Le plugin officiel BDH Active Shifter doit aussi etre installe pour utiliser
 les fonctions du compagnon. S'il manque, un message s'affiche dans SimHub ;
 installez le plugin officiel et redemarrez SimHub.
 
-L'installation recommandee utilise BDHEnhancedControls-Setup.exe. Pour une
+L'installation recommandee utilise BDH-ActiveShifter-EnhancedControls-<version>-Setup.exe. Pour une
 installation manuelle des fichiers issus d'une compilation :
 
 1. Fermez SimHub.
-   Si User.BDHExternalControls.dll existe, renommez-le en
-   User.BDHExternalControls.dll.backup (choisissez un nom de sauvegarde
-   inutilise) pour eviter de charger les deux plugins.
+   Supprimez User.BDHExternalControls.dll et
+   fr\User.BDHExternalControls.resources.dll s'ils existent pour eviter
+   de charger les anciennes DLL du compagnon.
 2. Copiez User.BDHEnhancedControls.dll dans le dossier d'installation SimHub,
    en remplacant uniquement le DLL du compagnon s'il existe deja.
 3. Copiez les deux fichiers du dossier Languages dans le dossier Languages

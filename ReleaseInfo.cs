@@ -9,7 +9,8 @@ namespace User.BDHEnhancedControls
     [DataContract]
     internal sealed class ReleaseInfo
     {
-        internal const string InstallerName = "BDHEnhancedControls-Setup.exe";
+        internal const string InstallerNamePrefix = "BDH-ActiveShifter-EnhancedControls-";
+        internal const string InstallerNameSuffix = "-Setup.exe";
         private const string DownloadPrefix =
             "/hugues/Unofficial-BDH-Controller/releases/download/";
 
@@ -41,15 +42,25 @@ namespace User.BDHEnhancedControls
 
         internal string InstallerUrl()
         {
-            if (Assets == null) return null;
+            Version version;
+            if (Assets == null || string.IsNullOrEmpty(TagName) || !TryParseVersion(TagName, out version))
+                return null;
+            string versionText = TagName.StartsWith("v", StringComparison.OrdinalIgnoreCase)
+                ? TagName.Substring(1) : TagName;
+            foreach (char character in versionText)
+            {
+                if ((character < '0' || character > '9') && character != '.')
+                    return null;
+            }
+            string installerName = InstallerNamePrefix + versionText + InstallerNameSuffix;
+            string downloadPath = DownloadPrefix + TagName + "/" + installerName;
             foreach (var asset in Assets)
             {
                 Uri url;
-                if (asset != null && asset.Name == InstallerName && asset.State == "uploaded" &&
+                if (asset != null && asset.Name == installerName && asset.State == "uploaded" &&
                     Uri.TryCreate(asset.DownloadUrl, UriKind.Absolute, out url) &&
                     url.Scheme == Uri.UriSchemeHttps && url.Host == "github.com" &&
-                    url.AbsolutePath.StartsWith(DownloadPrefix, StringComparison.Ordinal) &&
-                    url.AbsolutePath.EndsWith("/" + InstallerName, StringComparison.Ordinal) &&
+                    url.AbsolutePath == downloadPath &&
                     string.IsNullOrEmpty(url.Query) && string.IsNullOrEmpty(url.Fragment))
                     return url.AbsoluteUri;
             }

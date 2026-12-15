@@ -42,4 +42,4 @@ if ($LASTEXITCODE -ne 0) {
 
 Write-Host ""
 Write-Host "Build and installer complete!" -ForegroundColor Green
-Write-Host "Installer: $(Join-Path $releaseDir 'BDHEnhancedControls-Setup.exe')"
+Write-Host "Installer: $(Join-Path $releaseDir "BDH-ActiveShifter-EnhancedControls-$version-Setup.exe")"
