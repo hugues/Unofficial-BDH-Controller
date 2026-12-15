@@ -180,7 +180,7 @@
         "StateTitle": "Engaged",
         "DisplayStateTitle": "Engaged",
         "IsEnabledExpression": {
-          "Expression": "![BDHEnhancedControlsPlugin.EngagedRevolutionsStrength.Dynamic] &&\r\n[Gear] != 'N'"
+          "Expression": "![BDHEnhancedControlsPlugin.EngagedRevolutionsStrength.Dynamic] &&\r\n[Gear] != 'N' || [InputStatus.ControlMapperPlugin.BD-H Active temporary disable haptics]"
         },
         "IsConditional": true
       },
@@ -240,7 +240,7 @@
         "StateTitle": "Engaged (Dynamic)",
         "DisplayStateTitle": "Engaged (Dynamic)",
         "IsEnabledExpression": {
-          "Expression": "[BDHEnhancedControlsPlugin.EngagedRevolutionsStrength.Dynamic] &&\r\n[Gear] != 'N'"
+          "Expression": "[BDHEnhancedControlsPlugin.EngagedRevolutionsStrength.Dynamic] &&\r\n([Gear] != 'N' || [InputStatus.ControlMapperPlugin.BD-H Active temporary disable haptics])"
         },
         "IsConditional": true
       }

@@ -72,6 +72,9 @@ The examples in `Extra` use SimHub's Stream Deck integration. The haptics button
 uses short press for **Toggle Haptics** and long press for **Toggle Dynamic
 Haptics**. Some clutch displays refer to a vJoy device named `vJoy_Device`
 (axis Z and buttons 0/1); adapt these references to your setup.
+The haptics, retention and vibration examples also reference the external
+Control Mapper input `BD-H Active temporary disable haptics`; configure it in
+Control Mapper or adapt those formulas if your input has a different name.
 
 - <img width="400" alt="BDH StreamDeck+ 1" src="Extra/Streamdeck + - Sample 1.png" />
 - <img width="400" alt="BDH StreamDeck+ 2" src="Extra/Streamdeck + - Sample 2.png" />

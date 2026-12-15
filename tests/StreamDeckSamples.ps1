@@ -21,7 +21,7 @@ function Test-Node($node, [string]$file) {
                 }
             }
             if ($property.Name -eq 'Expression' -and $property.Value -is [string]) {
-                if ($property.Value -match 'temporary disable haptics|BDHEnhancedControlsPlugin\.AutoUpdateEnabled\.') {
+                if ($property.Value -match 'BDHEnhancedControlsPlugin\.AutoUpdateEnabled\.') {
                     throw "${file}: obsolete property in formula: $($property.Value)"
                 }
                 $expression = $property.Value -replace "'(?:[^']|'')*'", ''
@@ -39,6 +39,11 @@ foreach ($file in Get-ChildItem -LiteralPath $directory -Filter '*.shsdb') {
     $content = Get-Content -LiteralPath $file.FullName -Raw -Encoding UTF8 | ConvertFrom-Json
     Test-Node $content $file.Name
     if ($file.Name -like '*Haptics.shsdb') {
+        $drawing = @($content.StreamDeckButtonSetting.Drawings | Where-Object { $_.Name -eq 'Temporary Disable' })
+        if ($drawing.Count -ne 1 -or $drawing[0].Bindings.Visible.Formula.Expression -ne
+            '!isnull([InputStatus.ControlMapperPlugin.BD-H Active temporary disable haptics]) && [InputStatus.ControlMapperPlugin.BD-H Active temporary disable haptics]') {
+            throw "${file}: missing external Control Mapper indicator."
+        }
         foreach ($state in $content.StreamDeckButtonSetting.States) {
             if ($state.OnLongPress -and $state.OnLongPress.SimHubActionName -ne
                 'BDHEnhancedControlsPlugin.Toggle Dynamic Haptics') {
@@ -48,6 +53,14 @@ foreach ($file in Get-ChildItem -LiteralPath $directory -Filter '*.shsdb') {
         if ($content.StreamDeckButtonSetting.States[0].OnShortPress.SimHubActionName -ne
             'BDHEnhancedControlsPlugin.Toggle Haptics') {
             throw "${file}: short press must toggle haptics"
+        }
+    }
+    if ($file.Name -like '*Grind-Retention.shsdb' -or $file.Name -like '*Vibrations.shsdb') {
+        foreach ($index in @(2, 3)) {
+            if ($content.StreamDeckButtonSetting.States[$index].IsEnabledExpression.Expression -notlike
+                '*[[]InputStatus.ControlMapperPlugin.BD-H Active temporary disable haptics[]]*') {
+                throw "${file}: missing external Control Mapper condition in state $index."
+            }
         }
     }
 }

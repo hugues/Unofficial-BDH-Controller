@@ -11,6 +11,29 @@
     "Drawings": [
       {
         "Type": "Rectangle",
+        "FillColor": "#FFFF0000",
+        "BorderColor": "#FFFFFFFF",
+        "BorderThickness": 0.0,
+        "CornerRadius": 0.0,
+        "Name": "Temporary Disable",
+        "Visible": true,
+        "X": 0.0,
+        "Y": 0.0,
+        "Width": 200.0,
+        "Height": 100.0,
+        "Opacity": 100.0,
+        "Uid": "983bb280-183c-40fb-b73e-49e681355c2a",
+        "ShownByDefault": true,
+        "Bindings": {
+          "Visible": {
+            "Formula": {
+              "Expression": "!isnull([InputStatus.ControlMapperPlugin.BD-H Active temporary disable haptics]) && [InputStatus.ControlMapperPlugin.BD-H Active temporary disable haptics]"
+            }
+          }
+        }
+      },
+      {
+        "Type": "Rectangle",
         "FillColor": "#00FFFFFF",
         "BorderColor": "#FFFFFFFF",
         "BorderThickness": 0.0,
