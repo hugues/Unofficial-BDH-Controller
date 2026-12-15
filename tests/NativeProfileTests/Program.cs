@@ -206,7 +206,7 @@ internal static class Program
             .Invoke(plugin, new object[] { manager, "Haptics", false });
         typeof(BDHEnhancedControlsPlugin).GetMethod("UpdateDynamicSettings", flags).Invoke(plugin, new[] { device });
         Require(!(bool)deviceType.GetProperty("IsEnabled").GetValue(device),
-            "Disabling dynamic haptics did not apply the fallback.");
+            "Disabling dynamic haptics did not apply Off.");
         settings.CurrentProfile = second;
 
         settings.EnablePerGameProfile = false;

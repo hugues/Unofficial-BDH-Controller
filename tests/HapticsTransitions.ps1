@@ -145,4 +145,36 @@ if ($legacyAction.Count -ne 1) {
     throw 'The legacy haptics action alias was not registered.'
 }
 
+$officialPluginType = $official.GetType('User.ActiveShifter.DevicePlugin', $true)
+$officialPlugin = [Activator]::CreateInstance($officialPluginType)
+$officialPluginType.GetField('Settings').SetValue($officialPlugin, $f.Device)
+$instanceType = $simhub.GetType('SimHub.Plugins.PluginInstance', $true)
+$instance = [Activator]::CreateInstance($instanceType, [object[]]@($officialPlugin))
+$managerType.GetField('plugins', $flags).GetValue($manager).Add($instance)
+$f.Device.IsEnabled = $true
+Update $f | Out-Null
+if ($f.Device.IsEnabled) { throw 'The dynamic action did not apply Off.' }
+$valueAction[0].ActionStart.Invoke($manager, '')
+Update $f | Out-Null
+if (-not $f.Device.IsEnabled -or -not $f.Haptics.DefaultBoolean) {
+    throw 'The value action did not toggle the official value in manual mode.'
+}
+$legacyAction[0].ActionStart.Invoke($manager, '')
+Update $f | Out-Null
+if ($f.Device.IsEnabled) { throw 'The legacy value action did not toggle haptics.' }
+
+$f = New-Fixture
+$f.Haptics.DefaultBoolean = $true
+$f.Device.IsEnabled = $true
+$profile = [Activator]::CreateInstance($assembly.GetType('User.BDHEnhancedControls.ParameterProfile', $true))
+$profileHaptics = [Activator]::CreateInstance($assembly.GetType('User.BDHEnhancedControls.ConditionalValue', $true))
+$profileHaptics.AutoUpdateEnabled = $false
+$profileHaptics.DefaultBoolean = $true
+$profile.Values.Add('Haptics', $profileHaptics)
+$pluginType.GetMethod('ApplyProfile', $flags).Invoke($f.Plugin, [object[]]@($profile)) | Out-Null
+Update $f | Out-Null
+if ($f.Device.IsEnabled -or -not $f.Haptics.DefaultBoolean) {
+    throw 'A profile disabling dynamic haptics must apply Off and retain its fallback.'
+}
+
 Write-Output 'Haptics transition tests passed.'
