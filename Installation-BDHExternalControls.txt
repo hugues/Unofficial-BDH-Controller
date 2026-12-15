@@ -40,8 +40,9 @@ installation manuelle des fichiers issus d'une compilation :
 
 Pour les effets haptiques, desactiver le mode dynamique applique Off sans
 modifier la valeur de repli. "Toggle Dynamic Haptics" bascule le mode
-dynamique. Le switch et "Toggle Haptics" inversent la valeur de repli en mode
-dynamique, ou la valeur du plugin officiel en mode manuel. "Toggle Haptics
+dynamique. Le switch affiche l'etat courant et ne peut etre modifie qu'en mode
+manuel. "Toggle Haptics" inverse la valeur de repli en mode dynamique, ou la
+valeur du plugin officiel en mode manuel. "Toggle Haptics
 Value" est un alias. Reassignez les anciennes commandes "Toggle Haptics" a
 "Toggle Dynamic Haptics" si elles doivent continuer a changer le mode.
 Il faut au moins une condition pour activer le mode dynamique.

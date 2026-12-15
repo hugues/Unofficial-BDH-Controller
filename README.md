@@ -53,8 +53,9 @@ Each parameter needs at least one condition before dynamic mode can be enabled.
 For numeric parameters, disabling dynamic mode initially applies the fallback.
 For haptics, disabling dynamic mode instead applies **Off**, without changing
 the fallback. **Toggle Dynamic Haptics** switches dynamic mode; **Toggle
-Haptics** and the value switch invert the fallback in dynamic mode or the
-official haptics value in manual mode. The former **Toggle Haptics Value**
+Haptics** inverts the fallback in dynamic mode or the official haptics value in
+manual mode. The value switch displays the official haptics state and is
+editable only in manual mode. The former **Toggle Haptics Value**
 action remains an alias. Existing bindings to **Toggle Haptics** must be
 reassigned to **Toggle Dynamic Haptics** if they should continue changing modes.
 

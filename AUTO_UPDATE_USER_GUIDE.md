@@ -67,8 +67,9 @@ expose its dynamic state, current value and fallback value. The former property
 names, including `AutoUpdateEnabled.[PropertyName]`, remain available.
 
 Disabling dynamic haptics applies Off without changing the fallback. The value
-switch and **Toggle Haptics** action invert the fallback while dynamic mode is
-on, or the official haptics value while it is off. **Toggle Haptics Value**
+switch shows the current official state and is editable only in manual mode.
+The **Toggle Haptics** action inverts the fallback while dynamic mode is on,
+or the official haptics value while it is off. **Toggle Haptics Value**
 remains an alias. Existing bindings to **Toggle Haptics** that should switch
 the mode must be reassigned to **Toggle Dynamic Haptics**.
 

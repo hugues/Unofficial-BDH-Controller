@@ -99,7 +99,7 @@ $event = New-Object System.Windows.Input.MouseButtonEventArgs(
     [System.Windows.Input.Mouse]::PrimaryDevice, 0, [System.Windows.Input.MouseButton]::Left)
 $event.RoutedEvent = [System.Windows.UIElement]::MouseLeftButtonDownEvent
 $toggle.RaiseEvent($event)
-if (-not $state.Values['Haptics'].DefaultBoolean) {
-    throw 'The haptics value toggle did not change the dynamic fallback.'
+if ($state.Values['Haptics'].DefaultBoolean -or $toggle.IsEnabled) {
+    throw 'The haptics value toggle must not change the fallback in dynamic mode.'
 }
 Write-Output 'Expanded state tests passed.'

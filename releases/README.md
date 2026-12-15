@@ -33,7 +33,7 @@ les nouveaux réglages déjà présents ne sont pas écrasés.
 - En mode dynamique, les conditions déterminent la valeur, ou la valeur de repli si aucune ne correspond.
 - À sa désactivation, Off est appliqué sans modifier la valeur de repli.
 - **Toggle Dynamic Haptics** bascule le mode automatique, activable uniquement si une condition existe.
-- Le switch et **Toggle Haptics** inversent la valeur de repli en mode dynamique, ou la valeur du plugin officiel en mode manuel. **Toggle Haptics Value** reste un alias.
+- Le switch affiche l'état courant et ne peut être modifié qu'en mode manuel. **Toggle Haptics** inverse la valeur de repli en mode dynamique, ou la valeur du plugin officiel en mode manuel. **Toggle Haptics Value** reste un alias.
 - Réassignez les anciens bindings **Toggle Haptics** à **Toggle Dynamic Haptics** s'ils doivent continuer à changer le mode.
 
 ### Système de conditions avancé

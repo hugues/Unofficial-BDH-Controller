@@ -1141,7 +1141,9 @@ namespace User.BDHEnhancedControls
             {
                 var defaultCheckBox = new CheckBox
                 {
-                    Content = SLoc.GetValue("BDHEnhancedControls_EnableByDefault", "Enable by default"),
+                    Content = setting.DefaultBoolean
+                        ? SLoc.GetValue("BDHEnhancedControls_Enabled", "Enabled")
+                        : SLoc.GetValue("BDHEnhancedControls_Disabled", "Disabled"),
                     IsChecked = setting.DefaultBoolean,
                     HorizontalAlignment = HorizontalAlignment.Left,
                     VerticalAlignment = VerticalAlignment.Center,
@@ -1152,6 +1154,7 @@ namespace User.BDHEnhancedControls
                     lock (_hapticsLock)
                     {
                         setting.DefaultBoolean = true;
+                        defaultCheckBox.Content = SLoc.GetValue("BDHEnhancedControls_Enabled", "Enabled");
                     }
                 };
                 defaultCheckBox.Unchecked += (sender, args) =>
@@ -1159,6 +1162,7 @@ namespace User.BDHEnhancedControls
                     lock (_hapticsLock)
                     {
                         setting.DefaultBoolean = false;
+                        defaultCheckBox.Content = SLoc.GetValue("BDHEnhancedControls_Disabled", "Disabled");
                     }
                 };
                 placeFallback(defaultCheckBox, 2);
@@ -1263,10 +1267,7 @@ namespace User.BDHEnhancedControls
             
             if (isBoolean)
             {
-                Func<DeviceSettings, bool> toggleValue = settings =>
-                    setting.AutoUpdateEnabled ? setting.DefaultBoolean :
-                    _pendingManualValues.Contains(name) && setting.OverrideBoolean.HasValue
-                        ? setting.OverrideBoolean.Value : settings != null && settings.IsEnabled;
+                Func<DeviceSettings, bool> toggleValue = settings => settings != null && settings.IsEnabled;
                 var valueToggle = CreateToggleSwitch(
                     readState: () =>
                     {
@@ -1275,11 +1276,21 @@ namespace User.BDHEnhancedControls
                             return toggleValue(PluginManager?.GetPlugin<DevicePlugin>()?.Settings);
                         }
                     },
-                    onToggle: () => ToggleHaptics(PluginManager?.GetPlugin<DevicePlugin>()?.Settings),
+                    onToggle: () =>
+                    {
+                        lock (_hapticsLock)
+                        {
+                            if (!setting.AutoUpdateEnabled)
+                            {
+                                ToggleHaptics(PluginManager?.GetPlugin<DevicePlugin>()?.Settings);
+                            }
+                        }
+                    },
                     refreshState: out Action<bool> refreshValueToggle);
                 valueToggle.ToolTip = string.Format(SLoc.GetValue("BDHEnhancedControls_Toggle", "Toggle {0}"),
                                                     SLoc.GetValue("BDHEnhancedControls_HapticsLabel", "Haptics"));
-                valueToggle.IsEnabled = setting.AutoUpdateEnabled || PluginManager?.GetPlugin<DevicePlugin>()?.Settings != null;
+                valueToggle.IsEnabled = !setting.AutoUpdateEnabled && PluginManager?.GetPlugin<DevicePlugin>()?.Settings != null;
+                valueToggle.Opacity = valueToggle.IsEnabled ? 1 : 0.5;
                 System.Windows.Automation.AutomationProperties.SetName(valueToggle,
                     title + " - " + string.Format(SLoc.GetValue("BDHEnhancedControls_Toggle", "Toggle {0}"),
                                                   SLoc.GetValue("BDHEnhancedControls_HapticsLabel", "Haptics")));
@@ -1289,7 +1300,8 @@ namespace User.BDHEnhancedControls
                 header.Children.Add(valueToggle);
                 refreshValues.Add(settings =>
                 {
-                    valueToggle.IsEnabled = setting.AutoUpdateEnabled || settings != null;
+                    valueToggle.IsEnabled = !setting.AutoUpdateEnabled && settings != null;
+                    valueToggle.Opacity = valueToggle.IsEnabled ? 1 : 0.5;
                     refreshValueToggle(toggleValue(settings));
                 });
 
