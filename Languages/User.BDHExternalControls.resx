@@ -31,8 +31,6 @@
   <data name="BDHExternalControls_Disabled" xml:space="preserve"><value>Disabled</value></data>
   <data name="BDHExternalControls_Conditions" xml:space="preserve"><value>Conditions</value></data>
   <data name="BDHExternalControls_HapticsLabel" xml:space="preserve"><value>Haptics</value></data>
-  <data name="BDHExternalControls_ToggleHaptics" xml:space="preserve"><value>Toggle dynamic haptics</value></data>
-  <data name="BDHExternalControls_ToggleHapticsValue" xml:space="preserve"><value>Toggle haptics value</value></data>
   <data name="BDHExternalControls_ToggleDynamic" xml:space="preserve"><value>Toggle dynamic {0}</value></data>
   <data name="BDHExternalControls_ReorderBlock" xml:space="preserve"><value>Drag to reorder this block</value></data>
   <data name="BDHExternalControls_AutoUpdate" xml:space="preserve"><value>Auto-Update</value></data>

@@ -896,13 +896,17 @@ namespace User.BDHExternalControls
             var hapticsBindings = new StackPanel();
 
             AddEditor(hapticsBindings, "Enable Haptics",
-                SLoc.GetValue("BDHExternalControls_EnableHaptics", "Enable haptics"));
+                string.Format(SLoc.GetValue("BDHExternalControls_Enable", "Enable {0}"),
+                    SLoc.GetValue("BDHExternalControls_HapticsLabel", "Haptics")));
             AddEditor(hapticsBindings, "Disable Haptics",
-                SLoc.GetValue("BDHExternalControls_DisableHaptics", "Disable haptics"));
+                string.Format(SLoc.GetValue("BDHExternalControls_Disable", "Disable {0}"),
+                    SLoc.GetValue("BDHExternalControls_HapticsLabel", "Haptics")));
             AddEditor(hapticsBindings, "Toggle Haptics",
-                SLoc.GetValue("BDHExternalControls_ToggleHaptics", "Toggle dynamic haptics"));
-            AddEditor(hapticsBindings, "Toggle Haptics Value",
-                SLoc.GetValue("BDHExternalControls_ToggleHapticsValue", "Toggle haptics value"));
+                string.Format(SLoc.GetValue("BDHExternalControls_Toggle", "Toggle {0}"),
+                    SLoc.GetValue("BDHExternalControls_HapticsLabel", "Haptics")));
+            AddEditor(hapticsBindings, "Toggle Dynamic Haptics",
+                string.Format(SLoc.GetValue("BDHExternalControls_ToggleDynamic", "Toggle dynamic {0}"),
+                    SLoc.GetValue("BDHExternalControls_HapticsLabel", "Haptics")));
             
             AddDynamicEditor(parent, "Haptics", hapticsTitle,
                 true, settings => settings.IsEnabled, true, refreshValues, hapticsBindings);
@@ -1270,12 +1274,14 @@ namespace User.BDHExternalControls
                             return toggleValue(PluginManager?.GetPlugin<DevicePlugin>()?.Settings);
                         }
                     },
-                    onToggle: () => ToggleHapticsValue(PluginManager?.GetPlugin<DevicePlugin>()?.Settings),
+                    onToggle: () => ToggleHaptics(PluginManager?.GetPlugin<DevicePlugin>()?.Settings),
                     refreshState: out Action<bool> refreshValueToggle);
-                valueToggle.ToolTip = SLoc.GetValue("BDHExternalControls_ToggleHapticsValue", "Toggle haptics value");
+                valueToggle.ToolTip = string.Format(SLoc.GetValue("BDHExternalControls_Toggle", "Toggle {0}"),
+                                                    SLoc.GetValue("BDHExternalControls_HapticsLabel", "Haptics"));
                 valueToggle.IsEnabled = setting.AutoUpdateEnabled || PluginManager?.GetPlugin<DevicePlugin>()?.Settings != null;
                 System.Windows.Automation.AutomationProperties.SetName(valueToggle,
-                    title + " - " + SLoc.GetValue("BDHExternalControls_ToggleHapticsValue", "Toggle haptics value"));
+                    title + " - " + string.Format(SLoc.GetValue("BDHExternalControls_Toggle", "Toggle {0}"),
+                                                  SLoc.GetValue("BDHExternalControls_HapticsLabel", "Haptics")));
                 Grid.SetColumn(valueToggle, 1);
                 valueToggle.HorizontalAlignment = HorizontalAlignment.Right;
                 valueToggle.Margin = new Thickness(0, 0, 12, 0);
@@ -2449,10 +2455,10 @@ namespace User.BDHExternalControls
 
             this.AddAction(
                 actionName: "Toggle Haptics Value",
-                actionStart: (manager, argument) => ToggleHapticsValue(manager?.GetPlugin<DevicePlugin>()?.Settings));
+                actionStart: (manager, argument) => ToggleHaptics(manager?.GetPlugin<DevicePlugin>()?.Settings));
         }
 
-        private void ToggleHapticsValue(DeviceSettings settings)
+        private void ToggleHaptics(DeviceSettings settings)
         {
             lock (_hapticsLock)
             {
