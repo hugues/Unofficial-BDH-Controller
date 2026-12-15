@@ -125,7 +125,7 @@ Repository: https://github.com/hugues/Unofficial-BDH-Controller
 📄 INFORMATION_TAB_CHANGES.md          (4.7 KB)
 📄 INFORMATION_TAB_USAGE.md            (5.7 KB)
 📄 TEST_INFORMATION_TAB.md             (5.9 KB)
-📄 TECHNICAL_INFORMATION_TAB.md        (10.6 KB)
+📄 TECHNICAL_INFORMATION_TAB.md        (10.7.0 KB)
 ```
 
 ### Commits Git
@@ -144,7 +144,7 @@ Repository: https://github.com/hugues/Unofficial-BDH-Controller
 Contient:
 - User.BDHEnhancedControls.dll (63.5 KB)
 - fr\User.BDHEnhancedControls.resources.dll (8 KB)
-- User.BDHEnhancedControls.pdb (20.66 KB)
+- User.BDHEnhancedControls.pdb (20.7.06 KB)
 ```
 
 **Prêt à l'installation** ✅

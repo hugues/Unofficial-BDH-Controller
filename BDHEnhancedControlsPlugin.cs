@@ -38,7 +38,7 @@ namespace User.BDHEnhancedControls
         private const int MaximumSetting = 1000;
         private const int AdjustmentStep = 10;
         private const string ConditionDragFormat = "BDHEnhancedControls.ConditionRow";
-        private const string PluginVersion = "0.6";
+        private const string PluginVersion = "0.7.0";
         private const string CompatibleVersionPattern = "0.5";
         private const string GitHubApiUrl = "https://api.github.com/repos/hugues/Unofficial-BDH-Controller";
         private const string GitHubRepoUrl = "https://github.com/hugues/Unofficial-BDH-Controller";

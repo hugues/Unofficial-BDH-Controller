@@ -1,4 +1,4 @@
-BDH Active Shifter – Enhanced Controls 0.6
+BDH Active Shifter – Enhanced Controls 0.7.0
 
 Prerequis : .NET Framework 4.8.1 doit etre installe sur la machine SimHub.
 Le plugin officiel BDH Active Shifter doit aussi etre installe pour utiliser
