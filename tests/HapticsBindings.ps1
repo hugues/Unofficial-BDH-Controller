@@ -26,8 +26,8 @@ $pluginType.GetMethod('AddHapticsSection', $flags).Invoke(
     $plugin, [object[]]@($parent.PSObject.BaseObject, $refresh)) | Out-Null
 $details = $parent.Children[0].Child.Children[1]
 $names = @($details.Children[1].Children[0].Children | ForEach-Object { $_.ActionName })
-if ($names -notcontains 'BDHEnhancedControlsPlugin.Toggle Haptics Value' -or
+if ($names -notcontains 'BDHEnhancedControlsPlugin.Toggle Dynamic Haptics' -or
     $names -notcontains 'BDHEnhancedControlsPlugin.Toggle Haptics') {
-    throw 'Haptics bindings must reference the registered value and dynamic actions (known issue: point 1).'
+    throw 'Haptics bindings must reference the registered value and dynamic actions.'
 }
 Write-Output 'Haptics binding checks passed.'

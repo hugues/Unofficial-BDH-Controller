@@ -2228,10 +2228,11 @@ namespace User.BDHEnhancedControls
                     bool dynamic = source.AutoUpdateEnabled && HasConditions(target);
                     if (key == "Haptics")
                     {
+                        bool wasDynamic = target.AutoUpdateEnabled;
                         SetAutoUpdate(PluginManager, key, dynamic);
                         if (!dynamic)
                         {
-                            target.OverrideBoolean = target.DefaultBoolean;
+                            target.OverrideBoolean = wasDynamic ? false : target.DefaultBoolean;
                             _pendingManualValues.Add(key);
                         }
                     }
@@ -2453,7 +2454,7 @@ namespace User.BDHEnhancedControls
                 {
                     if (name == "Haptics")
                     {
-                        setting.OverrideBoolean = setting.DefaultBoolean;
+                        setting.OverrideBoolean = false;
                     }
                     else
                     {
@@ -2519,6 +2520,10 @@ namespace User.BDHEnhancedControls
 
             AddCompatibleAction(
                 actionName: "Toggle Haptics",
+                actionStart: (manager, argument) => ToggleHaptics(manager?.GetPlugin<DevicePlugin>()?.Settings));
+
+            AddCompatibleAction(
+                actionName: "Toggle Dynamic Haptics",
                 actionStart: (manager, argument) =>
                 {
                     lock (_hapticsLock)

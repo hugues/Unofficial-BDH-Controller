@@ -47,18 +47,19 @@ function Toggle($fixture, $device) {
 foreach ($fallback in @($true, $false)) {
     $f = New-Fixture
     $f.Haptics.DefaultBoolean = $fallback
-    $f.Device.IsEnabled = -not $fallback
+    $f.Device.IsEnabled = $true
     Set-Dynamic $f $false
-    if ($f.Haptics.AutoUpdateEnabled -or $f.Haptics.OverrideBoolean -ne $fallback) {
-        throw 'Disabling dynamic haptics did not select the fallback.'
+    if ($f.Haptics.AutoUpdateEnabled -or $f.Haptics.OverrideBoolean -ne $false -or
+        $f.Haptics.DefaultBoolean -ne $fallback) {
+        throw 'Disabling dynamic haptics did not select Off while preserving fallback.'
     }
-    if (-not (Update $f) -or $f.Device.IsEnabled -ne $fallback) {
-        throw 'Disabling dynamic haptics did not apply the fallback.'
+    if (-not (Update $f) -or $f.Device.IsEnabled) {
+        throw 'Disabling dynamic haptics did not apply Off.'
     }
-    $f.Device.IsEnabled = -not $fallback
+    $f.Device.IsEnabled = $true
     Update $f | Out-Null
-    if ($f.Device.IsEnabled -eq $fallback) {
-        throw 'The fallback was applied repeatedly in manual mode.'
+    if (-not $f.Device.IsEnabled) {
+        throw 'Off was applied repeatedly in manual mode.'
     }
 }
 
@@ -121,10 +122,10 @@ $f.Plugin.PluginManager = $manager
 $pluginType.GetMethod('RegisterHapticsActions', $flags).Invoke($f.Plugin, @()) | Out-Null
 $actions = $managerType.GetField('GeneratedActions', $flags).GetValue($manager)
 $valueAction = @($actions.Values | Where-Object {
-    $_.PluginName -eq 'BDHEnhancedControlsPlugin' -and $_.ActionName -eq 'Toggle Haptics Value'
+    $_.PluginName -eq 'BDHEnhancedControlsPlugin' -and $_.ActionName -eq 'Toggle Haptics'
 })
 $dynamicAction = @($actions.Values | Where-Object {
-    $_.PluginName -eq 'BDHEnhancedControlsPlugin' -and $_.ActionName -eq 'Toggle Haptics'
+    $_.PluginName -eq 'BDHEnhancedControlsPlugin' -and $_.ActionName -eq 'Toggle Dynamic Haptics'
 })
 if ($valueAction.Count -ne 1 -or $dynamicAction.Count -ne 1) {
     throw 'The separate haptics value and dynamic actions were not registered.'
