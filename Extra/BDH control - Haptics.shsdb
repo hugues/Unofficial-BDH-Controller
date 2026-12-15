@@ -89,21 +89,21 @@
         "labelMode": 3,
         "iconMode": 0,
         "OnPress": {
-          "SimHubActionName": "BDHEnhancedControlsPlugin.Toggle Haptics",
+          "SimHubActionName": "BDHEnhancedControlsPlugin.Toggle Haptics Value",
           "SimHubInputName": ""
         },
         "OnShortPress": {
           "ActionMode": 1,
-          "SimHubActionName": "BDHEnhancedControlsPlugin.Toggle Haptics",
+          "SimHubActionName": "BDHEnhancedControlsPlugin.Toggle Haptics Value",
           "SimHubInputName": "BDH Active H-Shifter Pattern - Toggle Haptics"
         },
         "OnLongPress": {
           "ActionMode": 1,
-          "SimHubActionName": "BDHEnhancedControlsPlugin.Toggle Haptics"
+          "SimHubActionName": "BDHEnhancedControlsPlugin.Toggle Haptics Value"
         },
         "OnTouch": {
           "ActionMode": 1,
-          "SimHubActionName": "BDHEnhancedControlsPlugin.Toggle Haptics"
+          "SimHubActionName": "BDHEnhancedControlsPlugin.Toggle Haptics Value"
         },
         "HasActionOverrides": false,
         "RichLabel": [

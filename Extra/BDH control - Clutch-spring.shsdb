@@ -140,7 +140,7 @@
         "Bindings": {
           "FillColor": {
             "Formula": {
-              "Expression": "maptwocolors(\r\nabs([Clutch]-([BDHEnhancedControlsPlugin.ClutchBitingPoint.Current]/1000),\r\n0, .05, '#f00', '#ff0'\r\n)"
+              "Expression": "maptwocolors(\r\nabs([Clutch]-([BDHEnhancedControlsPlugin.ClutchBitingPoint.Current]/1000)),\r\n0, .05, '#f00', '#ff0'\r\n)"
             }
           },
           "Value": {
