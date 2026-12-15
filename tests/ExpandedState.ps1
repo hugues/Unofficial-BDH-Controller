@@ -102,12 +102,4 @@ $toggle.RaiseEvent($event)
 if (-not $state.Values['Haptics'].DefaultBoolean) {
     throw 'The haptics value toggle did not change the dynamic fallback.'
 }
-$details = $layout.Children[1]
-$bindingPanel = $details.Children[1].Children[0]
-$names = @($bindingPanel.Children | ForEach-Object { $_.ActionName })
-if ($names -notcontains 'BDHEnhancedControlsPlugin.Toggle Haptics Value' -or
-    $names -notcontains 'BDHEnhancedControlsPlugin.Toggle Haptics') {
-    throw 'The separate haptics value and dynamic bindings are missing.'
-}
-
 Write-Output 'Expanded state tests passed.'

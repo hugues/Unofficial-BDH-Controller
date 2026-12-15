@@ -23,7 +23,7 @@ $conditionType = $assembly.GetType('User.BDHEnhancedControls.Condition', $true)
 $flags = [Reflection.BindingFlags]'Instance,NonPublic'
 $settingsField = $pluginType.GetField('_dynamicSettings', $flags)
 $setDynamic = $pluginType.GetMethod('SetAutoUpdate', $flags)
-$toggle = $pluginType.GetMethod('ToggleHapticsValue', $flags)
+$toggle = $pluginType.GetMethod('ToggleHaptics', $flags)
 $update = $pluginType.GetMethod('UpdateDynamicSettings', $flags)
 
 function New-Fixture {
@@ -120,8 +120,12 @@ $f = New-Fixture
 $f.Plugin.PluginManager = $manager
 $pluginType.GetMethod('RegisterHapticsActions', $flags).Invoke($f.Plugin, @()) | Out-Null
 $actions = $managerType.GetField('GeneratedActions', $flags).GetValue($manager)
-$valueAction = @($actions.Values | Where-Object { $_.ActionName -eq 'Toggle Haptics Value' })
-$dynamicAction = @($actions.Values | Where-Object { $_.ActionName -eq 'Toggle Haptics' })
+$valueAction = @($actions.Values | Where-Object {
+    $_.PluginName -eq 'BDHEnhancedControlsPlugin' -and $_.ActionName -eq 'Toggle Haptics Value'
+})
+$dynamicAction = @($actions.Values | Where-Object {
+    $_.PluginName -eq 'BDHEnhancedControlsPlugin' -and $_.ActionName -eq 'Toggle Haptics'
+})
 if ($valueAction.Count -ne 1 -or $dynamicAction.Count -ne 1) {
     throw 'The separate haptics value and dynamic actions were not registered.'
 }
@@ -132,6 +136,12 @@ if (-not $f.Haptics.DefaultBoolean -or -not $f.Haptics.AutoUpdateEnabled) {
 $dynamicAction[0].ActionStart.Invoke($manager, '')
 if ($f.Haptics.AutoUpdateEnabled) {
     throw 'The existing haptics action no longer toggles dynamic mode.'
+}
+$legacyAction = @($actions.Values | Where-Object {
+    $_.PluginName -eq 'BdhExternalControlsPlugin' -and $_.ActionName -eq 'Toggle Haptics'
+})
+if ($legacyAction.Count -ne 1) {
+    throw 'The legacy haptics action alias was not registered.'
 }
 
 Write-Output 'Haptics transition tests passed.'
