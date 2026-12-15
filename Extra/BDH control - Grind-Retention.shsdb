@@ -163,7 +163,7 @@
         "StateTitle": "Button state",
         "DisplayStateTitle": "Button state",
         "IsEnabledExpression": {
-          "Expression": "[Gear] != 'N' || [InputStatus.ControlMapperPlugin.BD-H Active temporary disable haptics]"
+          "Expression": "[Gear] != 'N'"
         },
         "IsConditional": true
       },
@@ -223,7 +223,7 @@
         "StateTitle": "Button state Copy",
         "DisplayStateTitle": "Button state Copy",
         "IsEnabledExpression": {
-          "Expression": "[BDHEnhancedControlsPlugin.RetentionStrength.Dynamic] && \r\n([Gear] != 'N' || [InputStatus.ControlMapperPlugin.BD-H Active temporary disable haptics])"
+          "Expression": "[BDHEnhancedControlsPlugin.RetentionStrength.Dynamic] && \r\n[Gear] != 'N'"
         },
         "IsConditional": true
       }

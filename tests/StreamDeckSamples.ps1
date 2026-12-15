@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 $directory = Join-Path (Split-Path -Parent $PSScriptRoot) 'Extra'
-$actions = @('Enable Haptics', 'Disable Haptics', 'Toggle Haptics', 'Toggle Haptics Value')
+$actions = @('Enable Haptics', 'Disable Haptics', 'Toggle Haptics', 'Toggle Haptics Value', 'Toggle Dynamic Haptics')
 foreach ($name in @('Clutch Biting Point', 'Grinding Strength', 'Retention Strength',
     'Unengaged RPM Strength', 'Engaged RPM Strength', 'Spring Strength')) {
     $actions += "Increase $name", "Decrease $name", "Toggle Dynamic $name"
@@ -21,6 +21,9 @@ function Test-Node($node, [string]$file) {
                 }
             }
             if ($property.Name -eq 'Expression' -and $property.Value -is [string]) {
+                if ($property.Value -match 'temporary disable haptics|BDHEnhancedControlsPlugin\.AutoUpdateEnabled\.') {
+                    throw "${file}: obsolete property in formula: $($property.Value)"
+                }
                 $expression = $property.Value -replace "'(?:[^']|'')*'", ''
                 if (([regex]::Matches($expression, '\(')).Count -ne
                     ([regex]::Matches($expression, '\)')).Count) {
@@ -35,5 +38,17 @@ function Test-Node($node, [string]$file) {
 foreach ($file in Get-ChildItem -LiteralPath $directory -Filter '*.shsdb') {
     $content = Get-Content -LiteralPath $file.FullName -Raw -Encoding UTF8 | ConvertFrom-Json
     Test-Node $content $file.Name
+    if ($file.Name -like '*Haptics.shsdb') {
+        foreach ($state in $content.StreamDeckButtonSetting.States) {
+            if ($state.OnLongPress -and $state.OnLongPress.SimHubActionName -ne
+                'BDHEnhancedControlsPlugin.Toggle Dynamic Haptics') {
+                throw "${file}: long press must toggle dynamic haptics"
+            }
+        }
+        if ($content.StreamDeckButtonSetting.States[0].OnShortPress.SimHubActionName -ne
+            'BDHEnhancedControlsPlugin.Toggle Haptics') {
+            throw "${file}: short press must toggle haptics"
+        }
+    }
 }
 Write-Output 'Stream Deck sample checks passed.'

@@ -11,29 +11,6 @@
     "Drawings": [
       {
         "Type": "Rectangle",
-        "FillColor": "#FFFF0000",
-        "BorderColor": "#FFFFFFFF",
-        "BorderThickness": 0.0,
-        "CornerRadius": 0.0,
-        "Name": "Temporary Disable",
-        "Visible": true,
-        "X": 0.0,
-        "Y": 0.0,
-        "Width": 200.0,
-        "Height": 100.0,
-        "Opacity": 100.0,
-        "Uid": "983bb280-183c-40fb-b73e-49e681355c2a",
-        "ShownByDefault": true,
-        "Bindings": {
-          "Visible": {
-            "Formula": {
-              "Expression": "!isnull([InputStatus.ControlMapperPlugin.BD-H Active temporary disable haptics]) && [InputStatus.ControlMapperPlugin.BD-H Active temporary disable haptics]"
-            }
-          }
-        }
-      },
-      {
-        "Type": "Rectangle",
         "FillColor": "#00FFFFFF",
         "BorderColor": "#FFFFFFFF",
         "BorderThickness": 0.0,
@@ -50,7 +27,7 @@
         "Bindings": {
           "FillColor": {
             "Formula": {
-              "Expression": "maptwocolors(\r\nabs(\r\n\t([JoystickPlugin.vJoy_Device_Z]/65536) - [BDHEnhancedControlsPlugin.ClutchBitingPoint]/1000),\r\n0, 0.5,\r\n'#ff0', '#0000')"
+              "Expression": "maptwocolors(\r\nabs(\r\n\t([JoystickPlugin.vJoy_Device_Z]/65536) - [BDHEnhancedControlsPlugin.ClutchBitingPoint.Current]/1000),\r\n0, 0.5,\r\n'#ff0', '#0000')"
             }
           }
         }
@@ -89,21 +66,21 @@
         "labelMode": 3,
         "iconMode": 0,
         "OnPress": {
-          "SimHubActionName": "BDHEnhancedControlsPlugin.Toggle Haptics Value",
+          "SimHubActionName": "BDHEnhancedControlsPlugin.Toggle Haptics",
           "SimHubInputName": ""
         },
         "OnShortPress": {
           "ActionMode": 1,
-          "SimHubActionName": "BDHEnhancedControlsPlugin.Toggle Haptics Value",
+          "SimHubActionName": "BDHEnhancedControlsPlugin.Toggle Haptics",
           "SimHubInputName": "BDH Active H-Shifter Pattern - Toggle Haptics"
         },
         "OnLongPress": {
           "ActionMode": 1,
-          "SimHubActionName": "BDHEnhancedControlsPlugin.Toggle Haptics Value"
+          "SimHubActionName": "BDHEnhancedControlsPlugin.Toggle Dynamic Haptics"
         },
         "OnTouch": {
           "ActionMode": 1,
-          "SimHubActionName": "BDHEnhancedControlsPlugin.Toggle Haptics Value"
+          "SimHubActionName": "BDHEnhancedControlsPlugin.Toggle Haptics"
         },
         "HasActionOverrides": false,
         "RichLabel": [
@@ -180,7 +157,7 @@
         "iconMode": 0,
         "OnLongPress": {
           "ActionMode": 1,
-          "SimHubActionName": "BDHEnhancedControlsPlugin.Enable Haptics"
+          "SimHubActionName": "BDHEnhancedControlsPlugin.Toggle Dynamic Haptics"
         },
         "ActionOverrides": [
           "OnLongPress"
@@ -216,7 +193,7 @@
         "iconMode": 0,
         "OnLongPress": {
           "ActionMode": 1,
-          "SimHubActionName": "BDHEnhancedControlsPlugin.Disable Haptics"
+          "SimHubActionName": "BDHEnhancedControlsPlugin.Toggle Dynamic Haptics"
         },
         "ActionOverrides": [
           "OnLongPress"
