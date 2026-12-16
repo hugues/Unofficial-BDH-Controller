@@ -51,5 +51,9 @@
       <HintPath>$(SimHubInstallPath)\MahApps.Metro.IconPacks.Material.dll</HintPath>
       <Private>false</Private>
     </Reference>
+    <Reference Include="MahApps.Metro">
+      <HintPath>$(SimHubInstallPath)\MahApps.Metro.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
   </ItemGroup>
 </Project>

@@ -26,6 +26,7 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using User.ActiveShifter;
 using WoteverLocalization;
+using MahApps.Metro.Controls;
 
 namespace User.BDHEnhancedControls
 {
@@ -1177,93 +1178,44 @@ namespace User.BDHEnhancedControls
             }
             else
             {
-                var defaultValuePanel = new StackPanel
+                var fallbackInput = new NumericUpDown
                 {
-                    Orientation = Orientation.Vertical,
                     Width = 140,
                     HorizontalAlignment = HorizontalAlignment.Left,
-                    Margin = new Thickness(0, 8, 0, 0)
+                    Margin = new Thickness(0, 8, 0, 0),
+                    Minimum = MinimumSetting,
+                    Maximum = MaximumSetting,
+                    Interval = 1,
+                    StringFormat = "F0",
+                    Value = Clamp(setting.DefaultValue)
                 };
-                
-                var buttonPanel = new Grid();
-                buttonPanel.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-                buttonPanel.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-                buttonPanel.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-                
-                var decreaseButton = new Button
+                System.Windows.Automation.AutomationProperties.SetName(fallbackInput,
+                    title + " - " + SLoc.GetValue("BDHEnhancedControls_FallbackValue", "Fallback value"));
+                bool updatingFallback = false;
+                fallbackInput.ValueChanged += (sender, args) =>
                 {
-                    Content = "-",
-                    Width = 30,
-                    Height = 30,
-                    Margin = new Thickness(0, 0, 4, 0)
-                };
-                
-                var inputTextBox = new TextBox
-                {
-                    Text = setting.DefaultValue.ToString(),
-                    MinWidth = 35,
-                    Height = 30,
-                    VerticalContentAlignment = VerticalAlignment.Center,
-                    Margin = new Thickness(0, 0, 4, 0),
-                    Padding = new Thickness(4)
-                };
-                Grid.SetColumn(inputTextBox, 1);
-                
-                var increaseButton = new Button
-                {
-                    Content = "+",
-                    Width = 30,
-                    Height = 30
-                };
-                Grid.SetColumn(increaseButton, 2);
-                
-                decreaseButton.Click += (sender, args) =>
-                {
-                    lock (_hapticsLock)
+                    if (!updatingFallback && args.NewValue.HasValue)
                     {
-                        setting.DefaultValue = Clamp(setting.DefaultValue - 1);
-                        inputTextBox.Text = setting.DefaultValue.ToString();
-                    }
-                };
-                
-                increaseButton.Click += (sender, args) =>
-                {
-                    lock (_hapticsLock)
-                    {
-                        setting.DefaultValue = Clamp(setting.DefaultValue + 1);
-                        inputTextBox.Text = setting.DefaultValue.ToString();
-                    }
-                };
-                
-                inputTextBox.TextChanged += (sender, args) =>
-                {
-                    if (int.TryParse(inputTextBox.Text, out int value))
-                    {
-                        lock (_hapticsLock)
+                        int value = Clamp((int)Math.Round(args.NewValue.Value, MidpointRounding.AwayFromZero));
+                        lock (_hapticsLock) { setting.DefaultValue = value; }
+                        if (fallbackInput.Value != value)
                         {
-                            setting.DefaultValue = Clamp(value);
+                            updatingFallback = true;
+                            try { fallbackInput.Value = value; }
+                            finally { updatingFallback = false; }
                         }
                     }
                 };
                 refreshValues.Add(settings =>
                 {
-                    if (!inputTextBox.IsKeyboardFocusWithin)
+                    if (!fallbackInput.IsKeyboardFocusWithin && fallbackInput.Value != setting.DefaultValue)
                     {
-                        string value = setting.DefaultValue.ToString(CultureInfo.CurrentCulture);
-                        if (inputTextBox.Text != value)
-                        {
-                            inputTextBox.Text = value;
-                        }
+                        updatingFallback = true;
+                        try { fallbackInput.Value = Clamp(setting.DefaultValue); }
+                        finally { updatingFallback = false; }
                     }
                 });
-                
-                buttonPanel.Children.Add(decreaseButton);
-                buttonPanel.Children.Add(inputTextBox);
-                buttonPanel.Children.Add(increaseButton);
-                
-                defaultValuePanel.Children.Add(buttonPanel);
-                
-                placeFallback(defaultValuePanel, 2);
+                placeFallback(fallbackInput, 2);
             }
             
             if (isBoolean)
@@ -1346,42 +1298,19 @@ namespace User.BDHEnhancedControls
                 Grid.SetColumn(slider, 1);
                 header.Children.Add(slider);
 
-                var currentButtonPanel = new Grid { VerticalAlignment = VerticalAlignment.Center };
-                currentButtonPanel.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-                currentButtonPanel.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-                currentButtonPanel.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-                
-                var decreaseCurrentButton = new Button
+                var currentInput = new NumericUpDown
                 {
-                    Content = "-",
-                    Width = 30,
-                    Height = 30,
-                    Margin = new Thickness(0, 0, 4, 0),
+                    Width = 140,
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Minimum = MinimumSetting,
+                    Maximum = MaximumSetting,
+                    Interval = AdjustmentStep,
+                    StringFormat = "F0",
+                    Value = 0,
                     IsEnabled = !setting.AutoUpdateEnabled
                 };
-                
-                var currentTextBox = new TextBox
-                {
-                    Text = "0",
-                    MinWidth = 35,
-                    Height = 30,
-                    VerticalContentAlignment = VerticalAlignment.Center,
-                    Margin = new Thickness(0, 0, 4, 0),
-                    Padding = new Thickness(4),
-                    IsReadOnly = setting.AutoUpdateEnabled
-                };
-                System.Windows.Automation.AutomationProperties.SetName(currentTextBox,
+                System.Windows.Automation.AutomationProperties.SetName(currentInput,
                     title + " - " + SLoc.GetValue("BDHEnhancedControls_CurrentValue", "Current value"));
-                Grid.SetColumn(currentTextBox, 1);
-                
-                var increaseCurrentButton = new Button
-                {
-                    Content = "+",
-                    Width = 30,
-                    Height = 30,
-                    IsEnabled = !setting.AutoUpdateEnabled
-                };
-                Grid.SetColumn(increaseCurrentButton, 2);
 
                 bool updatingCurrentControls = false;
                 Action<int> setManualValue = value =>
@@ -1398,7 +1327,7 @@ namespace User.BDHEnhancedControls
                         updatingCurrentControls = true;
                         try
                         {
-                            currentTextBox.Text = clampedValue.ToString(CultureInfo.CurrentCulture);
+                            currentInput.Value = clampedValue;
                             slider.Value = clampedValue;
                         }
                         finally
@@ -1409,27 +1338,11 @@ namespace User.BDHEnhancedControls
                     }
                 };
 
-                decreaseCurrentButton.Click += (sender, args) =>
+                currentInput.ValueChanged += (sender, args) =>
                 {
-                    if (int.TryParse(currentTextBox.Text, out int value))
+                    if (!updatingCurrentControls && args.NewValue.HasValue)
                     {
-                        setManualValue(value - AdjustmentStep);
-                    }
-                };
-
-                increaseCurrentButton.Click += (sender, args) =>
-                {
-                    if (int.TryParse(currentTextBox.Text, out int value))
-                    {
-                        setManualValue(value + AdjustmentStep);
-                    }
-                };
-
-                currentTextBox.TextChanged += (sender, args) =>
-                {
-                    if (!updatingCurrentControls && int.TryParse(currentTextBox.Text, out int value))
-                    {
-                        setManualValue(value);
+                        setManualValue((int)Math.Round(args.NewValue.Value, MidpointRounding.AwayFromZero));
                     }
                 };
                 slider.ValueChanged += (sender, args) =>
@@ -1442,9 +1355,7 @@ namespace User.BDHEnhancedControls
 
                 refreshValues.Add(settings =>
                 {
-                    decreaseCurrentButton.IsEnabled = !setting.AutoUpdateEnabled;
-                    increaseCurrentButton.IsEnabled = !setting.AutoUpdateEnabled;
-                    currentTextBox.IsReadOnly = setting.AutoUpdateEnabled;
+                    currentInput.IsEnabled = !setting.AutoUpdateEnabled;
                     slider.IsEnabled = !setting.AutoUpdateEnabled;
 
                     updatingCurrentControls = true;
@@ -1452,16 +1363,15 @@ namespace User.BDHEnhancedControls
                     {
                         if (requiresDevice && settings == null)
                         {
-                            currentTextBox.Text = "0";
+                            currentInput.Value = 0;
                             slider.Value = 0;
                             return;
                         }
 
                         int value = Convert.ToInt32(readCurrent(settings), CultureInfo.CurrentCulture);
-                        string valueStr = value.ToString(CultureInfo.CurrentCulture);
-                        if (!currentTextBox.IsKeyboardFocusWithin && currentTextBox.Text != valueStr)
+                        if (!currentInput.IsKeyboardFocusWithin && currentInput.Value != Clamp(value))
                         {
-                            currentTextBox.Text = valueStr;
+                            currentInput.Value = Clamp(value);
                         }
                         if (!slider.IsMouseCaptureWithin)
                         {
@@ -1474,12 +1384,8 @@ namespace User.BDHEnhancedControls
                     }
                 });
                 
-                currentButtonPanel.Children.Add(decreaseCurrentButton);
-                currentButtonPanel.Children.Add(currentTextBox);
-                currentButtonPanel.Children.Add(increaseCurrentButton);
-                
-                Grid.SetColumn(currentButtonPanel, 2);
-                header.Children.Add(currentButtonPanel);
+                Grid.SetColumn(currentInput, 2);
+                header.Children.Add(currentInput);
             }
 
             var conditionsSection = new StackPanel();
