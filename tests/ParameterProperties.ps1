@@ -66,7 +66,7 @@ foreach ($parameter in @(
     if ($isBoolean) { $setting.DefaultBoolean = $true } else { $setting.DefaultValue = 321 }
     $base = 'BDHEnhancedControlsPlugin.' + $parameter[0]
     if ($manager.GetPropertyValue($base + '.Dynamic') -ne $false -or
-        $manager.GetPropertyValue($base + '.Current') -ne $unavailable -or
+        $manager.GetPropertyValue($base) -ne $unavailable -or
         $manager.GetPropertyValue($base + '.Fallback') -ne $(if ($isBoolean) { $true } else { 321 })) {
         throw "Unexpected properties for $($parameter[0])."
     }
@@ -82,10 +82,13 @@ if (@($registered | Where-Object { $_ -like 'BdhExternalControlsPlugin.*' }).Cou
 }
 foreach ($parameter in @('ClutchBitingPoint', 'GrindingStrength', 'RetentionStrength',
     'UnengagedRevolutionsStrength', 'EngagedRevolutionsStrength', 'SpringStrength', 'Haptics')) {
-    foreach ($suffix in @('Dynamic', 'Current', 'Fallback')) {
-        if ($registered -notcontains "BDHEnhancedControlsPlugin.$parameter.$suffix") {
-            throw "Missing property $parameter.$suffix."
+    foreach ($suffix in @('', '.Dynamic', '.Fallback')) {
+        if ($registered -notcontains "BDHEnhancedControlsPlugin.$parameter$suffix") {
+            throw "Missing property $parameter$suffix."
         }
+    }
+    if ($registered -contains "BDHEnhancedControlsPlugin.$parameter.Current") {
+        throw "Obsolete property $parameter.Current is still registered."
     }
 }
 
@@ -100,8 +103,8 @@ $plugins = $pluginsField.GetValue($manager)
 $plugins.Add($instance)
 $device.GrindingStrength = 750
 $device.IsEnabled = $true
-if ($manager.GetPropertyValue('BDHEnhancedControlsPlugin.GrindingStrength.Current') -ne 750 -or
-    $manager.GetPropertyValue('BDHEnhancedControlsPlugin.Haptics.Current') -ne $true) {
+if ($manager.GetPropertyValue('BDHEnhancedControlsPlugin.GrindingStrength') -ne 750 -or
+    $manager.GetPropertyValue('BDHEnhancedControlsPlugin.Haptics') -ne $true) {
     throw 'Current properties did not read the official plugin settings.'
 }
 
@@ -120,20 +123,20 @@ foreach ($prefix in @('BDHEnhancedControlsPlugin', 'BdhExternalControlsPlugin'))
 $names = [Collections.Generic.List[string]]::new()
 @(
     'BDHEnhancedControlsPlugin.GrindingStrength.Fallback',
-    'BDHEnhancedControlsPlugin.GrindingStrength.Current',
+    'BDHEnhancedControlsPlugin.GrindingStrength',
     'BDHEnhancedControlsPlugin.GrindingStrength.Dynamic',
-    'BDHEnhancedControlsPlugin.Haptics.Current',
+    'BDHEnhancedControlsPlugin.Haptics',
     'BDHEnhancedControlsPlugin.ShifterConnected',
     'OtherPlugin.GrindingStrength.Current'
 ) | ForEach-Object { $names.Add($_) }
 $displayed = $pluginType.GetMethod('GetDisplayedPropertyNames', $staticFlags).Invoke(
     $null, [object[]]@($names, 'BDHEnhancedControlsPlugin.'))
 $expected = @(
-    'BDHEnhancedControlsPlugin.ShifterConnected',
+    'BDHEnhancedControlsPlugin.GrindingStrength',
     'BDHEnhancedControlsPlugin.GrindingStrength.Dynamic',
-    'BDHEnhancedControlsPlugin.GrindingStrength.Current',
     'BDHEnhancedControlsPlugin.GrindingStrength.Fallback',
-    'BDHEnhancedControlsPlugin.Haptics.Current'
+    'BDHEnhancedControlsPlugin.Haptics',
+    'BDHEnhancedControlsPlugin.ShifterConnected'
 )
 if (($displayed -join '|') -ne ($expected -join '|')) {
     throw "Unexpected displayed property order: $($displayed -join ', ')"

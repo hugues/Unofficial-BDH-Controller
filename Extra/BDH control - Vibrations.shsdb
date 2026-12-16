@@ -32,7 +32,7 @@
         },
         "HasActionOverrides": false,
         "TextExpression": {
-          "Expression": "[BDHEnhancedControlsPlugin.EngagedRevolutionsStrength.Current]"
+          "Expression": "[BDHEnhancedControlsPlugin.EngagedRevolutionsStrength]"
         },
         "RichLabel": [
           {
@@ -41,7 +41,7 @@
           },
           {
             "Formula": {
-              "Expression": "(changed(1000, [BDHEnhancedControlsPlugin.UnengagedRevolutionsStrength.Fallback]) ?\r\n[BDHEnhancedControlsPlugin.UnengagedRevolutionsStrength.Fallback] :\r\n[BDHEnhancedControlsPlugin.UnengagedRevolutionsStrength.Current])/1000"
+              "Expression": "(changed(1000, [BDHEnhancedControlsPlugin.UnengagedRevolutionsStrength.Fallback]) ?\r\n[BDHEnhancedControlsPlugin.UnengagedRevolutionsStrength.Fallback] :\r\n[BDHEnhancedControlsPlugin.UnengagedRevolutionsStrength])/1000"
             },
             "Format": "0%",
             "Size": 70.0
@@ -94,7 +94,7 @@
         "iconMode": 0,
         "HasActionOverrides": false,
         "TextExpression": {
-          "Expression": "[BDHEnhancedControlsPlugin.EngagedRevolutionsStrength.Current]"
+          "Expression": "[BDHEnhancedControlsPlugin.EngagedRevolutionsStrength]"
         },
         "RichLabel": [
           {
@@ -103,7 +103,7 @@
           },
           {
             "Formula": {
-              "Expression": "(changed(1000, [BDHEnhancedControlsPlugin.UnengagedRevolutionsStrength.Fallback]) ?\r\n[BDHEnhancedControlsPlugin.UnengagedRevolutionsStrength.Fallback] :\r\n[BDHEnhancedControlsPlugin.UnengagedRevolutionsStrength.Current])/1000"
+              "Expression": "(changed(1000, [BDHEnhancedControlsPlugin.UnengagedRevolutionsStrength.Fallback]) ?\r\n[BDHEnhancedControlsPlugin.UnengagedRevolutionsStrength.Fallback] :\r\n[BDHEnhancedControlsPlugin.UnengagedRevolutionsStrength])/1000"
             },
             "Format": "0%",
             "Size": 70.0
@@ -152,7 +152,7 @@
         ],
         "HasActionOverrides": true,
         "TextExpression": {
-          "Expression": "[BDHEnhancedControlsPlugin.EngagedRevolutionsStrength.Current]"
+          "Expression": "[BDHEnhancedControlsPlugin.EngagedRevolutionsStrength]"
         },
         "RichLabel": [
           {
@@ -161,7 +161,7 @@
           },
           {
             "Formula": {
-              "Expression": "(changed(1000, [BDHEnhancedControlsPlugin.EngagedRevolutionsStrength.Fallback]) ?\r\n[BDHEnhancedControlsPlugin.EngagedRevolutionsStrength.Fallback] :\r\n[BDHEnhancedControlsPlugin.EngagedRevolutionsStrength.Current])/1000"
+              "Expression": "(changed(1000, [BDHEnhancedControlsPlugin.EngagedRevolutionsStrength.Fallback]) ?\r\n[BDHEnhancedControlsPlugin.EngagedRevolutionsStrength.Fallback] :\r\n[BDHEnhancedControlsPlugin.EngagedRevolutionsStrength])/1000"
             },
             "Format": "0%",
             "Size": 70.0
@@ -209,7 +209,7 @@
         ],
         "HasActionOverrides": true,
         "TextExpression": {
-          "Expression": "[BDHEnhancedControlsPlugin.EngagedRevolutionsStrength.Current]"
+          "Expression": "[BDHEnhancedControlsPlugin.EngagedRevolutionsStrength]"
         },
         "RichLabel": [
           {
@@ -218,7 +218,7 @@
           },
           {
             "Formula": {
-              "Expression": "(changed(1000, [BDHEnhancedControlsPlugin.EngagedRevolutionsStrength.Fallback]) ?\r\n[BDHEnhancedControlsPlugin.EngagedRevolutionsStrength.Fallback] :\r\n[BDHEnhancedControlsPlugin.EngagedRevolutionsStrength.Current])/1000"
+              "Expression": "(changed(1000, [BDHEnhancedControlsPlugin.EngagedRevolutionsStrength.Fallback]) ?\r\n[BDHEnhancedControlsPlugin.EngagedRevolutionsStrength.Fallback] :\r\n[BDHEnhancedControlsPlugin.EngagedRevolutionsStrength])/1000"
             },
             "Format": "0%",
             "Size": 70.0

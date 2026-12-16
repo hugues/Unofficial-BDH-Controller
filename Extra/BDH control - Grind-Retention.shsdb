@@ -32,7 +32,7 @@
         },
         "HasActionOverrides": false,
         "TextExpression": {
-          "Expression": "[BDHEnhancedControlsPlugin.EngagedRevolutionsStrength.Current]"
+          "Expression": "[BDHEnhancedControlsPlugin.EngagedRevolutionsStrength]"
         },
         "RichLabel": [
           {
@@ -41,7 +41,7 @@
           },
           {
             "Formula": {
-              "Expression": "(changed(1000, [BDHEnhancedControlsPlugin.GrindingStrength.Fallback]) ?\r\n[BDHEnhancedControlsPlugin.GrindingStrength.Fallback] :\r\n[BDHEnhancedControlsPlugin.GrindingStrength.Current])/1000"
+              "Expression": "(changed(1000, [BDHEnhancedControlsPlugin.GrindingStrength.Fallback]) ?\r\n[BDHEnhancedControlsPlugin.GrindingStrength.Fallback] :\r\n[BDHEnhancedControlsPlugin.GrindingStrength])/1000"
             },
             "Format": "0%",
             "Size": 70.0
@@ -135,7 +135,7 @@
         ],
         "HasActionOverrides": true,
         "TextExpression": {
-          "Expression": "[BDHEnhancedControlsPlugin.EngagedRevolutionsStrength.Current]"
+          "Expression": "[BDHEnhancedControlsPlugin.EngagedRevolutionsStrength]"
         },
         "RichLabel": [
           {
@@ -144,7 +144,7 @@
           },
           {
             "Formula": {
-              "Expression": "(changed(1000, [BDHEnhancedControlsPlugin.RetentionStrength.Fallback]) ?\r\n[BDHEnhancedControlsPlugin.RetentionStrength.Fallback] :\r\n[BDHEnhancedControlsPlugin.RetentionStrength.Current])/1000"
+              "Expression": "(changed(1000, [BDHEnhancedControlsPlugin.RetentionStrength.Fallback]) ?\r\n[BDHEnhancedControlsPlugin.RetentionStrength.Fallback] :\r\n[BDHEnhancedControlsPlugin.RetentionStrength])/1000"
             },
             "Format": "0%",
             "Size": 70.0
@@ -192,7 +192,7 @@
         ],
         "HasActionOverrides": true,
         "TextExpression": {
-          "Expression": "[BDHEnhancedControlsPlugin.EngagedRevolutionsStrength.Current]"
+          "Expression": "[BDHEnhancedControlsPlugin.EngagedRevolutionsStrength]"
         },
         "RichLabel": [
           {
@@ -201,7 +201,7 @@
           },
           {
             "Formula": {
-              "Expression": "(changed(1000, [BDHEnhancedControlsPlugin.RetentionStrength.Fallback]) ?\r\n[BDHEnhancedControlsPlugin.RetentionStrength.Fallback] :\r\n[BDHEnhancedControlsPlugin.RetentionStrength.Current])/1000"
+              "Expression": "(changed(1000, [BDHEnhancedControlsPlugin.RetentionStrength.Fallback]) ?\r\n[BDHEnhancedControlsPlugin.RetentionStrength.Fallback] :\r\n[BDHEnhancedControlsPlugin.RetentionStrength])/1000"
             },
             "Format": "0%",
             "Size": 70.0

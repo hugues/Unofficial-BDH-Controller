@@ -349,8 +349,8 @@ internal static class Program
             "UnengagedRevolutionsStrength", "EngagedRevolutionsStrength", "SpringStrength", "Haptics"
         };
         var expectedProperties = parameters.SelectMany(name =>
-            new[] { "Dynamic", "Current", "Fallback" }
-                .Select(suffix => "BDHEnhancedControlsPlugin." + name + "." + suffix))
+            new[] { "", ".Dynamic", ".Fallback" }
+                .Select(suffix => "BDHEnhancedControlsPlugin." + name + suffix))
             .Concat(new[] { "BDHEnhancedControlsPlugin.BdhPluginAvailable", "BDHEnhancedControlsPlugin.ShifterConnected" })
             .OrderBy(name => name, StringComparer.Ordinal);
         var actualProperties = propertyManager.GetAllPropertiesNames()

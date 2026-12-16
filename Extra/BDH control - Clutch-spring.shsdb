@@ -28,7 +28,7 @@
         "Bindings": {
           "Visible": {
             "Formula": {
-              "Expression": "[Clutch] >= ([BDHEnhancedControlsPlugin.ClutchBitingPoint.Current]/10)"
+              "Expression": "[Clutch] >= ([BDHEnhancedControlsPlugin.ClutchBitingPoint]/10)"
             }
           }
         }
@@ -97,7 +97,7 @@
         "Bindings": {
           "Value": {
             "Formula": {
-              "Expression": "[BDHEnhancedControlsPlugin.ClutchBitingPoint.Current]"
+              "Expression": "[BDHEnhancedControlsPlugin.ClutchBitingPoint]"
             }
           }
         }
@@ -140,7 +140,7 @@
         "Bindings": {
           "FillColor": {
             "Formula": {
-              "Expression": "maptwocolors(\r\nabs([Clutch]-([BDHEnhancedControlsPlugin.ClutchBitingPoint.Current]/1000)),\r\n0, .05, '#f00', '#ff0'\r\n)"
+              "Expression": "maptwocolors(\r\nabs([Clutch]-([BDHEnhancedControlsPlugin.ClutchBitingPoint]/1000)),\r\n0, .05, '#f00', '#ff0'\r\n)"
             }
           },
           "Value": {
@@ -188,7 +188,7 @@
         "Bindings": {
           "FillColor": {
             "Formula": {
-              "Expression": "maptwocolors(\r\nabs(([JoystickPlugin.vJoy_Device_Z] / 65535) - \r\n([BDHEnhancedControlsPlugin.ClutchBitingPoint.Current]/1000)),\r\n0, .05, '#f00', '#ff0'\r\n)"
+              "Expression": "maptwocolors(\r\nabs(([JoystickPlugin.vJoy_Device_Z] / 65535) - \r\n([BDHEnhancedControlsPlugin.ClutchBitingPoint]/1000)),\r\n0, .05, '#f00', '#ff0'\r\n)"
             }
           },
           "Value": {
@@ -223,7 +223,7 @@
         },
         "HasActionOverrides": false,
         "TextExpression": {
-          "Expression": "[BDHEnhancedControlsPlugin.EngagedRevolutionsStrength.Current]"
+          "Expression": "[BDHEnhancedControlsPlugin.EngagedRevolutionsStrength]"
         },
         "RichLabel": [
           {
@@ -241,7 +241,7 @@
           },
           {
             "Formula": {
-              "Expression": "changed(1000, [JoystickPlugin.vJoy_Device_Z]) ?\r\n[JoystickPlugin.vJoy_Device_Z]/65536 :\r\n[BDHEnhancedControlsPlugin.ClutchBitingPoint.Current]/1000"
+              "Expression": "changed(1000, [JoystickPlugin.vJoy_Device_Z]) ?\r\n[JoystickPlugin.vJoy_Device_Z]/65536 :\r\n[BDHEnhancedControlsPlugin.ClutchBitingPoint]/1000"
             },
             "Format": "0%",
             "Size": 70.0
@@ -333,7 +333,7 @@
         ],
         "HasActionOverrides": true,
         "TextExpression": {
-          "Expression": "[BDHEnhancedControlsPlugin.EngagedRevolutionsStrength.Current]"
+          "Expression": "[BDHEnhancedControlsPlugin.EngagedRevolutionsStrength]"
         },
         "RichLabel": [
           {
@@ -346,7 +346,7 @@
           },
           {
             "Formula": {
-              "Expression": "[BDHEnhancedControlsPlugin.SpringStrength.Current]/1000"
+              "Expression": "[BDHEnhancedControlsPlugin.SpringStrength]/1000"
             },
             "Format": "0%",
             "Size": 70.0
@@ -372,7 +372,7 @@
         "StateTitle": "Button state",
         "DisplayStateTitle": "Button state",
         "IsEnabledExpression": {
-          "Expression": "changed(1000,\r\n[InputStatus.JoystickPlugin.vJoy_Device_B00]+\r\n[InputStatus.JoystickPlugin.vJoy_Device_B01]+\r\n[BDHEnhancedControlsPlugin.SpringStrength.Current]\r\n)"
+          "Expression": "changed(1000,\r\n[InputStatus.JoystickPlugin.vJoy_Device_B00]+\r\n[InputStatus.JoystickPlugin.vJoy_Device_B01]+\r\n[BDHEnhancedControlsPlugin.SpringStrength]\r\n)"
         },
         "IsConditional": true
       },
@@ -401,7 +401,7 @@
         ],
         "HasActionOverrides": true,
         "TextExpression": {
-          "Expression": "[BDHEnhancedControlsPlugin.EngagedRevolutionsStrength.Current]"
+          "Expression": "[BDHEnhancedControlsPlugin.EngagedRevolutionsStrength]"
         },
         "RichLabel": [
           {
@@ -414,7 +414,7 @@
           },
           {
             "Formula": {
-              "Expression": "[BDHEnhancedControlsPlugin.SpringStrength.Current]/1000"
+              "Expression": "[BDHEnhancedControlsPlugin.SpringStrength]/1000"
             },
             "Format": "0%",
             "Size": 70.0
@@ -441,7 +441,7 @@
         "StateTitle": "Button state Copy",
         "DisplayStateTitle": "Button state Copy",
         "IsEnabledExpression": {
-          "Expression": "changed(3000,\r\n[InputStatus.JoystickPlugin.vJoy_Device_B00]+\r\n[InputStatus.JoystickPlugin.vJoy_Device_B01]+\r\n[BDHEnhancedControlsPlugin.SpringStrength.Current]\r\n)\r\n&&\r\n[BDHEnhancedControlsPlugin.SpringStrength.Dynamic]"
+          "Expression": "changed(3000,\r\n[InputStatus.JoystickPlugin.vJoy_Device_B00]+\r\n[InputStatus.JoystickPlugin.vJoy_Device_B01]+\r\n[BDHEnhancedControlsPlugin.SpringStrength]\r\n)\r\n&&\r\n[BDHEnhancedControlsPlugin.SpringStrength.Dynamic]"
         },
         "IsConditional": true
       }

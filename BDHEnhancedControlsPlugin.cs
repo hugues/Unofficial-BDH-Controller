@@ -532,31 +532,8 @@ namespace User.BDHEnhancedControls
         private static List<string> GetDisplayedPropertyNames(IEnumerable<string> propertyNames, string prefix)
         {
             var names = propertyNames.Where(name => name.StartsWith(prefix, StringComparison.Ordinal)).ToList();
-            names.Sort(ComparePropertyNames);
+            names.Sort(StringComparer.Ordinal);
             return names;
-        }
-
-        private static int ComparePropertyNames(string left, string right)
-        {
-            int leftSeparator = left.LastIndexOf('.');
-            int rightSeparator = right.LastIndexOf('.');
-            string leftGroup = left.Substring(0, leftSeparator);
-            string rightGroup = right.Substring(0, rightSeparator);
-            int groupComparison = StringComparer.Ordinal.Compare(leftGroup, rightGroup);
-            if (groupComparison != 0)
-            {
-                return groupComparison;
-            }
-
-            string leftProperty = left.Substring(leftSeparator + 1);
-            string rightProperty = right.Substring(rightSeparator + 1);
-            string[] propertyOrder = { "Dynamic", "Current", "Fallback" };
-            int leftIndex = Array.IndexOf(propertyOrder, leftProperty);
-            int rightIndex = Array.IndexOf(propertyOrder, rightProperty);
-            if (leftIndex < 0) leftIndex = propertyOrder.Length;
-            if (rightIndex < 0) rightIndex = propertyOrder.Length;
-            int orderComparison = leftIndex.CompareTo(rightIndex);
-            return orderComparison != 0 ? orderComparison : StringComparer.Ordinal.Compare(leftProperty, rightProperty);
         }
 
         private static void AddPropertyRow(
@@ -2296,7 +2273,7 @@ namespace User.BDHEnhancedControls
                         return _dynamicSettings.Values[settingName].AutoUpdateEnabled;
                     }
                 });
-            RegisterSettingProperty(name + ".Current", readCurrent, unavailableValue);
+            RegisterSettingProperty(name, readCurrent, unavailableValue);
             this.AttachDelegate(
                 name: name + ".Fallback",
                 valueProvider: () =>

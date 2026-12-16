@@ -50,7 +50,7 @@
         "Bindings": {
           "FillColor": {
             "Formula": {
-              "Expression": "maptwocolors(\r\nabs(\r\n\t([JoystickPlugin.vJoy_Device_Z]/65536) - [BDHEnhancedControlsPlugin.ClutchBitingPoint.Current]/1000),\r\n0, 0.5,\r\n'#ff0', '#0000')"
+              "Expression": "maptwocolors(\r\nabs(\r\n\t([JoystickPlugin.vJoy_Device_Z]/65536) - [BDHEnhancedControlsPlugin.ClutchBitingPoint]/1000),\r\n0, 0.5,\r\n'#ff0', '#0000')"
             }
           }
         }
@@ -170,7 +170,7 @@
         "StateTitle": "Button state",
         "DisplayStateTitle": "Button state",
         "IsEnabledExpression": {
-          "Expression": "![BDHEnhancedControlsPlugin.Haptics.Current]"
+          "Expression": "![BDHEnhancedControlsPlugin.Haptics]"
         },
         "IsConditional": true
       },
@@ -206,7 +206,7 @@
         "StateTitle": "Button state",
         "DisplayStateTitle": "Button state",
         "IsEnabledExpression": {
-          "Expression": "![BDHEnhancedControlsPlugin.Haptics.Dynamic] &&\r\n![BDHEnhancedControlsPlugin.Haptics.Current]"
+          "Expression": "![BDHEnhancedControlsPlugin.Haptics.Dynamic] &&\r\n![BDHEnhancedControlsPlugin.Haptics]"
         },
         "IsConditional": true
       },
@@ -242,7 +242,7 @@
         "StateTitle": "Button state Copy",
         "DisplayStateTitle": "Button state Copy",
         "IsEnabledExpression": {
-          "Expression": "![BDHEnhancedControlsPlugin.Haptics.Dynamic] &&\r\n[BDHEnhancedControlsPlugin.Haptics.Current]"
+          "Expression": "![BDHEnhancedControlsPlugin.Haptics.Dynamic] &&\r\n[BDHEnhancedControlsPlugin.Haptics]"
         },
         "IsConditional": true
       }

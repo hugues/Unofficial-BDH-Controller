@@ -60,8 +60,8 @@ editable only in manual mode. The former **Toggle Haptics Value**
 action remains an alias. Existing bindings to **Toggle Haptics** must be
 reassigned to **Toggle Dynamic Haptics** if they should continue changing modes.
 
-Parameter properties use `BDHEnhancedControlsPlugin.<Parameter>.Dynamic`,
-`.Current` and `.Fallback`. Former property names and the
+Parameter properties use `BDHEnhancedControlsPlugin.<Parameter>` for the current
+value, plus `.Dynamic` and `.Fallback`. The former `.Current` suffix and the
 `BdhExternalControlsPlugin` property prefix are no longer available; update
 existing formulas and dashboards. Action bindings using the old prefix remain
 supported.
