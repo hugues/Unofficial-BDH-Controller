@@ -1,0 +1,204 @@
+{
+  "CarChoices": [],
+  "Values": {
+    "Clutch Biting Point": {
+      "DefaultValue": 800,
+      "DefaultBoolean": false,
+      "Conditions": [],
+      "AutoUpdateEnabled": false,
+      "OverrideValue": 890,
+      "OverrideBoolean": null
+    },
+    "Grinding Strength": {
+      "DefaultValue": 666,
+      "DefaultBoolean": false,
+      "Conditions": [
+        {
+          "Enabled": true,
+          // Whenever a gear is set by the Game, disable grinding strength
+          // BEWARE : the Active Shifter can still recognize a different gear engagement,
+          //          resulting in the "Grinding" effect being applied, although
+          //          it is set to 0. This CAN LEAD the Active Shifter to switch into Secure Mode.
+          "ConditionFormula": {
+            "Expression": "[Gear] != 'N'"
+          },
+          "ValueFormula": {
+            "Expression": "0"
+          }
+        },
+        {
+          // Sets Grinding strength depending on current car RPMS, with an arbtitrary min value (400 out of 1000).
+          "Enabled": true,
+          "ConditionFormula": {
+            "Expression": "[Rpms]"
+          },
+          "ValueFormula": {
+            "Expression": "[Rpms] / [MaxRpm] * max(0, [BDHEnhancedControlsPlugin.GrindingStrength.Fallback]-400) + 400"
+          }
+        }
+      ],
+      "AutoUpdateEnabled": true,
+      "OverrideValue": null,
+      "OverrideBoolean": null
+    },
+    "Retention Strength": {
+      "DefaultValue": 555,
+      "DefaultBoolean": false,
+      "Conditions": [
+        {
+          // Cuts the retention effect when the RPMS are 0
+          )
+          "Enabled": true,
+          "ConditionFormula": {
+            "Expression": "[Rpms] == 0"
+          },
+          "ValueFormula": {
+            "Expression": "0"
+          }
+        },
+        {
+          // Sets the Retention effect depending on the current engine torque
+          // Not all games provide Torque information (rFactor2 does. Assetto Corsa does not).
+          // Note to BDH : this is REALLY one of the coolest features so far ;-)
+          "Enabled": true,
+          "ConditionFormula": {
+            "Expression": "[MaxEngineTorque] > 0"
+          },
+          "ValueFormula": {
+            "Expression": "[EngineTorque] / [MaxEngineTorque] * [BDHEnhancedControlsPlugin.RetentionStrength.Fallback]"
+          }
+        },
+        {
+          // Sets the Retention effect depending on the current engine RPM
+          // This is a fallback for when engine torque information is not available.
+          "Enabled": true,
+          "ConditionFormula": {
+            "Expression": "[Rpms] > 0"
+          },
+          "ValueFormula": {
+            "Expression": "[Rpms] / [MaxRpm] * [BDHEnhancedControlsPlugin.RetentionStrength.Fallback]"
+          }
+        }
+      ],
+      "AutoUpdateEnabled": true,
+      "OverrideValue": null,
+      "OverrideBoolean": null
+    },
+    "Unengaged RPM Strength": {
+      "DefaultValue": 150,
+      "DefaultBoolean": false,
+      "Conditions": [
+        {
+          // Gear is engaged ? No vibration, please.
+          // When NOT using the shifter (cars with automatic or semi-automatic transmissions,
+          // using paddle shifters, etc..), the Active Shifter can still provide vibration feedback.
+          // This cuts these engine vibrations without touching the Haptics configuration.
+          "Enabled": true,
+          "ConditionFormula": {
+            "Expression": "[Gear] != 'N'"
+          },
+          "ValueFormula": {
+            "Expression": "0"
+          }
+        }
+      ],
+      "AutoUpdateEnabled": true,
+      "OverrideValue": null,
+      "OverrideBoolean": null
+    },
+    "Engaged RPM Strength": {
+      "DefaultValue": 200,
+      "DefaultBoolean": false,
+      "Conditions": [
+        {
+          // Over-revving the engine? Maximum vibration to alert the driver !!!
+          // (Another one of my favourites ;-D)
+          "Enabled": true,
+          "ConditionFormula": {
+            "Expression": "[Rpms] > [MaxRpm]"
+          },
+          "ValueFormula": {
+            "Expression": "666"
+          }
+        },
+        {
+          // Decreasing vibration effects as the engine RPMS goes higher
+          // This provides this horrific feedback when engine is about to stall because of very low RPMs,
+          // hence still providing comfortable engine feedback at higher RPMs.
+          "Enabled": true,
+          "ConditionFormula": {
+            "Expression": "[Rpms] > 0"
+          },
+          "ValueFormula": {
+            "Expression": "([MaxRpm] - [Rpms]) / [MaxRpm] *  [BDHEnhancedControlsPlugin.EngagedRevolutionsStrength.Fallback] + 200"
+          }
+        }
+      ],
+      "AutoUpdateEnabled": true,
+      "OverrideValue": null,
+      "OverrideBoolean": null
+    },
+    "Spring Strength": {
+      // No automagic values so far. I'm not using the sequential shifter enough to have figured out good defaults.
+      "DefaultValue": 0,
+      "DefaultBoolean": false,
+      "Conditions": [],
+      "AutoUpdateEnabled": false,
+      "OverrideValue": 800,
+      "OverrideBoolean": null
+    },
+    "Haptics": {
+      "DefaultValue": 0,
+      "DefaultBoolean": true,
+      "Conditions": [
+        {
+          // Shuts off haptics when game is not running, or paused
+          // This is a KILLING feature... It avoids accidental GRINDING effect when manipulating the shifter...
+          "Enabled": true,
+          "ConditionFormula": {
+            "Expression": "![DataCorePlugin.GameRunning] || [DataCorePlugin.GamePaused]"
+          },
+          "ValueFormula": {
+            "Expression": "False"
+          }
+        },
+        {
+          // Shuts off haptics when the clutch is disengaged (Based on Control Mapper specific `ClutchDisengaged` input)
+          // This input has to be setup independently in the Control Mapper plugin for it to work correctly.
+          // I’m using an axis-to-button with delayed (~1000ms) response, mapped at 99.9% of my clutch pedal for this.
+          // With that, I'm able to engage gears on VEERRRRRYY slow gearboxes (rFactor2 / Brabham BT20).
+          // Without :
+          //     - Press the clutch pedal
+          //     - Put the Shifter to Reverse
+          //     - ActiveShifter rejects the engagement too early, then cancels the "Reverse" button press.
+          //     - The game goes back into neutral.
+          //     - Cannot reverse :-(
+          // With :
+          //     - Press the clutch pedal for ~1000ms
+          //     - the haptics go OFF
+          //     - Put the Shifter to Reverse
+          //     - Ensure the Reverse gear is acknowledged
+          //     - Depress the clutch, Haptics go ON again, and everything works as a charm.
+          //     - You are now in reverse gear with a Brabham BT20. YEEPEE !
+          "Enabled": true,
+          "ConditionFormula": {
+            "Expression": "[InputStatus.ControlMapperPlugin.ClutchDisengaged]"
+          },
+          "ValueFormula": {
+            "Expression": "False"
+          }
+        }
+      ],
+      "AutoUpdateEnabled": true,
+      "OverrideValue": null,
+      "OverrideBoolean": null
+    }
+  },
+  "MigrationNeedsReview": false,
+  "LastLoaded": "0001-01-01T00:00:00",
+  "Description": "",
+  "Name": "Default",
+  "ProfileId": "55e51ef9-12c8-4799-a5ff-dadcb1919041",
+  "GameCode": null,
+  "CarChoice": null
+}
