@@ -10,20 +10,19 @@
       "OverrideBoolean": null
     },
     "Grinding Strength": {
-      "DefaultValue": 666,
+      "DefaultValue": 200,
       "DefaultBoolean": false,
       "Conditions": [
         {
           "Enabled": true,
-          // Whenever a gear is set by the Game, disable grinding strength
-          // This allows to handle Wreckfest among other games,
-          // during the starting lights sequence, or once the finish line is crossed :
-          // player have NO control on the car in-game, but Wreckfest still sets the gear internally...
-          // Now I’m able to engage the shifter during starting sequence without encountering grinding effects,
-          // clutch being *ineffective* since player controls are disallowed by the game.
-          // BEWARE : the Active Shifter can still recognize a different gear engagement,
-          //          resulting in the "Grinding" effect being applied, although
-          //          it is set to 0. This CAN LEAD the Active Shifter to switch into Secure Mode.
+          // Whenever a gear is set by the Game, disable grinding strength.
+          // Very useful on games where player controls are disabled at certain moments,
+          // like during cutscenes or race start sequences.
+          // BEWARE : the Active Shifter can still recognize a gear engagements,
+          //          and apply the Grind effect when Gear mismatch the shifter position,
+          //          even when the strength is set to 0.
+          //          This CAN LEAD the Active Shifter to switch into Secure Mode,
+          //          therefore is NOT SUITABLE FOR TRUCK SIMS.
           "ConditionFormula": {
             "Expression": "[Gear] != 'N'"
           },
@@ -38,7 +37,7 @@
             "Expression": "[Rpms]"
           },
           "ValueFormula": {
-            "Expression": "[Rpms] / [MaxRpm] * max(0, [BDHEnhancedControlsPlugin.GrindingStrength.Fallback]-400) + 400"
+            "Expression": "[Rpms] / [MaxRpm] * [BDHEnhancedControlsPlugin.GrindingStrength.Fallback] + 400"
           }
         }
       ],
@@ -135,7 +134,7 @@
             "Expression": "[Rpms] > 0"
           },
           "ValueFormula": {
-            "Expression": "([MaxRpm] - [Rpms]) / [MaxRpm] *  [BDHEnhancedControlsPlugin.EngagedRevolutionsStrength.Fallback] + 200"
+            "Expression": "([MaxRpm] - [Rpms] * .75) / [MaxRpm] *  [BDHEnhancedControlsPlugin.EngagedRevolutionsStrength.Fallback]"
           }
         }
       ],
@@ -188,6 +187,23 @@
           "Enabled": true,
           "ConditionFormula": {
             "Expression": "[InputStatus.ControlMapperPlugin.ClutchDisengaged]"
+          },
+          "ValueFormula": {
+            "Expression": "False"
+          }
+        },
+        {
+          // Specific to truck sims (ETS2 / ATS)
+          // Shuts off haptics when the Gear is NOT neutral.
+          // Even when the gear CAN/MAY match the shifter position,
+          // truck sims allow 4 different gears for the same shifter position,
+          // hence the Haptics / grind effect are VERY likely to occur...
+          // So, don’t take any risk, disable haptics.
+          // Haptics are still ON when back in Neutral, which allows the user
+          // to still experiment this very joyful yet horrific grind effect on misengaged gears :-)
+          "Enabled": true,
+          "ConditionFormula": {
+            "Expression": "([DataCorePlugin.CurrentGame] == 'ETS2' || [DataCorePlugin.CurrentGame] == 'ATS') && [Gear] != 'N'"
           },
           "ValueFormula": {
             "Expression": "False"
