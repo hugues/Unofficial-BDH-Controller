@@ -46,7 +46,7 @@ namespace User.BDHEnhancedControls
         private const string GitHubRepoUrl = "https://github.com/hugues/bdh-activeshifter-enhancedcontrols";
         private const string OfficialBdhPluginName = "BDH H-Pattern Active Shifter";
         private static readonly Brush ActiveConditionBackground =
-            new SolidColorBrush(Color.FromArgb(110, 30, 144, 255));
+            new SolidColorBrush(Color.FromArgb(55, 30, 144, 255));
 
         private readonly object _hapticsLock = new object();
         private DynamicSettings _dynamicSettings = new DynamicSettings();
@@ -1439,6 +1439,7 @@ namespace User.BDHEnhancedControls
             var conditionsPanel = new SHRoundedStackContainer
             {
                 Orientation = Orientation.Vertical,
+                SeparatorThickness = 0,
                 Margin = new Thickness(0, 0, 0, 8)
             };
             refreshValues.Add(settings =>
@@ -1462,6 +1463,7 @@ namespace User.BDHEnhancedControls
             {
                 Content = SLoc.GetValue("BDHEnhancedControls_AddCondition", "Add condition"),
                 Margin = new Thickness(0, 4, 0, 0),
+                HorizontalAlignment = HorizontalAlignment.Left,
                 Padding = new Thickness(8, 4, 8, 4)
             };
             addConditionButton.Click += (sender, args) =>
@@ -1486,7 +1488,7 @@ namespace User.BDHEnhancedControls
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(50) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 0 });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2, GridUnitType.Star), MinWidth = 0 });
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(80) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(40) });
             return row;
         }
 
@@ -1610,7 +1612,8 @@ namespace User.BDHEnhancedControls
                 Expression = condition.ConditionFormula,
                 NCalcEngine = _formulaEngine,
                 EditPropertyName = settingName + "_Condition",
-                Height = 30,
+                MinHeight = 30,
+                MaxHeight = 90,
                 HorizontalAlignment = HorizontalAlignment.Stretch,
                 VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(0, 0, 8, 0),
@@ -1633,7 +1636,8 @@ namespace User.BDHEnhancedControls
                 Expression = condition.ValueFormula,
                 NCalcEngine = _formulaEngine,
                 EditPropertyName = settingName + "_Value",
-                Height = 30,
+                MinHeight = 30,
+                MaxHeight = 90,
                 HorizontalAlignment = HorizontalAlignment.Stretch,
                 VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(0, 0, 8, 0),

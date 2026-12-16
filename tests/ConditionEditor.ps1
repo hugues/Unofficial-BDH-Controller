@@ -28,6 +28,9 @@ $read = [Linq.Expressions.Expression]::Lambda(
     $readType, [Linq.Expressions.Expression]::Constant([object]0, [object]),
     [Linq.Expressions.ParameterExpression[]]@($parameter)).Compile()
 $application = New-Object System.Windows.Application
+$theme = New-Object System.Windows.ResourceDictionary
+$theme.Source = New-Object Uri('pack://application:,,,/SimHub.Plugins;component/Themes/Generic.xaml')
+$application.Resources.MergedDictionaries.Add($theme)
 $plugin = [Activator]::CreateInstance($pluginType)
 $setting = $pluginType.GetField('_dynamicSettings', $flags).GetValue($plugin).Values['Grinding Strength']
 $parent = New-Object System.Windows.Controls.StackPanel
@@ -42,6 +45,10 @@ $list = $section.Children[1]
 $add = $section.Children[2]
 if ($list.GetType().Name -ne 'SHRoundedStackContainer' -or $add.GetType().Name -ne 'SHButtonSecondary') {
     throw 'The condition list must use SimHub controls.'
+}
+if ($list.SeparatorThickness -ne 0 -or
+    $add.HorizontalAlignment -ne [System.Windows.HorizontalAlignment]::Left) {
+    throw 'The list separators must not cross rows and the add button must not fill the list.'
 }
 function Click-Button($button) {
     $button.RaiseEvent((New-Object System.Windows.RoutedEventArgs([System.Windows.Controls.Button]::ClickEvent)))
@@ -70,6 +77,13 @@ $expression = [Activator]::CreateInstance($expressionType,
 $pickers[0].Expression = $expression
 if ($firstCondition.ConditionFormula.Expression -ne '[Gear] > 0') {
     throw 'Editing a condition formula did not update the model.'
+}
+$multiline = [Activator]::CreateInstance($expressionType,
+    [object[]]@("first line`r`nsecond line`r`nthird line", [Enum]::Parse($interpreterType, 'NCalc')))
+$pickers[1].Expression = $multiline
+$pickers[1].Measure((New-Object System.Windows.Size(400, [double]::PositiveInfinity)))
+if ($pickers[1].DesiredSize.Height -le 30) {
+    throw 'The SimHub formula editor did not grow to display multiline expressions.'
 }
 $activeField = $setting.GetType().GetField('ActiveCondition', $flags)
 $activeField.SetValue($setting, $firstCondition)
