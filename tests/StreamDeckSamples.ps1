@@ -21,8 +21,10 @@ function Test-Node($node, [string]$file) {
                 }
             }
             if ($property.Name -eq 'Expression' -and $property.Value -is [string]) {
-                if ($property.Value -match 'BDHEnhancedControlsPlugin\.AutoUpdateEnabled\.') {
-                    throw "${file}: obsolete property in formula: $($property.Value)"
+                foreach ($match in [regex]::Matches($property.Value, '\[(?:BDHEnhancedControlsPlugin|BdhExternalControlsPlugin)\.[^\]]+\]')) {
+                    if ($match.Value -notmatch '^\[BDHEnhancedControlsPlugin\.(?:BdhPluginAvailable|ShifterConnected|(?:ClutchBitingPoint|GrindingStrength|RetentionStrength|UnengagedRevolutionsStrength|EngagedRevolutionsStrength|SpringStrength|Haptics)\.(?:Dynamic|Current|Fallback))\]$') {
+                        throw "${file}: unknown or obsolete property in formula: $($match.Value)"
+                    }
                 }
                 $expression = $property.Value -replace "'(?:[^']|'')*'", ''
                 if (([regex]::Matches($expression, '\(')).Count -ne

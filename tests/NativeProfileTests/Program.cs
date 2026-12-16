@@ -337,6 +337,28 @@ internal static class Program
             .GetField("_nativeProfiles", flags).GetValue(migratedRestart);
         Require(migratedAgain.Profiles.Count == migrated.Profiles.Count,
             "Restarting imported legacy profiles more than once.");
+
+        var propertyManager = new PluginManager();
+        typeof(PluginManager).GetField("_manager", flags)
+            .SetValue(propertyManager, new GameManagerProxy().GetTransparentProxy());
+        typeof(PluginManager).GetField("Instance", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)
+            .SetValue(null, propertyManager);
+        new BDHEnhancedControlsPlugin().Init(propertyManager);
+        string[] parameters = {
+            "ClutchBitingPoint", "GrindingStrength", "RetentionStrength",
+            "UnengagedRevolutionsStrength", "EngagedRevolutionsStrength", "SpringStrength", "Haptics"
+        };
+        var expectedProperties = parameters.SelectMany(name =>
+            new[] { "Dynamic", "Current", "Fallback" }
+                .Select(suffix => "BDHEnhancedControlsPlugin." + name + "." + suffix))
+            .Concat(new[] { "BDHEnhancedControlsPlugin.BdhPluginAvailable", "BDHEnhancedControlsPlugin.ShifterConnected" })
+            .OrderBy(name => name, StringComparer.Ordinal);
+        var actualProperties = propertyManager.GetAllPropertiesNames()
+            .Where(name => name.StartsWith("BDHEnhancedControlsPlugin.", StringComparison.Ordinal) ||
+                           name.StartsWith("BdhExternalControlsPlugin.", StringComparison.Ordinal))
+            .OrderBy(name => name, StringComparer.Ordinal);
+        Require(expectedProperties.SequenceEqual(actualProperties),
+            "Plugin initialization did not register exactly the current property names.");
         Console.WriteLine("Native profile tests passed.");
     }
 

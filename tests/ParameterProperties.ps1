@@ -74,10 +74,17 @@ foreach ($parameter in @(
     if ($manager.GetPropertyValue($base + '.Dynamic') -ne $true) {
         throw "Dynamic state did not update for $($parameter[0])."
     }
+}
+
+$registered = @($manager.GetAllPropertiesNames())
+if (@($registered | Where-Object { $_ -like 'BdhExternalControlsPlugin.*' }).Count -ne 0) {
+    throw 'The old plugin prefix must not register property aliases.'
+}
+foreach ($parameter in @('ClutchBitingPoint', 'GrindingStrength', 'RetentionStrength',
+    'UnengagedRevolutionsStrength', 'EngagedRevolutionsStrength', 'SpringStrength', 'Haptics')) {
     foreach ($suffix in @('Dynamic', 'Current', 'Fallback')) {
-        $legacy = 'BdhExternalControlsPlugin.' + $parameter[0] + '.' + $suffix
-        if ($manager.GetPropertyValue($legacy) -ne $manager.GetPropertyValue($base + '.' + $suffix)) {
-            throw "Renamed plugin alias $legacy does not match the new property."
+        if ($registered -notcontains "BDHEnhancedControlsPlugin.$parameter.$suffix") {
+            throw "Missing property $parameter.$suffix."
         }
     }
 }
@@ -98,24 +105,15 @@ if ($manager.GetPropertyValue('BDHEnhancedControlsPlugin.GrindingStrength.Curren
     throw 'Current properties did not read the official plugin settings.'
 }
 
-$pluginType.GetMethod('RegisterAutoUpdateProperty', $flags).Invoke(
-    $plugin, [object[]]@('Haptics')) | Out-Null
-$pluginType.GetMethod('RegisterSettingProperty', $flags).MakeGenericMethod([bool]).Invoke(
-    $plugin, [object[]]@('HapticsEnabled', $current, $false)) | Out-Null
-$fallbackValue = [Linq.Expressions.Expression]::Property(
-    [Linq.Expressions.Expression]::Constant($state.Values['Haptics'], $conditionalType), 'DefaultBoolean')
-$fallbackDelegate = [Linq.Expressions.Expression]::Lambda(
-    [Func[bool]], $fallbackValue, [Linq.Expressions.ParameterExpression[]]@()).Compile()
-$pluginType.GetMethod('RegisterDefaultsProperty', $flags).MakeGenericMethod([bool]).Invoke(
-    $plugin, [object[]]@('Haptics', $fallbackDelegate, $false)) | Out-Null
-foreach ($suffixes in @(
-    @('AutoUpdateEnabled.Haptics', 'Haptics.Dynamic'),
-    @('HapticsEnabled', 'Haptics.Current'),
-    @('Defaults.Haptics', 'Haptics.Fallback')
-)) {
-    if ($manager.GetPropertyValue('BDHEnhancedControlsPlugin.' + $suffixes[0]) -ne
-        $manager.GetPropertyValue('BDHEnhancedControlsPlugin.' + $suffixes[1])) {
-        throw "Legacy alias $($suffixes[0]) does not match $($suffixes[1])."
+$pluginType.GetMethod('RegisterAutoUpdateAction', $flags).Invoke(
+    $plugin, [object[]]@('Grinding Strength')) | Out-Null
+$actions = $managerType.GetField('GeneratedActions', $flags).GetValue($manager)
+foreach ($prefix in @('BDHEnhancedControlsPlugin', 'BdhExternalControlsPlugin')) {
+    $matching = @($actions.Values | Where-Object {
+        $_.PluginName -eq $prefix -and $_.ActionName -eq 'Toggle Dynamic Grinding Strength'
+    })
+    if ($matching.Count -ne 1) {
+        throw "Missing dynamic action for $prefix."
     }
 }
 
@@ -124,11 +122,7 @@ $names = [Collections.Generic.List[string]]::new()
     'BDHEnhancedControlsPlugin.GrindingStrength.Fallback',
     'BDHEnhancedControlsPlugin.GrindingStrength.Current',
     'BDHEnhancedControlsPlugin.GrindingStrength.Dynamic',
-    'BDHEnhancedControlsPlugin.GrindingStrength',
-    'BDHEnhancedControlsPlugin.Defaults.GrindingStrength',
-    'BDHEnhancedControlsPlugin.AutoUpdateEnabled.Grinding Strength',
     'BDHEnhancedControlsPlugin.Haptics.Current',
-    'BDHEnhancedControlsPlugin.HapticsEnabled',
     'BDHEnhancedControlsPlugin.ShifterConnected',
     'OtherPlugin.GrindingStrength.Current'
 ) | ForEach-Object { $names.Add($_) }

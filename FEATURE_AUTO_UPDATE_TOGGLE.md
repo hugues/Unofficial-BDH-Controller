@@ -1,6 +1,6 @@
 # Auto-Update Toggle Feature
 
-> Historical implementation note; behavior and action names below may be
+> Historical implementation note; behavior, property names and action names below may be
 > outdated. See [the current user guide](AUTO_UPDATE_USER_GUIDE.md).
 
 ## Overview

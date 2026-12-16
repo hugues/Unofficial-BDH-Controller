@@ -532,18 +532,6 @@ namespace User.BDHEnhancedControls
         private static List<string> GetDisplayedPropertyNames(IEnumerable<string> propertyNames, string prefix)
         {
             var names = propertyNames.Where(name => name.StartsWith(prefix, StringComparison.Ordinal)).ToList();
-            var legacyCurrentNames = new HashSet<string>(
-                names.Where(name => name.EndsWith(".Current", StringComparison.Ordinal))
-                    .Select(name => name.Substring(0, name.Length - ".Current".Length)),
-                StringComparer.Ordinal);
-            if (legacyCurrentNames.Contains(prefix + "Haptics"))
-            {
-                legacyCurrentNames.Add(prefix + "HapticsEnabled");
-            }
-            names.RemoveAll(name =>
-                name.StartsWith(prefix + "Defaults.", StringComparison.Ordinal) ||
-                name.StartsWith(prefix + "AutoUpdateEnabled.", StringComparison.Ordinal) ||
-                legacyCurrentNames.Contains(name));
             names.Sort(ComparePropertyNames);
             return names;
         }
@@ -613,7 +601,7 @@ namespace User.BDHEnhancedControls
             {
                 SimHub.Logging.Current.Warn(
                     "BDH Active Shifter – Enhanced Controls: the official BDH Active Shifter plugin is unavailable. Install it and restart SimHub.");
-                AttachCompatibleDelegate(name: "BdhPluginAvailable", valueProvider: () => false);
+                this.AttachDelegate(name: "BdhPluginAvailable", valueProvider: () => false);
                 return;
             }
 
@@ -637,21 +625,6 @@ namespace User.BDHEnhancedControls
                     bdhPlugin.DeviceController != null &&
                     bdhPlugin.DeviceController.IsConnected;
             }, false);
-            RegisterSettingProperty("HapticsEnabled", settings => settings.IsEnabled, false);
-            RegisterSettingProperty("ClutchBitingPoint", settings => settings.ClutchBitingPoint, -1);
-            RegisterSettingProperty("GrindingStrength", settings => settings.GrindingStrength, -1);
-            RegisterSettingProperty("RetentionStrength", settings => settings.RetentionStrength, -1);
-            RegisterSettingProperty("UnengagedRevolutionsStrength", settings => settings.UnengagedRevolutionsStrength, -1);
-            RegisterSettingProperty("EngagedRevolutionsStrength", settings => settings.EngagedRevolutionsStrength, -1);
-            RegisterSettingProperty("SpringStrength", settings => settings.SpringStrength, -1);
-            RegisterDefaultsProperty("ClutchBitingPoint", () => _dynamicSettings.Values["Clutch Biting Point"].DefaultValue, -1);
-            RegisterDefaultsProperty("GrindingStrength", () => _dynamicSettings.Values["Grinding Strength"].DefaultValue, -1);
-            RegisterDefaultsProperty("RetentionStrength", () => _dynamicSettings.Values["Retention Strength"].DefaultValue, -1);
-            RegisterDefaultsProperty("UnengagedRevolutionsStrength", () => _dynamicSettings.Values["Unengaged RPM Strength"].DefaultValue, -1);
-            RegisterDefaultsProperty("EngagedRevolutionsStrength", () => _dynamicSettings.Values["Engaged RPM Strength"].DefaultValue, -1);
-            RegisterDefaultsProperty("SpringStrength", () => _dynamicSettings.Values["Spring Strength"].DefaultValue, -1);
-            RegisterDefaultsProperty("Haptics", () => _dynamicSettings.Values["Haptics"].DefaultBoolean, false);
-
             RegisterParameterProperties("ClutchBitingPoint", "Clutch Biting Point",
                 settings => settings.ClutchBitingPoint, setting => setting.DefaultValue, -1);
             RegisterParameterProperties("GrindingStrength", "Grinding Strength",
@@ -694,13 +667,12 @@ namespace User.BDHEnhancedControls
 
             RegisterHapticsActions();
 
-            RegisterAutoUpdateProperty("Clutch Biting Point");
-            RegisterAutoUpdateProperty("Grinding Strength");
-            RegisterAutoUpdateProperty("Retention Strength");
-            RegisterAutoUpdateProperty("Unengaged RPM Strength");
-            RegisterAutoUpdateProperty("Engaged RPM Strength");
-            RegisterAutoUpdateProperty("Spring Strength");
-            RegisterAutoUpdateProperty("Haptics");
+            RegisterAutoUpdateAction("Clutch Biting Point");
+            RegisterAutoUpdateAction("Grinding Strength");
+            RegisterAutoUpdateAction("Retention Strength");
+            RegisterAutoUpdateAction("Unengaged RPM Strength");
+            RegisterAutoUpdateAction("Engaged RPM Strength");
+            RegisterAutoUpdateAction("Spring Strength");
             SimHub.Logging.Current.Info("BDH Active Shifter – Enhanced Controls prototype started.");
         }
 
@@ -2283,12 +2255,6 @@ namespace User.BDHEnhancedControls
             });
         }
 
-        private void AttachCompatibleDelegate<T>(string name, Func<T> valueProvider)
-        {
-            this.AttachDelegate(name, valueProvider);
-            PluginManager.AttachDelegate(name, typeof(BdhExternalControlsPlugin), valueProvider, null, true);
-        }
-
         private void AddCompatibleAction(string actionName, Action<PluginManager, string> actionStart)
         {
             this.AddAction(actionName, actionStart);
@@ -2300,7 +2266,7 @@ namespace User.BDHEnhancedControls
             Func<DeviceSettings, T> read,
             T unavailableValue)
         {
-            AttachCompatibleDelegate(
+            this.AttachDelegate(
                 name: name,
                 valueProvider: () =>
                 {
@@ -2314,29 +2280,6 @@ namespace User.BDHEnhancedControls
                 });
         }
 
-        private void RegisterDefaultsProperty<T>(
-            string name,
-            Func<T> read,
-            T unavailableValue)
-        {
-            AttachCompatibleDelegate(
-                name: "Defaults." + name,
-                valueProvider: () =>
-                {
-                    try
-                    {
-                        lock (_hapticsLock)
-                        {
-                            return read();
-                        }
-                    }
-                    catch
-                    {
-                        return unavailableValue;
-                    }
-                });
-        }
-
         private void RegisterParameterProperties<T>(
             string name,
             string settingName,
@@ -2344,7 +2287,7 @@ namespace User.BDHEnhancedControls
             Func<ConditionalValue, T> readFallback,
             T unavailableValue)
         {
-            AttachCompatibleDelegate(
+            this.AttachDelegate(
                 name: name + ".Dynamic",
                 valueProvider: () =>
                 {
@@ -2354,7 +2297,7 @@ namespace User.BDHEnhancedControls
                     }
                 });
             RegisterSettingProperty(name + ".Current", readCurrent, unavailableValue);
-            AttachCompatibleDelegate(
+            this.AttachDelegate(
                 name: name + ".Fallback",
                 valueProvider: () =>
                 {
@@ -2398,28 +2341,15 @@ namespace User.BDHEnhancedControls
             }
         }
 
-        private void RegisterAutoUpdateProperty(string name)
+        private void RegisterAutoUpdateAction(string name)
         {
-            if (name != "Haptics")
-            {
-                AddCompatibleAction(
-                    actionName: "Toggle Dynamic " + name,
-                    actionStart: (manager, argument) =>
-                    {
-                        lock (_hapticsLock)
-                        {
-                            SetAutoUpdate(manager, name, !_dynamicSettings.Values[name].AutoUpdateEnabled);
-                        }
-                    });
-            }
-
-            AttachCompatibleDelegate(
-                name: "AutoUpdateEnabled." + name,
-                valueProvider: () =>
+            AddCompatibleAction(
+                actionName: "Toggle Dynamic " + name,
+                actionStart: (manager, argument) =>
                 {
                     lock (_hapticsLock)
                     {
-                        return _dynamicSettings.Values[name].AutoUpdateEnabled;
+                        SetAutoUpdate(manager, name, !_dynamicSettings.Values[name].AutoUpdateEnabled);
                     }
                 });
         }

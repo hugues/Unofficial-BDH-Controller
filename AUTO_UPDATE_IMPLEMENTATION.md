@@ -1,7 +1,7 @@
 # Auto-Update Toggle Feature - Implementation Summary
 
-> Historical implementation note; behavior, actions and packaging below may be
-> outdated. See [the current user guide](AUTO_UPDATE_USER_GUIDE.md) and
+> Historical implementation note; behavior, property names, actions and packaging
+> below may be outdated. See [the current user guide](AUTO_UPDATE_USER_GUIDE.md) and
 > [build guide](BUILD_GUIDE.md).
 
 ## Overview

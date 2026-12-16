@@ -61,7 +61,8 @@ L'onglet **Propriétés** affiche les réglages BDH utilisés et les propriété
 exposées par le plugin compagnon, avec leurs valeurs actualisées.
 Pour chaque paramètre, les propriétés SimHub sont regroupées sous
 `BDHEnhancedControlsPlugin.<Paramètre>.Dynamic`, `.Current` et `.Fallback`.
-Les anciens noms restent disponibles pour les formules et dashboards existants.
+Les anciens noms de propriétés et le préfixe `BdhExternalControlsPlugin` ne sont
+plus disponibles : adaptez vos formules et dashboards aux noms actuels.
 
 ## 🔧 Paramètres configurables
 

@@ -32,7 +32,7 @@
         },
         "HasActionOverrides": false,
         "TextExpression": {
-          "Expression": "[BDHEnhancedControlsPlugin.EngagedRevolutionsStrength]"
+          "Expression": "[BDHEnhancedControlsPlugin.EngagedRevolutionsStrength.Current]"
         },
         "RichLabel": [
           {
@@ -94,7 +94,7 @@
         "iconMode": 0,
         "HasActionOverrides": false,
         "TextExpression": {
-          "Expression": "[BDHEnhancedControlsPlugin.EngagedRevolutionsStrength]"
+          "Expression": "[BDHEnhancedControlsPlugin.EngagedRevolutionsStrength.Current]"
         },
         "RichLabel": [
           {
@@ -152,7 +152,7 @@
         ],
         "HasActionOverrides": true,
         "TextExpression": {
-          "Expression": "[BDHEnhancedControlsPlugin.EngagedRevolutionsStrength]"
+          "Expression": "[BDHEnhancedControlsPlugin.EngagedRevolutionsStrength.Current]"
         },
         "RichLabel": [
           {
@@ -209,7 +209,7 @@
         ],
         "HasActionOverrides": true,
         "TextExpression": {
-          "Expression": "[BDHEnhancedControlsPlugin.EngagedRevolutionsStrength]"
+          "Expression": "[BDHEnhancedControlsPlugin.EngagedRevolutionsStrength.Current]"
         },
         "RichLabel": [
           {
