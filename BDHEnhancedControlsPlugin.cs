@@ -1081,8 +1081,15 @@ namespace User.BDHEnhancedControls
             var dynamicDetails = new StackPanel();
             Grid.SetColumn(dynamicDetails, 1);
             details.Children.Add(dynamicDetails);
-            var bindingSection = new StackPanel { Margin = new Thickness(0, 0, 16, 0) };
-            bindingSection.Children.Add(bindings);
+            var bindingSection = new Border
+            {
+                Background = new SolidColorBrush(Color.FromRgb(40, 40, 40)),
+                CornerRadius = new CornerRadius(5),
+                Padding = new Thickness(12),
+                Margin = new Thickness(0, 0, 16, 0),
+                VerticalAlignment = VerticalAlignment.Top,
+                Child = bindings
+            };
             details.Children.Add(bindingSection);
 
             var defaultSection = new StackPanel();
@@ -1392,7 +1399,6 @@ namespace User.BDHEnhancedControls
             var conditionsSection = new StackPanel();
             dynamicDetails.Children.Add(new Border
             {
-                Background = new SolidColorBrush(Color.FromRgb(30, 30, 30)),
                 CornerRadius = new CornerRadius(5),
                 Padding = new Thickness(12),
                 Child = conditionsSection

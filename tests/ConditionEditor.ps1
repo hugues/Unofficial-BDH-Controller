@@ -40,7 +40,14 @@ $pluginType.GetMethod('AddDynamicEditor', $flags).Invoke($plugin, [object[]]@(
     $parent.PSObject.BaseObject, 'Grinding Strength', 'Grinding Strength', $false, $read, $true,
     $refresh, $bindings.PSObject.BaseObject)) | Out-Null
 $details = $parent.Children[0].Child.Children[1]
-$section = $details.Children[0].Children[1].Child
+$conditionBorder = $details.Children[0].Children[1]
+$bindingBorder = $details.Children[1]
+if ($null -ne $conditionBorder.Background -or
+    $null -eq $bindingBorder.Background -or
+    -not [object]::ReferenceEquals($bindingBorder.Child, $bindings)) {
+    throw 'Only the bindings section should have a background.'
+}
+$section = $conditionBorder.Child
 $list = $section.Children[1]
 $add = $section.Children[2]
 if ($list.GetType().Name -ne 'SHRoundedStackContainer' -or $add.GetType().Name -ne 'SHButtonSecondary') {
