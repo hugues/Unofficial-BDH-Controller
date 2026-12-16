@@ -27,7 +27,7 @@
         "Bindings": {
           "Visible": {
             "Formula": {
-              "Expression": "!isnull([InputStatus.ControlMapperPlugin.BD-H Active temporary disable haptics]) && [InputStatus.ControlMapperPlugin.BD-H Active temporary disable haptics]"
+              "Expression": "!isnull([InputStatus.ControlMapperPlugin.ClutchDisengaged]) && [InputStatus.ControlMapperPlugin.ClutchDisengaged]"
             }
           }
         }

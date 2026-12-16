@@ -73,14 +73,24 @@ supported.
 - Disable the grind effects (value set to 0) when the engine is Off, or no game is launched
 - De-activates the haptics when launching any unsupported game such as truck simulators
 
+### Using a extra "Push-to-disable" haptics
+
+Here is an example of this `ClutchDisengaged` configuration, mapped with a delayed
+axis-to-button, and a threshold put to the extreme end :
+
+- <img width="400" alt="Control Mapper - Clutch Disengaged Delayed Axis-to-Button" src="Extra/Sample - ControlMapper ClutchDisengaged.png" />
+
+Now you are free to use this trigger inside your formula conditions to detect
+the physical clutch (disregarding the `[Clutch]` value from the Game).
+
 ### StreamDeck integration
 
 The examples in `Extra` use SimHub's Stream Deck integration. The haptics button
 uses short press for **Toggle Haptics** and long press for **Toggle Dynamic
 Haptics**. Some clutch displays refer to a vJoy device named `vJoy_Device`
-(axis Z and buttons 0/1); adapt these references to your setup.
-The haptics, retention and vibration examples also reference the external
-Control Mapper input `BD-H Active temporary disable haptics`; configure it in
+(axis Z and buttons 0/1) using Control Mapper Plugin; adapt these references to
+your setup. The haptics, retention and vibration examples also reference this
+external Control Mapper input `ClutchDisengaged`; configure it in
 Control Mapper or adapt those formulas if your input has a different name.
 
 - <img width="400" alt="BDH StreamDeck+ 1" src="Extra/Streamdeck + - Sample 1.png" />

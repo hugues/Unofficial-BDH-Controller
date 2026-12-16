@@ -43,7 +43,7 @@ foreach ($file in Get-ChildItem -LiteralPath $directory -Filter '*.shsdb') {
     if ($file.Name -like '*Haptics.shsdb') {
         $drawing = @($content.StreamDeckButtonSetting.Drawings | Where-Object { $_.Name -eq 'Temporary Disable' })
         if ($drawing.Count -ne 1 -or $drawing[0].Bindings.Visible.Formula.Expression -ne
-            '!isnull([InputStatus.ControlMapperPlugin.BD-H Active temporary disable haptics]) && [InputStatus.ControlMapperPlugin.BD-H Active temporary disable haptics]') {
+            '!isnull([InputStatus.ControlMapperPlugin.ClutchDisengaged]) && [InputStatus.ControlMapperPlugin.ClutchDisengaged]') {
             throw "${file}: missing external Control Mapper indicator."
         }
         foreach ($state in $content.StreamDeckButtonSetting.States) {
@@ -60,7 +60,7 @@ foreach ($file in Get-ChildItem -LiteralPath $directory -Filter '*.shsdb') {
     if ($file.Name -like '*Grind-Retention.shsdb' -or $file.Name -like '*Vibrations.shsdb') {
         foreach ($index in @(2, 3)) {
             if ($content.StreamDeckButtonSetting.States[$index].IsEnabledExpression.Expression -notlike
-                '*[[]InputStatus.ControlMapperPlugin.BD-H Active temporary disable haptics[]]*') {
+                '*[[]InputStatus.ControlMapperPlugin.ClutchDisengaged[]]*') {
                 throw "${file}: missing external Control Mapper condition in state $index."
             }
         }
