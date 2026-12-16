@@ -33,6 +33,10 @@ internal static class Program
         Assert(release.NewerInstallerUrl("0.5.5.10") == null, "malformed tag");
         release.Assets = null;
         Assert(release.NewerInstallerUrl("0.5.5.10") == null, "missing assets");
+
+        var current = ReleaseInfo.Parse(json.Replace("0.5.5.11", "0.7.2"));
+        Assert(current.NewerInstallerUrl("0.7.1") == Url.Replace("0.5.5.11", "0.7.2"),
+            "0.7.2 release installer");
         Console.WriteLine("Release information tests passed.");
     }
 
