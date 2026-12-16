@@ -1041,9 +1041,6 @@ namespace User.BDHEnhancedControls
             };
             details.Children.Add(bindingSection);
 
-            var defaultSection = new StackPanel();
-            dynamicDetails.Children.Add(defaultSection);
-            
             var autoUpdatePanel = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 12) };
             var toggleSwitch = CreateToggleSwitch(
                 readState: () =>
@@ -1072,29 +1069,21 @@ namespace User.BDHEnhancedControls
             Grid.SetColumn(autoUpdatePanel, 3);
             header.Children.Add(autoUpdatePanel);
             
-            header.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            header.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            Action<FrameworkElement, int> placeFallback = (element, column) =>
-            {
-                Grid.SetRow(element, 1);
-                Grid.SetColumn(element, column);
-                element.SetBinding(UIElement.VisibilityProperty, new Binding("IsExpanded")
-                {
-                    Source = expand,
-                    Converter = new BooleanToVisibilityConverter()
-                });
-                header.Children.Add(element);
-            };
-
+            var conditionActions = new Grid { Margin = new Thickness(0, 4, 0, 0) };
+            conditionActions.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            conditionActions.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            conditionActions.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             var fallbackLabel = new TextBlock
             {
                 Text = SLoc.GetValue("BDHEnhancedControls_FallbackValue", "Fallback value"),
                 FontWeight = FontWeights.SemiBold,
                 HorizontalAlignment = HorizontalAlignment.Right,
                 VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(0, 8, 8, 0)
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(12, 0, 8, 0)
             };
-            placeFallback(fallbackLabel, 1);
+            Grid.SetColumn(fallbackLabel, 1);
+            conditionActions.Children.Add(fallbackLabel);
             
             if (isBoolean)
             {
@@ -1105,8 +1094,7 @@ namespace User.BDHEnhancedControls
                         : SLoc.GetValue("BDHEnhancedControls_Disabled", "Disabled"),
                     IsChecked = setting.DefaultBoolean,
                     HorizontalAlignment = HorizontalAlignment.Left,
-                    VerticalAlignment = VerticalAlignment.Center,
-                    Margin = new Thickness(0, 8, 0, 0)
+                    VerticalAlignment = VerticalAlignment.Center
                 };
                 defaultCheckBox.Checked += (sender, args) =>
                 {
@@ -1124,7 +1112,8 @@ namespace User.BDHEnhancedControls
                         defaultCheckBox.Content = SLoc.GetValue("BDHEnhancedControls_Disabled", "Disabled");
                     }
                 };
-                placeFallback(defaultCheckBox, 2);
+                Grid.SetColumn(defaultCheckBox, 2);
+                conditionActions.Children.Add(defaultCheckBox);
                 refreshValues.Add(settings =>
                 {
                     if (defaultCheckBox.IsChecked != setting.DefaultBoolean)
@@ -1139,7 +1128,7 @@ namespace User.BDHEnhancedControls
                 {
                     Width = 140,
                     HorizontalAlignment = HorizontalAlignment.Left,
-                    Margin = new Thickness(0, 8, 0, 0),
+                    VerticalAlignment = VerticalAlignment.Center,
                     Minimum = MinimumSetting,
                     Maximum = MaximumSetting,
                     Interval = 1,
@@ -1172,7 +1161,8 @@ namespace User.BDHEnhancedControls
                         finally { updatingFallback = false; }
                     }
                 });
-                placeFallback(fallbackInput, 2);
+                Grid.SetColumn(fallbackInput, 2);
+                conditionActions.Children.Add(fallbackInput);
             }
             
             if (isBoolean)
@@ -1417,8 +1407,8 @@ namespace User.BDHEnhancedControls
             var addConditionButton = new SHButtonSecondary
             {
                 Content = SLoc.GetValue("BDHEnhancedControls_AddCondition", "Add condition"),
-                Margin = new Thickness(0, 4, 0, 0),
                 HorizontalAlignment = HorizontalAlignment.Left,
+                VerticalAlignment = VerticalAlignment.Center,
                 Padding = new Thickness(8, 4, 8, 4)
             };
             addConditionButton.Click += (sender, args) =>
@@ -1433,7 +1423,8 @@ namespace User.BDHEnhancedControls
             };
             
             conditionsSection.Children.Add(conditionsPanel);
-            conditionsSection.Children.Add(addConditionButton);
+            conditionActions.Children.Add(addConditionButton);
+            conditionsSection.Children.Add(conditionActions);
         }
 
         private static Grid CreateConditionRow()

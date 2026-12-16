@@ -46,7 +46,8 @@ $header = $parent.Children[0].Child.Children[0]
 $toggle = $header.Children | Where-Object {
     $_ -is [System.Windows.Controls.Border] -and [System.Windows.Controls.Grid]::GetColumn($_) -eq 1
 } | Select-Object -First 1
-$fallback = $header.Children | Where-Object { $_ -is [System.Windows.Controls.CheckBox] } | Select-Object -First 1
+$actions = $details.Children[0].Children[0].Child.Children[2]
+$fallback = $actions.Children | Where-Object { $_ -is [System.Windows.Controls.CheckBox] } | Select-Object -First 1
 
 function Refresh-Controls {
     foreach ($action in $refresh) { $action.Invoke($device) }

@@ -41,9 +41,10 @@ $pluginType.GetMethod('AddDynamicEditor', $flags).Invoke($plugin, [object[]]@(
     $refresh, $bindings.PSObject.BaseObject)) | Out-Null
 $header = $parent.Children[0].Child.Children[0]
 $inputs = @($header.Children | Where-Object { $numericType.IsInstanceOfType($_) })
-if ($inputs.Count -ne 2) { throw 'Both numeric fields must use the SimHub numeric input.' }
-$fallback = $inputs | Where-Object { [System.Windows.Controls.Grid]::GetRow($_) -eq 1 }
-$current = $inputs | Where-Object { [System.Windows.Controls.Grid]::GetRow($_) -eq 0 }
+$actions = $parent.Children[0].Child.Children[1].Children[0].Children[0].Child.Children[2]
+$fallback = $actions.Children | Where-Object { $numericType.IsInstanceOfType($_) }
+if ($inputs.Count -ne 1 -or $null -eq $fallback) { throw 'Both numeric fields must use the SimHub numeric input.' }
+$current = $inputs[0]
 $slider = $header.Children | Where-Object { $_ -is [System.Windows.Controls.Slider] }
 
 function Refresh-Controls {

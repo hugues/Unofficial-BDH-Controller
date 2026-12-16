@@ -40,7 +40,7 @@ $pluginType.GetMethod('AddDynamicEditor', $flags).Invoke($plugin, [object[]]@(
     $parent.PSObject.BaseObject, 'Grinding Strength', 'Grinding Strength', $false, $read, $true,
     $refresh, $bindings.PSObject.BaseObject)) | Out-Null
 $details = $parent.Children[0].Child.Children[1]
-$conditionBorder = $details.Children[0].Children[1]
+$conditionBorder = $details.Children[0].Children[0]
 $bindingBorder = $details.Children[1]
 if ($null -ne $conditionBorder.Background -or
     $null -eq $bindingBorder.Background -or
@@ -49,7 +49,10 @@ if ($null -ne $conditionBorder.Background -or
 }
 $section = $conditionBorder.Child
 $list = $section.Children[1]
-$add = $section.Children[2]
+$actions = $section.Children[2]
+$add = $actions.Children | Where-Object { $_.GetType().Name -eq 'SHButtonSecondary' }
+$fallback = $actions.Children | Where-Object { $_.GetType().Name -eq 'NumericUpDown' }
+$fallbackLabel = $actions.Children | Where-Object { $_ -is [System.Windows.Controls.TextBlock] }
 if ($list.GetType().Name -ne 'SHRoundedStackContainer' -or $add.GetType().Name -ne 'SHButtonSecondary') {
     throw 'The condition list must use SimHub controls.'
 }
@@ -57,6 +60,48 @@ if ($list.SeparatorThickness -ne 0 -or
     $add.HorizontalAlignment -ne [System.Windows.HorizontalAlignment]::Left) {
     throw 'The list separators must not cross rows and the add button must not fill the list.'
 }
+function Assert-ActionLayout($row, $button, $label, $control) {
+    if ($null -eq $button -or $null -eq $label -or $null -eq $control -or
+        [System.Windows.Controls.Grid]::GetColumn($button) -ne 0 -or
+        [System.Windows.Controls.Grid]::GetColumn($label) -ne 1 -or
+        [System.Windows.Controls.Grid]::GetColumn($control) -ne 2) {
+        throw 'Add condition and fallback controls must share the same row.'
+    }
+    foreach ($width in @(360, 600)) {
+        $row.Measure((New-Object System.Windows.Size($width, [double]::PositiveInfinity)))
+        $row.Arrange((New-Object System.Windows.Rect(0, 0, $width, $row.DesiredSize.Height)))
+        $buttonPoint = $button.TranslatePoint((New-Object System.Windows.Point(0, 0)), $row)
+        $labelPoint = $label.TranslatePoint((New-Object System.Windows.Point(0, 0)), $row)
+        $inputPoint = $control.TranslatePoint((New-Object System.Windows.Point(0, 0)), $row)
+        if ($button.ActualWidth -le 0 -or $label.ActualWidth -le 0 -or $control.ActualWidth -le 0 -or
+            [Math]::Abs(($buttonPoint.Y + $button.ActualHeight / 2) - ($inputPoint.Y + $control.ActualHeight / 2)) -gt 1 -or
+            [Math]::Abs(($buttonPoint.Y + $button.ActualHeight / 2) - ($labelPoint.Y + $label.ActualHeight / 2)) -gt 1 -or
+            $buttonPoint.X + $button.ActualWidth -gt $labelPoint.X -or
+            $labelPoint.X + $label.ActualWidth -gt $inputPoint.X -or
+            $inputPoint.X + $control.ActualWidth -gt $width) {
+            throw "Condition action controls overlap or are misaligned at width $width."
+        }
+    }
+}
+Assert-ActionLayout $actions $add $fallbackLabel $fallback
+$fallbackLabel.Text = 'Valeur de repli'
+Assert-ActionLayout $actions $add $fallbackLabel $fallback
+$hapticsParent = New-Object System.Windows.Controls.StackPanel
+$hapticsBindings = New-Object System.Windows.Controls.StackPanel
+$hapticsRefresh = [Activator]::CreateInstance($refreshType)
+$pluginType.GetMethod('AddDynamicEditor', $flags).Invoke($plugin, [object[]]@(
+    $hapticsParent.PSObject.BaseObject, 'Haptics', 'Haptics', $true, $read, $true,
+    $hapticsRefresh, $hapticsBindings.PSObject.BaseObject)) | Out-Null
+$hapticsActions = $hapticsParent.Children[0].Child.Children[1].Children[0].Children[0].Child.Children[2]
+$hapticsAdd = $hapticsActions.Children | Where-Object { $_.GetType().Name -eq 'SHButtonSecondary' }
+$hapticsLabel = $hapticsActions.Children | Where-Object { $_ -is [System.Windows.Controls.TextBlock] }
+$hapticsFallback = $hapticsActions.Children | Where-Object { $_ -is [System.Windows.Controls.CheckBox] }
+Assert-ActionLayout $hapticsActions $hapticsAdd $hapticsLabel $hapticsFallback
+$hapticsSetting = $pluginType.GetField('_dynamicSettings', $flags).GetValue($plugin).Values['Haptics']
+$hapticsFallback.IsChecked = $true
+if (-not $hapticsSetting.DefaultBoolean) { throw 'The haptics fallback checkbox did not update its setting.' }
+$hapticsFallback.IsChecked = $false
+if ($hapticsSetting.DefaultBoolean) { throw 'The haptics fallback checkbox did not clear its setting.' }
 function Click-Button($button) {
     $button.RaiseEvent((New-Object System.Windows.RoutedEventArgs([System.Windows.Controls.Button]::ClickEvent)))
 }
