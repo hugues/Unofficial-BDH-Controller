@@ -31,16 +31,17 @@ on the GitHub release, whose tag must match the version in the filename
 
 - Exposes the main available properties from the official BDH Plugin
 
-    <img width="800" alt="BDH Properties" src="Extra/BDH Available properties.png" />
+    <img width="800" alt="BDH Properties" src="Extra/Properties.png" />
   
 - Offers SimHub Actions for all available properties (increase/decrease or switch on/off/toggle),
   except for the orientation (for obvious reasons)
-
-    <img width="800" alt="BDH Controls" src="Extra/BDH Extended controls - bindings.png" />
-
 - Allows the user to define default values for all properties, and add any Conditional values based on Ncalc/javacript formulas
 
-    <img width="800" alt="BDH Extended values" src="Extra/BDH Extended simhub controls.png" />
+    <img width="800" alt="BDH Controls" src="Extra/Bindings - Computed values.png" />
+
+- Offers a per-game / per-car settings experience through SimHub's profiles managser
+
+    <img width="800" alt="BDH Extended values" src="Extra/Profiles.png" />
 
 - Uses SimHub's profiles manager to save and restore parameter settings (fallback values, conditions and
   dynamic mode). Input bindings, block order and expansion state are not part of profiles. Select or manage
