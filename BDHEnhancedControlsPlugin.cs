@@ -27,6 +27,7 @@ using Newtonsoft.Json.Linq;
 using User.ActiveShifter;
 using WoteverLocalization;
 using MahApps.Metro.Controls;
+using MahApps.Metro.IconPacks;
 
 namespace User.BDHEnhancedControls
 {
@@ -1435,7 +1436,11 @@ namespace User.BDHEnhancedControls
             conditionHeaders.Children.Add(valueHeader);
             conditionsSection.Children.Add(conditionHeaders);
 
-            var conditionsPanel = new StackPanel { Margin = new Thickness(0, 0, 0, 8) };
+            var conditionsPanel = new SHRoundedStackContainer
+            {
+                Orientation = Orientation.Vertical,
+                Margin = new Thickness(0, 0, 0, 8)
+            };
             refreshValues.Add(settings =>
             {
                 foreach (Grid row in conditionsPanel.Children)
@@ -1453,7 +1458,7 @@ namespace User.BDHEnhancedControls
                 AddConditionEditor(conditionsPanel, name, setting, condition, isBoolean);
             }
             
-            var addConditionButton = new Button
+            var addConditionButton = new SHButtonSecondary
             {
                 Content = SLoc.GetValue("BDHEnhancedControls_AddCondition", "Add condition"),
                 Margin = new Thickness(0, 4, 0, 0),
@@ -1485,19 +1490,18 @@ namespace User.BDHEnhancedControls
             return row;
         }
 
-        private void AddConditionEditor(StackPanel parent, string settingName, ConditionalValue setting, Condition condition, bool isBoolean)
+        private void AddConditionEditor(Panel parent, string settingName, ConditionalValue setting, Condition condition, bool isBoolean)
         {
             var conditionRow = CreateConditionRow();
             conditionRow.Tag = condition;
             conditionRow.AllowDrop = true;
 
-            var dragHandle = new TextBlock
+            var dragHandle = new SHMaterialIconContentControl
             {
-                Text = "↕",
-                FontSize = 20,
+                Kind = PackIconMaterialKind.DragVertical,
+                IconSize = 20,
                 Cursor = Cursors.SizeAll,
                 Background = Brushes.Transparent,
-                TextAlignment = TextAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
                 HorizontalAlignment = HorizontalAlignment.Stretch,
                 ToolTip = SLoc.GetValue("BDHEnhancedControls_ReorderCondition", "Drag to reorder this condition")
@@ -1574,7 +1578,7 @@ namespace User.BDHEnhancedControls
                 args.Handled = true;
             };
             
-            var enableCheckBox = new CheckBox
+            var enableCheckBox = new SHToggleCheckbox
             {
                 IsChecked = condition.Enabled,
                 VerticalAlignment = VerticalAlignment.Center,
@@ -1649,13 +1653,19 @@ namespace User.BDHEnhancedControls
                 });
             conditionRow.Children.Add(valuePicker);
             
-            var deleteButton = new Button
+            var deleteButton = new SHButtonChromeless
             {
-                Content = SLoc.GetValue("BDHEnhancedControls_Delete", "Delete"),
-                Width = 80,
-                Margin = new Thickness(0, 0, 0, 0),
-                Padding = new Thickness(8, 4, 8, 4)
+                Content = new SHMaterialIconContentControl
+                {
+                    Kind = PackIconMaterialKind.DeleteOutline,
+                    IconSize = 18
+                },
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+                ToolTip = SLoc.GetValue("BDHEnhancedControls_Delete", "Delete")
             };
+            System.Windows.Automation.AutomationProperties.SetName(deleteButton,
+                SLoc.GetValue("BDHEnhancedControls_Delete", "Delete"));
             Grid.SetColumn(deleteButton, 4);
             deleteButton.Click += (sender, args) =>
             {
@@ -1675,7 +1685,7 @@ namespace User.BDHEnhancedControls
             parent.Children.Add(conditionRow);
         }
 
-        private static bool MoveCondition(StackPanel parent, ConditionalValue setting, Grid source, Grid target, bool afterTarget)
+        private static bool MoveCondition(Panel parent, ConditionalValue setting, Grid source, Grid target, bool afterTarget)
         {
             if (source == null || target == null)
             {
