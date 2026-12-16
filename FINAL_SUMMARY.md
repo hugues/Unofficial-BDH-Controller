@@ -52,7 +52,7 @@ Compatible Versions: 0.5.x
 
 ### 3️⃣ Lien GitHub cliquable
 ```
-Repository: https://github.com/hugues/Unofficial-BDH-Controller
+Repository: https://github.com/hugues/bdh-activeshifter-enhancedcontrols
 ```
 - Affichage en bleu avec soulignage
 - Clique ouvre le navigateur par défaut

@@ -15,8 +15,8 @@ Un nouvel onglet **"Informations"** a été ajouté au plugin BDH Active Shifter
 ```csharp
 private const string PluginVersion = "0.5.5.9";
 private const string CompatibleVersionPattern = "0.5.x";
-private const string GitHubApiUrl = "https://api.github.com/repos/hugues/Unofficial-BDH-Controller";
-private const string GitHubRepoUrl = "https://github.com/hugues/Unofficial-BDH-Controller";
+private const string GitHubApiUrl = "https://api.github.com/repos/hugues/bdh-activeshifter-enhancedcontrols";
+private const string GitHubRepoUrl = "https://github.com/hugues/bdh-activeshifter-enhancedcontrols";
 private const string OfficialBdhPluginName = "BDH H-Pattern Active Shifter";
 ```
 
@@ -31,7 +31,7 @@ Crée le panneau UI contenant :
 
 #### Nouvelle méthode `LoadGitHubInformations()` (lignes ~197-275)
 Charge asynchroniquement les informations depuis GitHub API :
-1. Récupère la dernière version depuis `https://api.github.com/repos/hugues/Unofficial-BDH-Controller/releases/latest`
+1. Récupère la dernière version depuis `https://api.github.com/repos/hugues/bdh-activeshifter-enhancedcontrols/releases/latest`
 2. Parse le JSON pour extraire le `tag_name`
 3. Vérifie la présence du plugin officiel BDH via le PluginManager
 4. Met à jour l'UI sur le thread du Dispatcher de WPF

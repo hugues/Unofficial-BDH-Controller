@@ -28,7 +28,7 @@ Latest Available Version:
 - 🔴 **Rouge** si incompatible (non-0.5.x)
 - 🟠 **Orange** si erreur de récupération
 
-**Chargée depuis** : https://api.github.com/repos/hugues/Unofficial-BDH-Controller/releases/latest
+**Chargée depuis** : https://api.github.com/repos/hugues/bdh-activeshifter-enhancedcontrols/releases/latest
 
 ### Section 3️⃣ : Plugin officiel BDH
 ```
@@ -50,7 +50,7 @@ Compatible Versions:
 ### Section 5️⃣ : Repository GitHub
 ```
 Repository:
-https://github.com/hugues/Unofficial-BDH-Controller
+https://github.com/hugues/bdh-activeshifter-enhancedcontrols
 ```
 🔗 **Cliquable** - Ouvre le repository dans votre navigateur par défaut
 

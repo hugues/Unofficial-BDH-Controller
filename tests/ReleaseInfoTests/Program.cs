@@ -4,7 +4,7 @@ using User.BDHEnhancedControls;
 internal static class Program
 {
     private const string Name = "BDH-ActiveShifter-EnhancedControls-0.5.5.11-Setup.exe";
-    private const string Url = "https://github.com/hugues/Unofficial-BDH-Controller/releases/download/v0.5.5.11/" + Name;
+    private const string Url = "https://github.com/hugues/bdh-activeshifter-enhancedcontrols/releases/download/v0.5.5.11/" + Name;
 
     private static void Main()
     {

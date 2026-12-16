@@ -77,8 +77,8 @@ Application.Current.Dispatcher.Invoke(() => {
 ```csharp
 private const string PluginVersion = "0.5.5.9";
 private const string CompatibleVersionPattern = "0.5.x";
-private const string GitHubApiUrl = "https://api.github.com/repos/hugues/Unofficial-BDH-Controller";
-private const string GitHubRepoUrl = "https://github.com/hugues/Unofficial-BDH-Controller";
+private const string GitHubApiUrl = "https://api.github.com/repos/hugues/bdh-activeshifter-enhancedcontrols";
+private const string GitHubRepoUrl = "https://github.com/hugues/bdh-activeshifter-enhancedcontrols";
 ```
 
 ### Méthode CreateInformationsPanel()
@@ -170,7 +170,7 @@ if (bdhPlugin != null) {
 ### Endpoint utilisé
 ```
 Méthode: GET
-URL: https://api.github.com/repos/hugues/Unofficial-BDH-Controller/releases/latest
+URL: https://api.github.com/repos/hugues/bdh-activeshifter-enhancedcontrols/releases/latest
 Authentification: Aucune (API publique)
 Rate Limiting: 60 req/hr (non-auth)
 ```
@@ -185,7 +185,7 @@ Accept: application/vnd.github.v3+json (implicite)
 ### Réponse attendue
 ```json
 {
-  "url": "https://api.github.com/repos/hugues/Unofficial-BDH-Controller/releases/1234567",
+  "url": "https://api.github.com/repos/hugues/bdh-activeshifter-enhancedcontrols/releases/1234567",
   "tag_name": "v0.5.5.9",
   "name": "Release 0.5.5.9",
   "draft": false,

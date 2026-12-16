@@ -12,7 +12,7 @@ namespace User.BDHEnhancedControls
         internal const string InstallerNamePrefix = "BDH-ActiveShifter-EnhancedControls-";
         internal const string InstallerNameSuffix = "-Setup.exe";
         private const string DownloadPrefix =
-            "/hugues/Unofficial-BDH-Controller/releases/download/";
+            "/hugues/bdh-activeshifter-enhancedcontrols/releases/download/";
 
         [DataMember(Name = "tag_name")]
         public string TagName { get; set; }

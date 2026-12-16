@@ -15,7 +15,7 @@
 ### ✅ Contenu statique (immediate)
 - [ ] Version locale affiche "0.5.5.9" en vert
 - [ ] Compatible Versions affiche "0.5.x"
-- [ ] Repository affiche "https://github.com/hugues/Unofficial-BDH-Controller"
+- [ ] Repository affiche "https://github.com/hugues/bdh-activeshifter-enhancedcontrols"
 - [ ] Repository affiche en bleu avec soulignage
 
 ### ✅ Contenu asynchrone (chargement)
@@ -45,7 +45,7 @@
 
 ### ✅ Interactions utilisateur
 - [ ] Clic sur le lien Repository ouvre le navigateur
-- [ ] URL ouverte = https://github.com/hugues/Unofficial-BDH-Controller
+- [ ] URL ouverte = https://github.com/hugues/bdh-activeshifter-enhancedcontrols
 - [ ] Les textes sont lisibles (contraste suffisant)
 - [ ] Le texte peut être sélectionné
 

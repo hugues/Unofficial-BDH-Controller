@@ -44,8 +44,8 @@ using System.Threading.Tasks; // async/await
 ```csharp
 private const string PluginVersion = "0.5.5.9";
 private const string CompatibleVersionPattern = "0.5.x";
-private const string GitHubApiUrl = "https://api.github.com/repos/hugues/Unofficial-BDH-Controller";
-private const string GitHubRepoUrl = "https://github.com/hugues/Unofficial-BDH-Controller";
+private const string GitHubApiUrl = "https://api.github.com/repos/hugues/bdh-activeshifter-enhancedcontrols";
+private const string GitHubRepoUrl = "https://github.com/hugues/bdh-activeshifter-enhancedcontrols";
 private const string OfficialBdhPluginName = "BDH H-Pattern Active Shifter";
 ```
 
@@ -211,8 +211,8 @@ Toutes les chaînes sont localisables via le système `SLoc` :
 
 ### URLs internes
 ```
-GitHub API: https://api.github.com/repos/hugues/Unofficial-BDH-Controller/releases/latest
-Repository: https://github.com/hugues/Unofficial-BDH-Controller
+GitHub API: https://api.github.com/repos/hugues/bdh-activeshifter-enhancedcontrols/releases/latest
+Repository: https://github.com/hugues/bdh-activeshifter-enhancedcontrols
 ```
 
 ### Paramètres

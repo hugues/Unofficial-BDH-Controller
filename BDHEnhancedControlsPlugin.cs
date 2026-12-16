@@ -40,8 +40,8 @@ namespace User.BDHEnhancedControls
         private const string ConditionDragFormat = "BDHEnhancedControls.ConditionRow";
         private const string PluginVersion = "0.7.1";
         private const string CompatibleVersionPattern = "0.5";
-        private const string GitHubApiUrl = "https://api.github.com/repos/hugues/Unofficial-BDH-Controller";
-        private const string GitHubRepoUrl = "https://github.com/hugues/Unofficial-BDH-Controller";
+        private const string GitHubApiUrl = "https://api.github.com/repos/hugues/bdh-activeshifter-enhancedcontrols";
+        private const string GitHubRepoUrl = "https://github.com/hugues/bdh-activeshifter-enhancedcontrols";
         private const string OfficialBdhPluginName = "BDH H-Pattern Active Shifter";
         private static readonly Brush ActiveConditionBackground =
             new SolidColorBrush(Color.FromArgb(110, 30, 144, 255));
