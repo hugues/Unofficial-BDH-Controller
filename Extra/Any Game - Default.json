@@ -16,6 +16,11 @@
         {
           "Enabled": true,
           // Whenever a gear is set by the Game, disable grinding strength
+          // This allows to handle Wreckfest among other games,
+          // during the starting lights sequence, or once the finish line is crossed :
+          // player have NO control on the car in-game, but Wreckfest still sets the gear internally...
+          // Now I’m able to engage the shifter during starting sequence without encountering grinding effects,
+          // clutch being *ineffective* since player controls are disallowed by the game.
           // BEWARE : the Active Shifter can still recognize a different gear engagement,
           //          resulting in the "Grinding" effect being applied, although
           //          it is set to 0. This CAN LEAD the Active Shifter to switch into Secure Mode.
