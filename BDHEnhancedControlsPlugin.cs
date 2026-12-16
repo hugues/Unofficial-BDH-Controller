@@ -40,7 +40,7 @@ namespace User.BDHEnhancedControls
         private const int MaximumSetting = 1000;
         private const int AdjustmentStep = 10;
         private const string ConditionDragFormat = "BDHEnhancedControls.ConditionRow";
-        private const string PluginVersion = "0.7.2";
+        private const string PluginVersion = "0.7.3";
         private const string CompatibleVersionPattern = "0.5";
         private const string GitHubApiUrl = "https://api.github.com/repos/hugues/bdh-activeshifter-enhancedcontrols";
         private const string GitHubRepoUrl = "https://github.com/hugues/bdh-activeshifter-enhancedcontrols";

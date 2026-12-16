@@ -33,15 +33,15 @@ function New-ReleaseJson([string]$version, [bool]$hasInstaller) {
 }
 
 $responses = New-Object 'System.Collections.Generic.Queue[System.Threading.Tasks.Task[string]]'
-$responses.Enqueue([System.Threading.Tasks.Task]::FromResult((New-ReleaseJson '0.7.3' $true)))
 $responses.Enqueue([System.Threading.Tasks.Task]::FromResult((New-ReleaseJson '0.7.4' $true)))
-$responses.Enqueue([System.Threading.Tasks.Task]::FromResult((New-ReleaseJson '0.7.5' $false)))
+$responses.Enqueue([System.Threading.Tasks.Task]::FromResult((New-ReleaseJson '0.7.5' $true)))
+$responses.Enqueue([System.Threading.Tasks.Task]::FromResult((New-ReleaseJson '0.7.6' $false)))
 $failed = New-Object 'System.Threading.Tasks.TaskCompletionSource[string]'
 $failed.SetException((New-Object System.Exception('Simulated network failure')))
 $responses.Enqueue($failed.Task)
 $pending = New-Object 'System.Threading.Tasks.TaskCompletionSource[string]'
 $responses.Enqueue($pending.Task)
-$responses.Enqueue([System.Threading.Tasks.Task]::FromResult((New-ReleaseJson '0.7.2' $true)))
+$responses.Enqueue([System.Threading.Tasks.Task]::FromResult((New-ReleaseJson '0.7.3' $true)))
 $state = @{ Calls = 0 }
 $fetch = [Func[System.Threading.Tasks.Task[string]]] {
     $state.Calls++
@@ -49,13 +49,13 @@ $fetch = [Func[System.Threading.Tasks.Task[string]]] {
 }
 $plugin = [Activator]::CreateInstance($pluginType)
 $panel = $pluginType.GetMethod('CreateInformationsPanel', $flags).Invoke($plugin, [object[]]@($null, $fetch))
-$section = $panel.Children[2]
+$section = $panel.Children[1]
 $latest = $section.Children[1]
 $check = $section.Children[2]
 $download = $section.Children[3]
-if ($state.Calls -ne 1 -or $latest.Text -ne '0.7.3' -or
-    $download.Visibility -ne 'Visible' -or $download.Tag -notlike '*0.7.3-Setup.exe') {
-    throw 'The initial update check did not display the installer.'
+if ($state.Calls -ne 1 -or $latest.Text -ne '0.7.4' -or
+    $download.Visibility -ne 'Visible' -or $download.Tag -notlike '*0.7.4-Setup.exe') {
+    throw "The initial update check did not display the installer: calls=$($state.Calls), latest=$($latest.Text), visibility=$($download.Visibility), tag=$($download.Tag)."
 }
 
 function Click-Check {
@@ -63,11 +63,11 @@ function Click-Check {
 }
 
 Click-Check
-if ($state.Calls -ne 2 -or $latest.Text -ne '0.7.4' -or $download.Tag -notlike '*0.7.4-Setup.exe') {
+if ($state.Calls -ne 2 -or $latest.Text -ne '0.7.5' -or $download.Tag -notlike '*0.7.5-Setup.exe') {
     throw 'A repeated check did not replace the previous installer.'
 }
 Click-Check
-if ($latest.Text -notlike '*0.7.5*' -or $download.Visibility -ne 'Collapsed' -or $null -ne $download.Tag) {
+if ($latest.Text -notlike '*0.7.6*' -or $download.Visibility -ne 'Collapsed' -or $null -ne $download.Tag) {
     throw 'A release without an installer left a stale download visible.'
 }
 Click-Check
@@ -81,16 +81,16 @@ if ($check.IsEnabled -or $download.Visibility -ne 'Collapsed' -or $state.Calls -
 }
 Click-Check
 if ($state.Calls -ne 5) { throw 'A second check started while one was in progress.' }
-$pending.SetResult((New-ReleaseJson '0.7.6' $true))
+$pending.SetResult((New-ReleaseJson '0.7.7' $true))
 $frame = New-Object System.Windows.Threading.DispatcherFrame
 $application.Dispatcher.BeginInvoke([System.Windows.Threading.DispatcherPriority]::Background,
     [Action]{ $frame.Continue = $false }) | Out-Null
 [System.Windows.Threading.Dispatcher]::PushFrame($frame)
-if (-not $check.IsEnabled -or $latest.Text -ne '0.7.6' -or $download.Tag -notlike '*0.7.6-Setup.exe') {
+if (-not $check.IsEnabled -or $latest.Text -ne '0.7.7' -or $download.Tag -notlike '*0.7.7-Setup.exe') {
     throw 'The completed asynchronous check did not update the page.'
 }
 Click-Check
-if ($latest.Text -ne '0.7.2' -or $download.Visibility -ne 'Collapsed' -or $null -ne $download.Tag) {
+if ($latest.Text -ne '0.7.3' -or $download.Visibility -ne 'Collapsed' -or $null -ne $download.Tag) {
     throw 'An up-to-date release left a stale download visible.'
 }
 Write-Output 'Update check tests passed.'

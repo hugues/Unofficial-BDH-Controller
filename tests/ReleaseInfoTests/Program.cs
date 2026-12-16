@@ -37,6 +37,10 @@ internal static class Program
         var current = ReleaseInfo.Parse(json.Replace("0.5.5.11", "0.7.2"));
         Assert(current.NewerInstallerUrl("0.7.1") == Url.Replace("0.5.5.11", "0.7.2"),
             "0.7.2 release installer");
+        var next = ReleaseInfo.Parse(json.Replace("0.5.5.11", "0.7.3"));
+        Assert(next.NewerInstallerUrl("0.7.2") == Url.Replace("0.5.5.11", "0.7.3"),
+            "0.7.3 release installer");
+        Assert(next.NewerInstallerUrl("0.7.3") == null, "0.7.3 is up to date");
         Console.WriteLine("Release information tests passed.");
     }
 
