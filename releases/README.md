@@ -6,6 +6,8 @@ Télécharger et lancer `BDH-ActiveShifter-EnhancedControls-<version>-Setup.exe`
 Sélectionner le dossier contenant `SimHubWPF.exe` : l'installateur ferme SimHub
 normalement, installe le compagnon et ses langues, puis relance SimHub. L'onglet
 Informations propose ce téléchargement lorsqu'une version plus récente est disponible.
+Le bouton **Vérifier les mises à jour** permet de relancer la recherche sans
+redémarrer SimHub.
 
 Lors d'une migration depuis BDH External Controls, les anciennes DLL du plugin
 et de ses ressources françaises sont supprimées. Les fichiers `.backup`

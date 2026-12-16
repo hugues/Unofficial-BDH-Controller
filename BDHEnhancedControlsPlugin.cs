@@ -80,7 +80,7 @@ namespace User.BDHEnhancedControls
 
         public string LeftMenuTitle => "BDH Active Shifter Enhanced Controls";
 
-        private Panel CreateInformationsPanel(PluginManager pluginManager)
+        private Panel CreateInformationsPanel(PluginManager pluginManager, Func<Task<string>> fetchLatestRelease)
         {
             var panel = new StackPanel { Margin = new Thickness(24), MinWidth = 760 };
 
@@ -128,6 +128,13 @@ namespace User.BDHEnhancedControls
             };
             latestVersionSection.Children.Add(latestVersionLabel);
             latestVersionSection.Children.Add(latestVersionValue);
+            var checkUpdatesButton = new Button
+            {
+                Content = SLoc.GetValue("BDHEnhancedControls_CheckUpdates", "Check for updates"),
+                HorizontalAlignment = HorizontalAlignment.Left,
+                Margin = new Thickness(0, 10, 0, 0)
+            };
+            latestVersionSection.Children.Add(checkUpdatesButton);
             var downloadButton = new Button
             {
                 Content = SLoc.GetValue("BDHEnhancedControls_DownloadUpdate", "Download update installer"),
@@ -135,6 +142,30 @@ namespace User.BDHEnhancedControls
                 Margin = new Thickness(0, 10, 0, 0),
                 Visibility = Visibility.Collapsed
             };
+            downloadButton.Click += (sender, args) =>
+            {
+                var installerUrl = downloadButton.Tag as string;
+                if (installerUrl == null)
+                {
+                    return;
+                }
+                try
+                {
+                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                    {
+                        FileName = installerUrl,
+                        UseShellExecute = true
+                    });
+                }
+                catch (Exception ex)
+                {
+                    SimHub.Logging.Current.Error($"BDH Active Shifter – Enhanced Controls: Unable to open installer download: {ex.Message}");
+                    MessageBox.Show(SLoc.GetValue("BDHEnhancedControls_DownloadError",
+                        "Unable to open the installer download."), "BDH Active Shifter – Enhanced Controls");
+                }
+            };
+            checkUpdatesButton.Click += async (sender, args) =>
+                await CheckForUpdates(latestVersionValue, checkUpdatesButton, downloadButton, fetchLatestRelease);
             latestVersionSection.Children.Add(downloadButton);
             panel.Children.Add(latestVersionSection);
 
@@ -204,118 +235,98 @@ namespace User.BDHEnhancedControls
             linkSection.Children.Add(linkText);
             panel.Children.Add(linkSection);
 
-            // Charger les informations GitHub de manière asynchrone
-            Task.Run(() => LoadGitHubInformations(latestVersionValue, downloadButton, officialPluginValue, pluginManager));
+            _ = CheckForUpdates(latestVersionValue, checkUpdatesButton, downloadButton, fetchLatestRelease);
+            LoadOfficialPluginInformation(officialPluginValue, pluginManager);
 
             return panel;
         }
 
-        private async Task LoadGitHubInformations(TextBlock latestVersionBlock, Button downloadButton, TextBlock officialPluginBlock, PluginManager pluginManager)
+        private static async Task<string> FetchLatestRelease()
+        {
+            using (var client = new WebClient())
+            {
+                client.Headers.Add("User-Agent", "BDH-Enhanced-Controls");
+                return await client.DownloadStringTaskAsync(new Uri($"{GitHubApiUrl}/releases/latest"));
+            }
+        }
+
+        private async Task CheckForUpdates(
+            TextBlock latestVersionBlock, Button checkButton, Button downloadButton,
+            Func<Task<string>> fetchLatestRelease)
+        {
+            if (!checkButton.IsEnabled)
+            {
+                return;
+            }
+            checkButton.IsEnabled = false;
+            downloadButton.Visibility = Visibility.Collapsed;
+            downloadButton.Tag = null;
+            latestVersionBlock.Text = SLoc.GetValue("BDHEnhancedControls_Loading", "Loading...");
+            latestVersionBlock.Foreground = new SolidColorBrush(Colors.Orange);
+            try
+            {
+                var release = ReleaseInfo.Parse(await fetchLatestRelease());
+                Version latestVersion;
+                Version localVersion;
+                if (release == null || !ReleaseInfo.TryParseVersion(release.TagName, out latestVersion) ||
+                    !ReleaseInfo.TryParseVersion(PluginVersion, out localVersion))
+                    throw new FormatException("Invalid release version.");
+
+                var installerUrl = release.NewerInstallerUrl(PluginVersion);
+                latestVersionBlock.Dispatcher.Invoke(() =>
+                {
+                    latestVersionBlock.Text = release.TagName.TrimStart('v', 'V');
+                    latestVersionBlock.Foreground = new SolidColorBrush(
+                        latestVersion.Major == 0 && latestVersion.Minor == 5 ? Colors.Green : Colors.Red);
+                    if (latestVersion > localVersion && installerUrl != null)
+                    {
+                        downloadButton.Tag = installerUrl;
+                        downloadButton.Visibility = Visibility.Visible;
+                    }
+                    else if (latestVersion > localVersion)
+                    {
+                        latestVersionBlock.Text += " - " + SLoc.GetValue("BDHEnhancedControls_InstallerUnavailable",
+                            "Installer unavailable for this release");
+                    }
+                });
+            }
+            catch (Exception ex)
+            {
+                SimHub.Logging.Current.Warn($"BDH Active Shifter – Enhanced Controls: Unable to fetch latest release: {ex.Message}");
+                latestVersionBlock.Dispatcher.Invoke(() =>
+                {
+                    latestVersionBlock.Text = SLoc.GetValue("BDHEnhancedControls_FetchError", "Unable to fetch");
+                    latestVersionBlock.Foreground = new SolidColorBrush(Colors.Orange);
+                });
+            }
+            finally
+            {
+                checkButton.Dispatcher.Invoke(() => checkButton.IsEnabled = true);
+            }
+        }
+
+        private void LoadOfficialPluginInformation(TextBlock officialPluginBlock, PluginManager pluginManager)
         {
             try
             {
-                // Récupérer la dernière version depuis GitHub
-                try
+                DevicePlugin bdhPlugin = pluginManager?.GetPlugin<DevicePlugin>();
+                if (bdhPlugin != null)
                 {
-                    var latestReleaseUrl = $"{GitHubApiUrl}/releases/latest";
-                    using (WebClient client = new WebClient())
-                    {
-                        client.Headers.Add("User-Agent", "BDH-Enhanced-Controls");
-                        var json = await Task.Run(() => client.DownloadString(latestReleaseUrl));
-
-                        var release = ReleaseInfo.Parse(json);
-                        Version latestVersion;
-                        Version localVersion;
-                        if (release == null || !ReleaseInfo.TryParseVersion(release.TagName, out latestVersion) ||
-                            !ReleaseInfo.TryParseVersion(PluginVersion, out localVersion))
-                            throw new FormatException("Invalid release version.");
-
-                        var installerUrl = release.NewerInstallerUrl(PluginVersion);
-                        Application.Current?.Dispatcher.Invoke(() =>
-                        {
-                            latestVersionBlock.Text = release.TagName.TrimStart('v', 'V');
-                            latestVersionBlock.Foreground = new SolidColorBrush(
-                                latestVersion.Major == 0 && latestVersion.Minor == 5 ? Colors.Green : Colors.Red);
-                            if (latestVersion > localVersion && installerUrl != null)
-                            {
-                                downloadButton.Click += (s, e) =>
-                                {
-                                    try
-                                    {
-                                        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
-                                        {
-                                            FileName = installerUrl,
-                                            UseShellExecute = true
-                                        });
-                                    }
-                                    catch (Exception ex)
-                                    {
-                                        SimHub.Logging.Current.Error($"BDH Active Shifter – Enhanced Controls: Unable to open installer download: {ex.Message}");
-                                        MessageBox.Show(SLoc.GetValue("BDHEnhancedControls_DownloadError",
-                                            "Unable to open the installer download."), "BDH Active Shifter – Enhanced Controls");
-                                    }
-                                };
-                                downloadButton.Visibility = Visibility.Visible;
-                            }
-                            else if (latestVersion > localVersion)
-                            {
-                                latestVersionBlock.Text += " - " + SLoc.GetValue("BDHEnhancedControls_InstallerUnavailable",
-                                    "Installer unavailable for this release");
-                            }
-                        });
-                    }
+                    var officialVersion = bdhPlugin.GetType()?.Assembly?.GetName()?.Version?.ToString() ?? "Unknown";
+                    officialPluginBlock.Text = $"Installed - Version: {officialVersion}";
+                    officialPluginBlock.Foreground = new SolidColorBrush(Colors.Green);
                 }
-                catch (Exception ex)
+                else
                 {
-                    SimHub.Logging.Current.Warn($"BDH Active Shifter – Enhanced Controls: Unable to fetch latest release: {ex.Message}");
-                    Application.Current?.Dispatcher.Invoke(() =>
-                    {
-                        latestVersionBlock.Text = SLoc.GetValue("BDHEnhancedControls_FetchError", "Unable to fetch");
-                        latestVersionBlock.Foreground = new SolidColorBrush(Colors.Orange);
-                    });
-                }
-
-                // Vérifier la présence du plugin officiel BDH
-                try
-                {
-                    DevicePlugin bdhPlugin = pluginManager?.GetPlugin<DevicePlugin>();
-                    if (bdhPlugin != null)
-                    {
-                        var officialVersion = bdhPlugin.GetType()?.Assembly?.GetName()?.Version?.ToString() ?? "Unknown";
-                        var status = $"Installed - Version: {officialVersion}";
-                        var statusColor = Colors.Green;
-
-                        Application.Current?.Dispatcher.Invoke(() =>
-                        {
-                            officialPluginBlock.Text = status;
-                            officialPluginBlock.Foreground = new SolidColorBrush(statusColor);
-                        });
-                    }
-                    else
-                    {
-                        Application.Current?.Dispatcher.Invoke(() =>
-                        {
-                            officialPluginBlock.Text = "Not installed";
-                            officialPluginBlock.Foreground = new SolidColorBrush(Colors.Red);
-                        });
-                    }
-                }
-                catch
-                {
-                    Application.Current?.Dispatcher.Invoke(() =>
-                    {
-                        officialPluginBlock.Text = "Unable to verify";
-                        officialPluginBlock.Foreground = new SolidColorBrush(Colors.Orange);
-                    });
+                    officialPluginBlock.Text = "Not installed";
+                    officialPluginBlock.Foreground = new SolidColorBrush(Colors.Red);
                 }
             }
-            catch
+            catch (Exception ex)
             {
-                Application.Current?.Dispatcher.Invoke(() =>
-                {
-                    latestVersionBlock.Text = "Unable to fetch";
-                    latestVersionBlock.Foreground = new SolidColorBrush(Colors.Orange);
-                });
+                SimHub.Logging.Current.Warn($"BDH Active Shifter – Enhanced Controls: Unable to verify official plugin: {ex.Message}");
+                officialPluginBlock.Text = "Unable to verify";
+                officialPluginBlock.Foreground = new SolidColorBrush(Colors.Orange);
             }
         }
 
@@ -376,7 +387,7 @@ namespace User.BDHEnhancedControls
                 {
                     VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
                     HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
-                    Content = CreateInformationsPanel(pluginManager)
+                    Content = CreateInformationsPanel(pluginManager, FetchLatestRelease)
                 }
             });
             tabs.Items.Add(new SHTabItem

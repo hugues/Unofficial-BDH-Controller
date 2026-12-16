@@ -10,6 +10,7 @@
   <data name="BDHEnhancedControls_PluginProperties" xml:space="preserve"><value>Propriétés du plugin</value></data>
   <data name="BDHEnhancedControls_ExpandBlock" xml:space="preserve"><value>Déplier ou replier</value></data>
   <data name="BDHEnhancedControls_DownloadUpdate" xml:space="preserve"><value>Télécharger l'installateur de mise à jour</value></data>
+  <data name="BDHEnhancedControls_CheckUpdates" xml:space="preserve"><value>Vérifier les mises à jour</value></data>
   <data name="BDHEnhancedControls_InstallerUnavailable" xml:space="preserve"><value>Installateur indisponible pour cette version</value></data>
   <data name="BDHEnhancedControls_DownloadError" xml:space="preserve"><value>Impossible d'ouvrir le téléchargement de l'installateur.</value></data>
   <data name="BDHEnhancedControls_FetchError" xml:space="preserve"><value>Impossible de récupérer la version</value></data>

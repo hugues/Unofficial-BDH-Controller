@@ -19,6 +19,7 @@ their originals; existing new settings are not overwritten.
 
 The Information tab offers a direct download button when a newer release contains
 the installer. If it does not, the tab reports that the installer is unavailable.
+Use **Check for updates** to check again without restarting SimHub.
 
 To build a release, install Inno Setup 6 and the .NET SDK on a Windows machine
 with SimHub and the official BDH plugin installed, then run `build-and-package.ps1`.
