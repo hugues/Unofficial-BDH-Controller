@@ -84,16 +84,6 @@ namespace User.BDHEnhancedControls
         {
             var panel = new StackPanel { Margin = new Thickness(24), MinWidth = 760 };
 
-            // Titre
-            var titleBlock = new TextBlock
-            {
-                Text = SLoc.GetValue("BDHEnhancedControls_InformationsTitle", "BDH Active Shifter – Enhanced Controls - Information"),
-                FontSize = 18,
-                FontWeight = System.Windows.FontWeights.Bold,
-                Margin = new Thickness(0, 0, 0, 20)
-            };
-            panel.Children.Add(titleBlock);
-
             // Version locale du plugin
             var localVersionSection = new StackPanel { Margin = new Thickness(0, 0, 0, 20) };
             var localVersionLabel = new TextBlock
@@ -1020,7 +1010,7 @@ namespace User.BDHEnhancedControls
             var heading = CreateSectionHeading(title);
             var header = new Grid();
             header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2, GridUnitType.Star) });
             header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(140) });
             header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(66) });
             header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(36) });
@@ -1077,7 +1067,7 @@ namespace User.BDHEnhancedControls
             layout.Children.Add(header);
 
             var details = new Grid { Margin = new Thickness(0, 12, 0, 0) };
-            details.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2, GridUnitType.Star) });
+            details.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             details.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(3, GridUnitType.Star) });
             details.SetBinding(UIElement.VisibilityProperty, new Binding("IsExpanded")
             {
@@ -1231,7 +1221,7 @@ namespace User.BDHEnhancedControls
                 {
                     lock (_hapticsLock)
                     {
-                        setting.DefaultValue = Clamp(setting.DefaultValue - AdjustmentStep);
+                        setting.DefaultValue = Clamp(setting.DefaultValue - 1);
                         inputTextBox.Text = setting.DefaultValue.ToString();
                     }
                 };
@@ -1240,7 +1230,7 @@ namespace User.BDHEnhancedControls
                 {
                     lock (_hapticsLock)
                     {
-                        setting.DefaultValue = Clamp(setting.DefaultValue + AdjustmentStep);
+                        setting.DefaultValue = Clamp(setting.DefaultValue + 1);
                         inputTextBox.Text = setting.DefaultValue.ToString();
                     }
                 };
@@ -1513,13 +1503,6 @@ namespace User.BDHEnhancedControls
             AttachBlockDragDrop(parent, block, blockHandle);
             parent.Children.Add(block);
 
-            conditionsSection.Children.Add(new TextBlock
-            {
-                Text = SLoc.GetValue("BDHEnhancedControls_Conditions", "Conditions"),
-                FontWeight = FontWeights.SemiBold,
-                Margin = new Thickness(0, 0, 0, 8)
-            });
-
             var conditionHeaders = CreateConditionRow();
             var activeHeader = new TextBlock
             {
@@ -1538,7 +1521,7 @@ namespace User.BDHEnhancedControls
             conditionHeaders.Children.Add(testHeader);
             var valueHeader = new TextBlock
             {
-                Text = SLoc.GetValue("BDHEnhancedControls_ValueColumn", "Value formula"),
+                Text = SLoc.GetValue("BDHEnhancedControls_ValueColumn", "Computed value"),
                 FontWeight = FontWeights.SemiBold,
                 Margin = new Thickness(0, 0, 8, 0)
             };
@@ -1589,9 +1572,9 @@ namespace User.BDHEnhancedControls
         {
             var row = new Grid { Margin = new Thickness(0, 4, 0, 4) };
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(32) });
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(70) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(50) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 0 });
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 0 });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2, GridUnitType.Star), MinWidth = 0 });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(80) });
             return row;
         }

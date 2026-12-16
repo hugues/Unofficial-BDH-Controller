@@ -30,13 +30,13 @@
   <data name="BDHEnhancedControls_ActiveShifterMissing" xml:space="preserve"><value>Le plugin officiel BDH Active Shifter n'a pas pu être chargé. Installez-le et redémarrez SimHub. Consultez le journal SimHub pour plus de détails.</value></data>
   <data name="BDHEnhancedControls_Enabled" xml:space="preserve"><value>Activé</value></data>
   <data name="BDHEnhancedControls_Disabled" xml:space="preserve"><value>Désactivé</value></data>
-  <data name="BDHEnhancedControls_Conditions" xml:space="preserve"><value>Conditions</value></data>
+  <data name="BDHEnhancedControls_Conditions" xml:space="preserve"><value>Formules dynamiques</value></data>
   <data name="BDHEnhancedControls_HapticsLabel" xml:space="preserve"><value>Effets haptiques</value></data>
   <data name="BDHEnhancedControls_ToggleDynamic" xml:space="preserve"><value>Basculer le mode dynamique : {0}</value></data>
   <data name="BDHEnhancedControls_ReorderBlock" xml:space="preserve"><value>Glisser pour réorganiser ce bloc</value></data>
   <data name="BDHEnhancedControls_AutoUpdate" xml:space="preserve"><value>Mise à jour dynamique</value></data>
   <data name="BDHEnhancedControls_ConditionColumn" xml:space="preserve"><value>Condition</value></data>
-  <data name="BDHEnhancedControls_ValueColumn" xml:space="preserve"><value>Formule de valeur</value></data>
+  <data name="BDHEnhancedControls_ValueColumn" xml:space="preserve"><value>Valeur calculée</value></data>
   <data name="BDHEnhancedControls_Dynamic" xml:space="preserve"><value>Valeur dynamique</value></data>
   <data name="BDHEnhancedControls_FormulaNumericHint" xml:space="preserve"><value>Indiquez une constante ou une formule produisant une valeur de 0 à 1000.</value></data>
   <data name="BDHEnhancedControls_FormulaBooleanHint" xml:space="preserve"><value>Indiquez une constante ou une formule produisant true/false ou 1/0.</value></data>
