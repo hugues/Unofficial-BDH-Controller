@@ -1401,15 +1401,23 @@ namespace User.BDHEnhancedControls
 
             foreach (var condition in setting.Conditions)
             {
-                AddConditionEditor(conditionsPanel, name, setting, condition, isBoolean);
+                AddConditionEditor(conditionsPanel, name, setting, setting.Conditions, condition, isBoolean);
             }
             
+            var addButtons = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                HorizontalAlignment = HorizontalAlignment.Left,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+
             var addConditionButton = new SHButtonSecondary
             {
                 Content = SLoc.GetValue("BDHEnhancedControls_AddCondition", "Add condition"),
                 HorizontalAlignment = HorizontalAlignment.Left,
                 VerticalAlignment = VerticalAlignment.Center,
-                Padding = new Thickness(8, 4, 8, 4)
+                Padding = new Thickness(8, 4, 8, 4),
+                Margin = new Thickness(0, 0, 8, 0)
             };
             addConditionButton.Click += (sender, args) =>
             {
@@ -1418,12 +1426,43 @@ namespace User.BDHEnhancedControls
                     var newCondition = new Condition();
                     setting.Conditions.Add(newCondition);
                     setting.ActiveCondition = null;
-                    AddConditionEditor(conditionsPanel, name, setting, newCondition, isBoolean);
+                    AddConditionEditor(conditionsPanel, name, setting, setting.Conditions, newCondition, isBoolean);
                 }
             };
             
+            var groupsPanel = new StackPanel { Margin = new Thickness(0, 8, 0, 0) };
+            foreach (var group in setting.Groups ?? new List<ConditionGroup>())
+            {
+                AddConditionGroupEditor(groupsPanel, name, setting, setting.Groups, group, isBoolean);
+            }
+
+            var addGroupButton = new SHButtonSecondary
+            {
+                Content = SLoc.GetValue("BDHEnhancedControls_AddGroup", "Add group"),
+                HorizontalAlignment = HorizontalAlignment.Left,
+                VerticalAlignment = VerticalAlignment.Center,
+                Padding = new Thickness(8, 4, 8, 4)
+            };
+            addGroupButton.Click += (sender, args) =>
+            {
+                lock (_hapticsLock)
+                {
+                    var newGroup = new ConditionGroup();
+                    if (setting.Groups == null)
+                    {
+                        setting.Groups = new List<ConditionGroup>();
+                    }
+                    setting.Groups.Add(newGroup);
+                    setting.ActiveCondition = null;
+                    AddConditionGroupEditor(groupsPanel, name, setting, setting.Groups, newGroup, isBoolean);
+                }
+            };
+
+            addButtons.Children.Add(addConditionButton);
+            addButtons.Children.Add(addGroupButton);
             conditionsSection.Children.Add(conditionsPanel);
-            conditionActions.Children.Add(addConditionButton);
+            conditionsSection.Children.Add(groupsPanel);
+            conditionActions.Children.Add(addButtons);
             conditionsSection.Children.Add(conditionActions);
         }
 
@@ -1438,7 +1477,177 @@ namespace User.BDHEnhancedControls
             return row;
         }
 
+        private void AddConditionGroupEditor(Panel parent, string settingName, ConditionalValue setting, List<ConditionGroup> groups, ConditionGroup group, bool isBoolean)
+        {
+            if (group == null)
+            {
+                return;
+            }
+
+            var border = new Border
+            {
+                Background = new SolidColorBrush(Color.FromRgb(48, 48, 48)),
+                CornerRadius = new CornerRadius(5),
+                Padding = new Thickness(10),
+                Margin = new Thickness(0, 0, 0, 8),
+                Tag = group
+            };
+
+            var layout = new StackPanel();
+            var header = new Grid();
+            header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(50) });
+            header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(180) });
+            header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(160) });
+            header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(40) });
+
+            var enabled = new SHToggleCheckbox
+            {
+                IsChecked = group.Enabled,
+                VerticalAlignment = VerticalAlignment.Center,
+                ToolTip = SLoc.GetValue("BDHEnhancedControls_ConditionGroupEnabled", "Condition group enabled")
+            };
+            enabled.Checked += (sender, args) => { lock (_hapticsLock) { group.Enabled = true; setting.ActiveCondition = null; } };
+            enabled.Unchecked += (sender, args) => { lock (_hapticsLock) { group.Enabled = false; setting.ActiveCondition = null; } };
+            Grid.SetColumn(enabled, 0);
+            header.Children.Add(enabled);
+
+            var nameBox = new TextBox
+            {
+                Text = group.Name,
+                Margin = new Thickness(0, 0, 8, 0),
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            nameBox.TextChanged += (sender, args) =>
+            {
+                lock (_hapticsLock)
+                {
+                    group.Name = nameBox.Text;
+                }
+            };
+            Grid.SetColumn(nameBox, 1);
+            header.Children.Add(nameBox);
+
+            var mode = new ComboBox
+            {
+                Margin = new Thickness(0, 0, 8, 0),
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            mode.Items.Add(SLoc.GetValue("BDHEnhancedControls_GroupFirstMatch", "First match"));
+            mode.Items.Add(SLoc.GetValue("BDHEnhancedControls_GroupAnyMatch", "Any match"));
+            mode.Items.Add(SLoc.GetValue("BDHEnhancedControls_GroupAllMatch", "All match"));
+            mode.SelectedIndex = (int)group.MatchMode;
+            mode.SelectionChanged += (sender, args) =>
+            {
+                if (mode.SelectedIndex >= 0)
+                {
+                    lock (_hapticsLock)
+                    {
+                        group.MatchMode = (ConditionMatchMode)mode.SelectedIndex;
+                        setting.ActiveCondition = null;
+                    }
+                }
+            };
+            Grid.SetColumn(mode, 2);
+            header.Children.Add(mode);
+
+            var delete = new SHButtonChromeless
+            {
+                Content = new SHMaterialIconContentControl
+                {
+                    Kind = PackIconMaterialKind.DeleteOutline,
+                    IconSize = 18
+                },
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+                ToolTip = SLoc.GetValue("BDHEnhancedControls_Delete", "Delete")
+            };
+            Grid.SetColumn(delete, 3);
+            delete.Click += (sender, args) =>
+            {
+                lock (_hapticsLock)
+                {
+                    groups.Remove(group);
+                    setting.ActiveCondition = null;
+                    parent.Children.Remove(border);
+                }
+            };
+            header.Children.Add(delete);
+            layout.Children.Add(header);
+
+            var conditionsPanel = new SHRoundedStackContainer
+            {
+                Orientation = Orientation.Vertical,
+                SeparatorThickness = 0,
+                Margin = new Thickness(0, 8, 0, 8)
+            };
+            foreach (var condition in group.Conditions ?? new List<Condition>())
+            {
+                AddConditionEditor(conditionsPanel, settingName, setting, group.Conditions, condition, isBoolean);
+            }
+            layout.Children.Add(conditionsPanel);
+
+            var childGroupsPanel = new StackPanel { Margin = new Thickness(16, 0, 0, 0) };
+            foreach (var child in group.Groups ?? new List<ConditionGroup>())
+            {
+                AddConditionGroupEditor(childGroupsPanel, settingName, setting, group.Groups, child, isBoolean);
+            }
+            layout.Children.Add(childGroupsPanel);
+
+            var addActions = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 0) };
+            var addCondition = new SHButtonSecondary
+            {
+                Content = SLoc.GetValue("BDHEnhancedControls_AddCondition", "Add condition"),
+                Padding = new Thickness(8, 4, 8, 4),
+                Margin = new Thickness(0, 0, 8, 0)
+            };
+            addCondition.Click += (sender, args) =>
+            {
+                lock (_hapticsLock)
+                {
+                    var condition = new Condition();
+                    if (group.Conditions == null)
+                    {
+                        group.Conditions = new List<Condition>();
+                    }
+                    group.Conditions.Add(condition);
+                    setting.ActiveCondition = null;
+                    AddConditionEditor(conditionsPanel, settingName, setting, group.Conditions, condition, isBoolean);
+                }
+            };
+
+            var addChildGroup = new SHButtonSecondary
+            {
+                Content = SLoc.GetValue("BDHEnhancedControls_AddGroup", "Add group"),
+                Padding = new Thickness(8, 4, 8, 4)
+            };
+            addChildGroup.Click += (sender, args) =>
+            {
+                lock (_hapticsLock)
+                {
+                    var child = new ConditionGroup();
+                    if (group.Groups == null)
+                    {
+                        group.Groups = new List<ConditionGroup>();
+                    }
+                    group.Groups.Add(child);
+                    setting.ActiveCondition = null;
+                    AddConditionGroupEditor(childGroupsPanel, settingName, setting, group.Groups, child, isBoolean);
+                }
+            };
+
+            addActions.Children.Add(addCondition);
+            addActions.Children.Add(addChildGroup);
+            layout.Children.Add(addActions);
+            border.Child = layout;
+            parent.Children.Add(border);
+        }
+
         private void AddConditionEditor(Panel parent, string settingName, ConditionalValue setting, Condition condition, bool isBoolean)
+        {
+            AddConditionEditor(parent, settingName, setting, setting.Conditions, condition, isBoolean);
+        }
+
+        private void AddConditionEditor(Panel parent, string settingName, ConditionalValue setting, List<Condition> conditions, Condition condition, bool isBoolean)
         {
             var conditionRow = CreateConditionRow();
             conditionRow.Tag = condition;
@@ -1519,7 +1728,7 @@ namespace User.BDHEnhancedControls
                 bool afterTarget = args.GetPosition(conditionRow).Y >= conditionRow.ActualHeight / 2;
                 lock (_hapticsLock)
                 {
-                    args.Effects = MoveCondition(parent, setting, source, conditionRow, afterTarget)
+                    args.Effects = MoveCondition(parent, setting, conditions, source, conditionRow, afterTarget)
                         ? DragDropEffects.Move
                         : DragDropEffects.None;
                 }
@@ -1621,7 +1830,7 @@ namespace User.BDHEnhancedControls
             {
                 lock (_hapticsLock)
                 {
-                    setting.Conditions.Remove(condition);
+                    conditions.Remove(condition);
                     setting.ActiveCondition = null;
                     if (!HasConditions(setting) && setting.AutoUpdateEnabled)
                     {
@@ -1637,6 +1846,11 @@ namespace User.BDHEnhancedControls
 
         private static bool MoveCondition(Panel parent, ConditionalValue setting, Grid source, Grid target, bool afterTarget)
         {
+            return MoveCondition(parent, setting, setting.Conditions, source, target, afterTarget);
+        }
+
+        private static bool MoveCondition(Panel parent, ConditionalValue setting, List<Condition> conditions, Grid source, Grid target, bool afterTarget)
+        {
             if (source == null || target == null)
             {
                 return false;
@@ -1645,9 +1859,9 @@ namespace User.BDHEnhancedControls
             int oldIndex = parent.Children.IndexOf(source);
             int targetIndex = parent.Children.IndexOf(target);
             if (oldIndex < 0 || targetIndex < 0 ||
-                oldIndex >= setting.Conditions.Count || targetIndex >= setting.Conditions.Count ||
-                !ReferenceEquals(setting.Conditions[oldIndex], source.Tag) ||
-                !ReferenceEquals(setting.Conditions[targetIndex], target.Tag))
+                oldIndex >= conditions.Count || targetIndex >= conditions.Count ||
+                !ReferenceEquals(conditions[oldIndex], source.Tag) ||
+                !ReferenceEquals(conditions[targetIndex], target.Tag))
             {
                 return false;
             }
@@ -1662,9 +1876,9 @@ namespace User.BDHEnhancedControls
                 return false;
             }
 
-            Condition condition = setting.Conditions[oldIndex];
-            setting.Conditions.RemoveAt(oldIndex);
-            setting.Conditions.Insert(newIndex, condition);
+            Condition condition = conditions[oldIndex];
+            conditions.RemoveAt(oldIndex);
+            conditions.Insert(newIndex, condition);
             parent.Children.RemoveAt(oldIndex);
             parent.Children.Insert(newIndex, source);
             setting.ActiveCondition = null;

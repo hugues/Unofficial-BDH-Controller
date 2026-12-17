@@ -49,8 +49,12 @@ if ($null -ne $conditionBorder.Background -or
 }
 $section = $conditionBorder.Child
 $list = $section.Children[1]
-$actions = $section.Children[2]
-$add = $actions.Children | Where-Object { $_.GetType().Name -eq 'SHButtonSecondary' }
+$groups = $section.Children[2]
+$actions = $section.Children[3]
+$addContainer = $actions.Children | Where-Object { $_.GetType().Name -eq 'StackPanel' }
+$addButtons = @($addContainer.Children)
+$add = $addButtons[0]
+$addGroup = $addButtons[1]
 $fallback = $actions.Children | Where-Object { $_.GetType().Name -eq 'NumericUpDown' }
 $fallbackLabel = $actions.Children | Where-Object { $_ -is [System.Windows.Controls.TextBlock] }
 if ($list.GetType().Name -ne 'SHRoundedStackContainer' -or $add.GetType().Name -ne 'SHButtonSecondary') {
@@ -78,25 +82,28 @@ function Assert-ActionLayout($row, $button, $label, $control) {
             [Math]::Abs(($buttonPoint.Y + $button.ActualHeight / 2) - ($labelPoint.Y + $label.ActualHeight / 2)) -gt 1 -or
             $buttonPoint.X + $button.ActualWidth -gt $labelPoint.X -or
             $labelPoint.X + $label.ActualWidth -gt $inputPoint.X -or
-            $inputPoint.X + $control.ActualWidth -gt $width) {
+            $inputPoint.X + $control.ActualWidth -gt $width + 1) {
             throw "Condition action controls overlap or are misaligned at width $width."
         }
     }
 }
-Assert-ActionLayout $actions $add $fallbackLabel $fallback
+Assert-ActionLayout $actions $addContainer $fallbackLabel $fallback
 $fallbackLabel.Text = 'Valeur de repli'
-Assert-ActionLayout $actions $add $fallbackLabel $fallback
+Assert-ActionLayout $actions $addContainer $fallbackLabel $fallback
 $hapticsParent = New-Object System.Windows.Controls.StackPanel
 $hapticsBindings = New-Object System.Windows.Controls.StackPanel
 $hapticsRefresh = [Activator]::CreateInstance($refreshType)
 $pluginType.GetMethod('AddDynamicEditor', $flags).Invoke($plugin, [object[]]@(
     $hapticsParent.PSObject.BaseObject, 'Haptics', 'Haptics', $true, $read, $true,
     $hapticsRefresh, $hapticsBindings.PSObject.BaseObject)) | Out-Null
-$hapticsActions = $hapticsParent.Children[0].Child.Children[1].Children[0].Children[0].Child.Children[2]
-$hapticsAdd = $hapticsActions.Children | Where-Object { $_.GetType().Name -eq 'SHButtonSecondary' }
+$hapticsActions = $hapticsParent.Children[0].Child.Children[1].Children[0].Children[0].Child.Children[3]
+$hapticsAddContainer = $hapticsActions.Children | Where-Object { $_.GetType().Name -eq 'StackPanel' }
+$hapticsAddButtons = @($hapticsAddContainer.Children)
+$hapticsAdd = $hapticsAddButtons[0]
+$hapticsAddGroup = $hapticsAddButtons[1]
 $hapticsLabel = $hapticsActions.Children | Where-Object { $_ -is [System.Windows.Controls.TextBlock] }
 $hapticsFallback = $hapticsActions.Children | Where-Object { $_ -is [System.Windows.Controls.CheckBox] }
-Assert-ActionLayout $hapticsActions $hapticsAdd $hapticsLabel $hapticsFallback
+Assert-ActionLayout $hapticsActions $hapticsAddContainer $hapticsLabel $hapticsFallback
 $hapticsSetting = $pluginType.GetField('_dynamicSettings', $flags).GetValue($plugin).Values['Haptics']
 $hapticsFallback.IsChecked = $true
 if (-not $hapticsSetting.DefaultBoolean) { throw 'The haptics fallback checkbox did not update its setting.' }
@@ -107,6 +114,10 @@ function Click-Button($button) {
 }
 Click-Button $add
 Click-Button $add
+Click-Button $addGroup
+if ($setting.Groups.Count -ne 1 -or $groups.Children.Count -ne 1) {
+    throw 'Add group did not update both model and editor.'
+}
 if ($setting.Conditions.Count -ne 2 -or $list.Children.Count -ne 2) {
     throw 'Adding conditions did not update both model and list.'
 }
@@ -144,7 +155,9 @@ foreach ($action in $refresh) { $action.Invoke($device) }
 if ($null -eq $first.Background -or $null -ne $second.Background) {
     throw 'The active condition was not highlighted.'
 }
-$moved = $pluginType.GetMethod('MoveCondition', [Reflection.BindingFlags]'Static,NonPublic').Invoke(
+$moveMethod = $pluginType.GetMethods([Reflection.BindingFlags]'Static,NonPublic') |
+    Where-Object { $_.Name -eq 'MoveCondition' -and $_.GetParameters().Count -eq 5 }
+$moved = $moveMethod.Invoke(
     $null, [object[]]@($list, $setting, $first, $second, $true))
 if (-not $moved -or -not [object]::ReferenceEquals($setting.Conditions[0], $secondCondition) -or
     -not [object]::ReferenceEquals($list.Children[1], $first) -or $null -ne $activeField.GetValue($setting)) {

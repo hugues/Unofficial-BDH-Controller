@@ -183,6 +183,51 @@ internal static class Program
         settings.CurrentProfile = first;
         var engine = typeof(BDHEnhancedControlsPlugin).GetField("_formulaEngine", flags);
         engine.SetValue(plugin, Activator.CreateInstance(engine.FieldType));
+
+        var anyGroup = new ConditionGroup
+        {
+            Name = "Any test",
+            MatchMode = ConditionMatchMode.AnyMatch
+        };
+        anyGroup.Conditions.Add(new Condition
+        {
+            ConditionFormula = new ExpressionValue("true", Interpreter.NCalc),
+            ValueFormula = new ExpressionValue("321", Interpreter.NCalc)
+        });
+        var groupSetting = new ConditionalValue
+        {
+            DefaultValue = 100,
+            Groups = new System.Collections.Generic.List<ConditionGroup> { anyGroup }
+        };
+        var numericGroupEvaluator = typeof(BDHEnhancedControlsPlugin).GetMethod("TryEvaluateConditionGroupNumeric", flags);
+        var numericArgs = new object[] { "Spring Strength", groupSetting, anyGroup, 0 };
+        Require((bool)numericGroupEvaluator.Invoke(plugin, numericArgs) && (int)numericArgs[3] == 321,
+            "AnyMatch did not evaluate a matching condition group.");
+
+        var allGroup = new ConditionGroup
+        {
+            Name = "All test",
+            MatchMode = ConditionMatchMode.AllMatch
+        };
+        allGroup.Conditions.Add(new Condition
+        {
+            ConditionFormula = new ExpressionValue("true", Interpreter.NCalc),
+            ValueFormula = new ExpressionValue("456", Interpreter.NCalc)
+        });
+        allGroup.Conditions.Add(new Condition
+        {
+            ConditionFormula = new ExpressionValue("false", Interpreter.NCalc),
+            ValueFormula = new ExpressionValue("789", Interpreter.NCalc)
+        });
+        var allArgs = new object[] { "Spring Strength", groupSetting, allGroup, 0 };
+        Require(!(bool)numericGroupEvaluator.Invoke(plugin, allArgs),
+            "AllMatch accepted a group containing a false condition.");
+
+        string groupedJson = JsonConvert.SerializeObject(groupSetting);
+        var restoredGroupSetting = JsonConvert.DeserializeObject<ConditionalValue>(groupedJson);
+        Require(restoredGroupSetting.Groups.Count == 1 && restoredGroupSetting.Groups[0].Conditions.Count == 1,
+            "Grouped conditions did not survive JSON serialization.");
+
         deviceType.GetProperty("SpringStrength").SetValue(device, 700);
         typeof(BDHEnhancedControlsPlugin).GetMethod("UpdateDynamicSettings", flags).Invoke(plugin, new[] { device });
         Require((int)deviceType.GetProperty("SpringStrength").GetValue(device) == 450,
