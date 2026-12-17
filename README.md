@@ -30,8 +30,8 @@ The project builds on Windows and targets `.NET Framework 4.8.1`. A .NET 8 SDK o
 Install the following components:
 
 - Windows with SimHub and the official **BDH Active Shifter** plugin
-- .NET SDK 8 or newer
-- .NET Framework 4.8.1 Developer Pack
+- .NET SDK 10 or newer
+- .NET Framework 4.8.1 reference assemblies (restored automatically by NuGet)
 - Inno Setup 6
 - SimHub assemblies, normally available in `C:\Program Files (x86)\SimHub`
 
@@ -47,13 +47,13 @@ From the project directory, run:
 
 The check reports the SDK, .NET Framework reference assemblies, SimHub installation, required SimHub DLLs and Inno Setup. It exits with code `1` while one or more components are missing.
 
-.NET 8 and Inno Setup 6 can be installed with:
+.NET 10 and Inno Setup 6 can be installed with:
 
 ```powershell
 .\Check-BuildPrerequisites.ps1 -InstallMissing
 ```
 
-The .NET Framework 4.8.1 Developer Pack must currently be installed manually. If SimHub is installed elsewhere, specify the location:
+The .NET Framework 4.8.1 reference assemblies are restored by NuGet. If SimHub is installed elsewhere, specify the location:
 
 ```powershell
 .\Check-BuildPrerequisites.ps1 -SimHubPath "C:\chemin\vers\SimHub"
@@ -112,10 +112,10 @@ PowerShell test scripts are available in `tests\`. Run the relevant script from 
 
 If the build fails:
 
-- Run `dotnet --info` and confirm that at least one .NET 8 or newer SDK is listed.
+- Run `dotnet --info` and confirm that at least one .NET 10 or newer SDK is listed.
 - Run `dotnet build .\BDHEnhancedControls.csproj --configuration Release --nologo` directly to show C# compiler errors.
 - Confirm `C:\Program Files (x86)\SimHub\User.ActiveShifter.dll` and the other project references exist.
-- Confirm `ISCC.exe` is in `PATH` or in `C:\Program Files (x86)\Inno Setup 6\ISCC.exe`.
+- Confirm `ISCC.exe` is in `PATH` or in `C:\Users\<name>\AppData\Local\Programs\Inno Setup 6\ISCC.exe`.
 - Check the project output and the version in `BDHEnhancedControls.csproj`.
 
 ## Key features

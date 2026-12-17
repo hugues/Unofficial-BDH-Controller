@@ -29,9 +29,17 @@ $iscc = Get-Command "ISCC.exe" -ErrorAction SilentlyContinue
 if ($iscc) {
     $isccPath = $iscc.Source
 } else {
-    $isccPath = Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6\ISCC.exe"
+    $candidatePaths = @(
+        (Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6\ISCC.exe"),
+        (Join-Path $env:ProgramFiles "Inno Setup 6\ISCC.exe"),
+        (Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6.7.3\ISCC.exe"),
+        (Join-Path $env:ProgramFiles "Inno Setup 6.7.3\ISCC.exe"),
+        (Join-Path $env:LOCALAPPDATA "Programs\Inno Setup 6\ISCC.exe")
+    )
+
+    $isccPath = $candidatePaths | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
 }
-if (-not (Test-Path $isccPath)) {
+if (-not $isccPath -or -not (Test-Path $isccPath)) {
     throw "Inno Setup 6 compiler not found. Install Inno Setup 6 or add ISCC.exe to PATH."
 }
 $version = ([xml](Get-Content (Join-Path $projectRoot "BDHEnhancedControls.csproj") -Raw)).Project.PropertyGroup.Version
