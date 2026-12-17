@@ -2530,24 +2530,25 @@ namespace User.BDHEnhancedControls
                 return false;
             }
 
-            int targetIndex = target == null
+            payload.SourceValues.Remove(payload.Value);
+
+            int targetValueIndex = target == null
                 ? targetValues.Count
                 : targetValues.IndexOf(target.Tag as ValueBlock);
-            if (targetIndex < 0)
+            if (targetValueIndex < 0)
             {
-                targetIndex = targetValues.Count;
+                targetValueIndex = targetValues.Count;
             }
             else if (afterTarget)
             {
-                targetIndex++;
+                targetValueIndex++;
             }
 
-            payload.SourceValues.Remove(payload.Value);
-            if (targetIndex > targetValues.Count)
+            if (targetValueIndex > targetValues.Count)
             {
-                targetIndex = targetValues.Count;
+                targetValueIndex = targetValues.Count;
             }
-            targetValues.Insert(targetIndex, payload.Value);
+            targetValues.Insert(targetValueIndex, payload.Value);
 
             Panel sourcePanel = payload.Border.Parent as Panel;
             if (sourcePanel != null)
@@ -2555,7 +2556,9 @@ namespace User.BDHEnhancedControls
                 sourcePanel.Children.Remove(payload.Border);
             }
 
-            int visualIndex = targetPanel.Children.IndexOf(target) + (afterTarget ? 1 : 0);
+            int visualIndex = target == null
+                ? targetPanel.Children.Count
+                : targetPanel.Children.IndexOf(target) + (afterTarget ? 1 : 0);
             if (visualIndex < 0)
             {
                 visualIndex = targetPanel.Children.Count;
@@ -2564,8 +2567,38 @@ namespace User.BDHEnhancedControls
 
             if (payload.Setting != null)
             {
+                if (payload.Setting.BlockOrder == null)
+                {
+                    payload.Setting.BlockOrder = new List<string>();
+                }
+
                 payload.Setting.BlockOrder.Remove(payload.Value.Id);
-                payload.Setting.BlockOrder.Add(payload.Value.Id);
+
+                string targetId = null;
+                if (target != null)
+                {
+                    targetId = target.Tag is ValueBlock targetValue
+                        ? targetValue.Id
+                        : target.Tag is ConditionGroup targetGroup ? targetGroup.Id : null;
+                }
+
+                int targetOrderIndex = targetId == null
+                    ? payload.Setting.BlockOrder.Count
+                    : payload.Setting.BlockOrder.IndexOf(targetId);
+                if (targetOrderIndex < 0)
+                {
+                    targetOrderIndex = payload.Setting.BlockOrder.Count;
+                }
+                else if (afterTarget)
+                {
+                    targetOrderIndex++;
+                }
+
+                if (targetOrderIndex > payload.Setting.BlockOrder.Count)
+                {
+                    targetOrderIndex = payload.Setting.BlockOrder.Count;
+                }
+                payload.Setting.BlockOrder.Insert(targetOrderIndex, payload.Value.Id);
             }
             return true;
         }
@@ -2628,8 +2661,34 @@ namespace User.BDHEnhancedControls
                 {
                     payload.Setting.BlockOrder = new List<string>();
                 }
+
                 payload.Setting.BlockOrder.Remove(payload.Group.Id);
-                payload.Setting.BlockOrder.Add(payload.Group.Id);
+
+                string targetId = null;
+                if (target != null)
+                {
+                    targetId = target.Tag is ValueBlock targetValue
+                        ? targetValue.Id
+                        : target.Tag is ConditionGroup targetGroup ? targetGroup.Id : null;
+                }
+
+                int targetOrderIndex = targetId == null
+                    ? payload.Setting.BlockOrder.Count
+                    : payload.Setting.BlockOrder.IndexOf(targetId);
+                if (targetOrderIndex < 0)
+                {
+                    targetOrderIndex = payload.Setting.BlockOrder.Count;
+                }
+                else if (afterTarget)
+                {
+                    targetOrderIndex++;
+                }
+
+                if (targetOrderIndex > payload.Setting.BlockOrder.Count)
+                {
+                    targetOrderIndex = payload.Setting.BlockOrder.Count;
+                }
+                payload.Setting.BlockOrder.Insert(targetOrderIndex, payload.Group.Id);
             }
             return true;
         }
