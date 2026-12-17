@@ -1486,19 +1486,35 @@ namespace User.BDHEnhancedControls
 
             var border = new Border
             {
-                Background = new SolidColorBrush(Color.FromRgb(48, 48, 48)),
-                CornerRadius = new CornerRadius(5),
-                Padding = new Thickness(10),
-                Margin = new Thickness(0, 0, 0, 8),
+                BorderBrush = new SolidColorBrush(Color.FromRgb(70, 70, 70)),
+                BorderThickness = new Thickness(0, 0, 0, 1),
+                Padding = new Thickness(0, 6, 0, 6),
+                Margin = new Thickness(0, 0, 0, 4),
                 Tag = group
             };
 
-            var layout = new StackPanel();
-            var header = new Grid();
-            header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(50) });
-            header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(180) });
-            header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(160) });
-            header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(40) });
+            var layout = new Grid();
+            layout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(28) });
+            layout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(50) });
+            layout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 140 });
+            layout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(160) });
+            layout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(36) });
+            layout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(28) });
+
+            var dragHandle = new SHMaterialIconContentControl
+            {
+                Kind = PackIconMaterialKind.DragVertical,
+                IconSize = 18,
+                Cursor = Cursors.SizeAll,
+                Background = Brushes.Transparent,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+                ToolTip = SLoc.GetValue("BDHEnhancedControls_ReorderGroup", "Drag to reorder this group")
+            };
+            System.Windows.Automation.AutomationProperties.SetName(dragHandle,
+                SLoc.GetValue("BDHEnhancedControls_ReorderGroup", "Drag to reorder this group"));
+            Grid.SetColumn(dragHandle, 0);
+            layout.Children.Add(dragHandle);
 
             var enabled = new SHToggleCheckbox
             {
@@ -1508,14 +1524,16 @@ namespace User.BDHEnhancedControls
             };
             enabled.Checked += (sender, args) => { lock (_hapticsLock) { group.Enabled = true; setting.ActiveCondition = null; } };
             enabled.Unchecked += (sender, args) => { lock (_hapticsLock) { group.Enabled = false; setting.ActiveCondition = null; } };
-            Grid.SetColumn(enabled, 0);
-            header.Children.Add(enabled);
+            Grid.SetColumn(enabled, 1);
+            layout.Children.Add(enabled);
 
             var nameBox = new TextBox
             {
                 Text = group.Name,
                 Margin = new Thickness(0, 0, 8, 0),
-                VerticalAlignment = VerticalAlignment.Center
+                MinHeight = 30,
+                VerticalAlignment = VerticalAlignment.Center,
+                ToolTip = SLoc.GetValue("BDHEnhancedControls_ConditionGroupName", "Condition group name")
             };
             nameBox.TextChanged += (sender, args) =>
             {
@@ -1524,12 +1542,13 @@ namespace User.BDHEnhancedControls
                     group.Name = nameBox.Text;
                 }
             };
-            Grid.SetColumn(nameBox, 1);
-            header.Children.Add(nameBox);
+            Grid.SetColumn(nameBox, 2);
+            layout.Children.Add(nameBox);
 
             var mode = new ComboBox
             {
                 Margin = new Thickness(0, 0, 8, 0),
+                MinHeight = 30,
                 VerticalAlignment = VerticalAlignment.Center
             };
             mode.Items.Add(SLoc.GetValue("BDHEnhancedControls_GroupFirstMatch", "First match"));
@@ -1547,8 +1566,8 @@ namespace User.BDHEnhancedControls
                     }
                 }
             };
-            Grid.SetColumn(mode, 2);
-            header.Children.Add(mode);
+            Grid.SetColumn(mode, 3);
+            layout.Children.Add(mode);
 
             var delete = new SHButtonChromeless
             {
@@ -1561,7 +1580,7 @@ namespace User.BDHEnhancedControls
                 VerticalAlignment = VerticalAlignment.Center,
                 ToolTip = SLoc.GetValue("BDHEnhancedControls_Delete", "Delete")
             };
-            Grid.SetColumn(delete, 3);
+            Grid.SetColumn(delete, 4);
             delete.Click += (sender, args) =>
             {
                 lock (_hapticsLock)
@@ -1571,27 +1590,60 @@ namespace User.BDHEnhancedControls
                     parent.Children.Remove(border);
                 }
             };
-            header.Children.Add(delete);
-            layout.Children.Add(header);
+            layout.Children.Add(delete);
+
+            var expander = new SHExpander
+            {
+                Header = string.Empty,
+                Width = 28,
+                Height = 19,
+                HorizontalAlignment = HorizontalAlignment.Right,
+                VerticalAlignment = VerticalAlignment.Center,
+                HeaderPadding = new Thickness(0),
+                ToggleButtonMargin = new Thickness(0),
+                ExpanderMargin = new Thickness(0),
+                ExpandedBottomSpacer = 0,
+                ToolTip = SLoc.GetValue("BDHEnhancedControls_ExpandGroup", "Expand or collapse group")
+            };
+            expander.SetBinding(Expander.IsExpandedProperty, new Binding("IsExpanded")
+            {
+                Source = group,
+                Mode = BindingMode.TwoWay
+            });
+            Grid.SetColumn(expander, 5);
+            layout.Children.Add(expander);
+
+            var outer = new StackPanel();
+            outer.Children.Add(layout);
+
+            var details = new StackPanel
+            {
+                Margin = new Thickness(28, 8, 0, 0)
+            };
+            details.SetBinding(UIElement.VisibilityProperty, new Binding("IsExpanded")
+            {
+                Source = expander,
+                Converter = new BooleanToVisibilityConverter()
+            });
 
             var conditionsPanel = new SHRoundedStackContainer
             {
                 Orientation = Orientation.Vertical,
                 SeparatorThickness = 0,
-                Margin = new Thickness(0, 8, 0, 8)
+                Margin = new Thickness(0, 0, 0, 8)
             };
             foreach (var condition in group.Conditions ?? new List<Condition>())
             {
                 AddConditionEditor(conditionsPanel, settingName, setting, group.Conditions, condition, isBoolean);
             }
-            layout.Children.Add(conditionsPanel);
+            details.Children.Add(conditionsPanel);
 
-            var childGroupsPanel = new StackPanel { Margin = new Thickness(16, 0, 0, 0) };
+            var childGroupsPanel = new StackPanel { Margin = new Thickness(12, 0, 0, 0) };
             foreach (var child in group.Groups ?? new List<ConditionGroup>())
             {
                 AddConditionGroupEditor(childGroupsPanel, settingName, setting, group.Groups, child, isBoolean);
             }
-            layout.Children.Add(childGroupsPanel);
+            details.Children.Add(childGroupsPanel);
 
             var addActions = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 0) };
             var addCondition = new SHButtonSecondary
@@ -1637,8 +1689,9 @@ namespace User.BDHEnhancedControls
 
             addActions.Children.Add(addCondition);
             addActions.Children.Add(addChildGroup);
-            layout.Children.Add(addActions);
-            border.Child = layout;
+            details.Children.Add(addActions);
+            outer.Children.Add(details);
+            border.Child = outer;
             parent.Children.Add(border);
         }
 
@@ -2338,6 +2391,7 @@ namespace User.BDHEnhancedControls
             {
                 Name = group.Name,
                 Enabled = group.Enabled,
+                IsExpanded = group.IsExpanded,
                 MatchMode = group.MatchMode,
                 Conditions = (group.Conditions ?? new List<Condition>())
                     .Where(condition => condition != null).Select(CloneCondition).ToList(),
@@ -3070,6 +3124,7 @@ namespace User.BDHEnhancedControls
     {
         public string Name { get; set; } = "Group";
         public bool Enabled { get; set; } = true;
+        public bool IsExpanded { get; set; } = true;
         public ConditionMatchMode MatchMode { get; set; } = ConditionMatchMode.FirstMatch;
         public List<Condition> Conditions { get; set; } = new List<Condition>();
         public List<ConditionGroup> Groups { get; set; } = new List<ConditionGroup>();
