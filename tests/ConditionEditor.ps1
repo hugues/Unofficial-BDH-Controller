@@ -48,10 +48,10 @@ if ($null -ne $conditionBorder.Background -or
     throw 'Only the bindings section should have a background.'
 }
 $section = $conditionBorder.Child
-$addContainer = $section.Children[1]
-$list = $section.Children[2]
-$groups = $section.Children[3]
-$actions = $section.Children[4]
+$addContainer = $section.Children[0]
+$list = $section.Children[1]
+$groups = $section.Children[2]
+$actions = $section.Children[3]
 $addButtons = @($addContainer.Children)
 $add = $addButtons[0]
 $addGroup = $addButtons[1]
@@ -95,8 +95,8 @@ $pluginType.GetMethod('AddDynamicEditor', $flags).Invoke($plugin, [object[]]@(
     $hapticsParent.PSObject.BaseObject, 'Haptics', 'Haptics', $true, $read, $true,
     $hapticsRefresh, $hapticsBindings.PSObject.BaseObject)) | Out-Null
 $hapticsSection = $hapticsParent.Children[0].Child.Children[1].Children[0].Children[0].Child
-$hapticsAddContainer = $hapticsSection.Children[1]
-$hapticsActions = $hapticsSection.Children[4]
+$hapticsAddContainer = $hapticsSection.Children[0]
+$hapticsActions = $hapticsSection.Children[3]
 $hapticsAddButtons = @($hapticsAddContainer.Children)
 $hapticsAdd = $hapticsAddButtons[0]
 $hapticsAddGroup = $hapticsAddButtons[1]
