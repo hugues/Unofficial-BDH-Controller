@@ -21,11 +21,102 @@ The Information tab offers a direct download button when a newer release contain
 the installer. If it does not, the tab reports that the installer is unavailable.
 Use **Check for updates** to check again without restarting SimHub.
 
-To build a release, install Inno Setup 6 and the .NET SDK on a Windows machine
-with SimHub and the official BDH plugin installed, then run `build-and-package.ps1`.
-Publish the generated `releases/BDH-ActiveShifter-EnhancedControls-<version>-Setup.exe`
-on the GitHub release, whose tag must match the version in the filename
-(for example `v0.7.1` and `BDH-ActiveShifter-EnhancedControls-0.7.1-Setup.exe`).
+## Developer setup
+
+The project builds on Windows and targets `.NET Framework 4.8.1`. A .NET 8 SDK or newer is required to run the .NET build tooling.
+
+### Prerequisites
+
+Install the following components:
+
+- Windows with SimHub and the official **BDH Active Shifter** plugin
+- .NET SDK 8 or newer
+- .NET Framework 4.8.1 Developer Pack
+- Inno Setup 6
+- SimHub assemblies, normally available in `C:\Program Files (x86)\SimHub`
+
+SimHub must contain the DLLs referenced by `BDHEnhancedControls.csproj`, including `SimHub.Plugins.dll`, `GameReaderCommon.dll` and `User.ActiveShifter.dll`.
+
+### Check the build environment
+
+From the project directory, run:
+
+```powershell
+.\Check-BuildPrerequisites.ps1
+```
+
+The check reports the SDK, .NET Framework reference assemblies, SimHub installation, required SimHub DLLs and Inno Setup. It exits with code `1` while one or more components are missing.
+
+.NET 8 and Inno Setup 6 can be installed with:
+
+```powershell
+.\Check-BuildPrerequisites.ps1 -InstallMissing
+```
+
+The .NET Framework 4.8.1 Developer Pack must currently be installed manually. If SimHub is installed elsewhere, specify the location:
+
+```powershell
+.\Check-BuildPrerequisites.ps1 -SimHubPath "C:\chemin\vers\SimHub"
+```
+
+PowerShell execution policy can block local scripts. If necessary, run:
+
+```powershell
+powershell -ExecutionPolicy Bypass -NoProfile -File .\Check-BuildPrerequisites.ps1
+```
+
+### Compile
+
+Build the plugin in Release mode only:
+
+```powershell
+dotnet build .\BDHEnhancedControls.csproj --configuration Release --nologo
+```
+
+The primary output is generated under `bin\Release\net481\`. It contains `User.BDHEnhancedControls.dll`, `User.BDHEnhancedControls.pdb` and the French resource assembly.
+
+To compile the plugin and create the Windows installer:
+
+```powershell
+.\build-and-package.ps1
+```
+
+The installer is written to:
+
+```text
+releases\BDH-ActiveShifter-EnhancedControls-<version>-Setup.exe
+```
+
+Use `build-and-package.bat` as the Windows command-prompt alternative. The optional `-OutputDir` parameter accepts a relative or absolute output directory:
+
+```powershell
+.\build-and-package.ps1 -OutputDir "C:\temp\bdh-release"
+```
+
+### Publish a release
+
+Before publishing:
+
+1. Increase `Version`, `AssemblyVersion` and `FileVersion` in `BDHEnhancedControls.csproj` consistently.
+2. Run `.\Check-BuildPrerequisites.ps1` and resolve every missing component.
+3. Run `.\build-and-package.ps1`.
+4. Verify the generated installer and test it with SimHub closed.
+5. Create a GitHub tag matching the version with a `v` prefix, for example `v0.7.1`.
+6. Attach `BDH-ActiveShifter-EnhancedControls-0.7.1-Setup.exe` as a release asset with exactly that filename.
+
+The installer filename and GitHub tag must match the project's release metadata used by the in-app update check. Do not publish a ZIP as the update asset.
+
+### Tests and troubleshooting
+
+PowerShell test scripts are available in `tests\`. Run the relevant script from the project directory after changing the corresponding behavior.
+
+If the build fails:
+
+- Run `dotnet --info` and confirm that at least one .NET 8 or newer SDK is listed.
+- Run `dotnet build .\BDHEnhancedControls.csproj --configuration Release --nologo` directly to show C# compiler errors.
+- Confirm `C:\Program Files (x86)\SimHub\User.ActiveShifter.dll` and the other project references exist.
+- Confirm `ISCC.exe` is in `PATH` or in `C:\Program Files (x86)\Inno Setup 6\ISCC.exe`.
+- Check the project output and the version in `BDHEnhancedControls.csproj`.
 
 ## Key features
 
