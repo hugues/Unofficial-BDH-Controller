@@ -64,6 +64,8 @@ namespace User.BDHEnhancedControls
             new Dictionary<ConditionGroup, SHRoundedStackContainer>();
         private readonly Dictionary<ConditionGroup, StackPanel> _conditionGroupPanelsForChildren =
             new Dictionary<ConditionGroup, StackPanel>();
+        private readonly Dictionary<ConditionGroup, StackPanel> _valueBlockPanels =
+            new Dictionary<ConditionGroup, StackPanel>();
 
         static BDHEnhancedControlsPlugin()
         {
@@ -1394,33 +1396,48 @@ namespace User.BDHEnhancedControls
             }
             AttachConditionPanelDrop(conditionsPanel, setting.Conditions, setting);
             
-            var addConditionButton = new SHButtonSecondary
+            var addValueButton = new SHButtonSecondary
             {
-                Content = SLoc.GetValue("BDHEnhancedControls_AddCondition", "Add condition"),
+                Content = SLoc.GetValue("BDHEnhancedControls_AddValue", "Add value"),
                 HorizontalAlignment = HorizontalAlignment.Left,
                 VerticalAlignment = VerticalAlignment.Center,
                 Padding = new Thickness(8, 4, 8, 4),
                 Margin = new Thickness(0, 0, 8, 0)
             };
-            addConditionButton.Click += (sender, args) =>
+            var rootValuesPanel = new StackPanel { Margin = new Thickness(0, 0, 0, 8) };
+            foreach (var valueBlock in setting.Values ?? new List<ValueBlock>())
+            {
+                AddValueBlockEditor(rootValuesPanel, name, setting, setting.Values, valueBlock, isBoolean);
+            }
+
+            addValueButton.Click += (sender, args) =>
             {
                 lock (_hapticsLock)
                 {
-                    var newCondition = new Condition();
-                    if (_selectedConditionGroup != null &&
-                        _conditionGroupPanels.TryGetValue(_selectedConditionGroup, out SHRoundedStackContainer selectedPanel))
+                    var valueBlock = new ValueBlock
                     {
-                        if (_selectedConditionGroup.Conditions == null)
+                        Name = isBoolean ? "Boolean value" : "Value",
+                        Type = ValueBlockType.Fixed
+                    };
+
+                    if (_selectedConditionGroup != null &&
+                        _valueBlockPanels.TryGetValue(_selectedConditionGroup, out StackPanel selectedPanel))
+                    {
+                        if (_selectedConditionGroup.Values == null)
                         {
-                            _selectedConditionGroup.Conditions = new List<Condition>();
+                            _selectedConditionGroup.Values = new List<ValueBlock>();
                         }
-                        _selectedConditionGroup.Conditions.Add(newCondition);
-                        AddConditionEditor(selectedPanel, name, setting, _selectedConditionGroup.Conditions, newCondition, isBoolean);
+                        _selectedConditionGroup.Values.Add(valueBlock);
+                        AddValueBlockEditor(selectedPanel, name, setting, _selectedConditionGroup.Values, valueBlock, isBoolean);
                     }
                     else
                     {
-                        setting.Conditions.Add(newCondition);
-                        AddConditionEditor(conditionsPanel, name, setting, setting.Conditions, newCondition, isBoolean);
+                        if (setting.Values == null)
+                        {
+                            setting.Values = new List<ValueBlock>();
+                        }
+                        setting.Values.Add(valueBlock);
+                        AddValueBlockEditor(rootValuesPanel, name, setting, setting.Values, valueBlock, isBoolean);
                     }
                     setting.ActiveCondition = null;
                 }
@@ -1467,9 +1484,10 @@ namespace User.BDHEnhancedControls
                 }
             };
 
-            addButtons.Children.Add(addConditionButton);
+            addButtons.Children.Add(addValueButton);
             addButtons.Children.Add(addGroupButton);
             conditionsSection.Children.Add(addButtons);
+            conditionsSection.Children.Add(rootValuesPanel);
             conditionsSection.Children.Add(conditionsPanel);
             conditionsSection.Children.Add(groupsPanel);
             conditionsSection.Children.Add(conditionActions);
@@ -1526,7 +1544,7 @@ namespace User.BDHEnhancedControls
             layout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(28) });
             layout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(50) });
             layout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 140 });
-            layout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(160) });
+            layout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(108) });
             layout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(36) });
             layout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(28) });
 
@@ -1603,29 +1621,56 @@ namespace User.BDHEnhancedControls
             Grid.SetColumn(nameBox, 2);
             layout.Children.Add(nameBox);
 
-            var mode = new ComboBox
+            var titleActions = new StackPanel
             {
-                Margin = new Thickness(0, 0, 8, 0),
-                MinHeight = 30,
+                Orientation = Orientation.Horizontal,
+                Visibility = Visibility.Collapsed,
                 VerticalAlignment = VerticalAlignment.Center
             };
-            mode.Items.Add(SLoc.GetValue("BDHEnhancedControls_GroupFirstMatch", "First match"));
-            mode.Items.Add(SLoc.GetValue("BDHEnhancedControls_GroupAnyMatch", "Any match"));
-            mode.Items.Add(SLoc.GetValue("BDHEnhancedControls_GroupAllMatch", "All match"));
-            mode.SelectedIndex = (int)group.MatchMode;
-            mode.SelectionChanged += (sender, args) =>
+
+            var rename = new SHButtonChromeless
             {
-                if (mode.SelectedIndex >= 0)
+                Content = new SHMaterialIconContentControl
                 {
-                    lock (_hapticsLock)
-                    {
-                        group.MatchMode = (ConditionMatchMode)mode.SelectedIndex;
-                        setting.ActiveCondition = null;
-                    }
+                    Kind = PackIconMaterialKind.PencilOutline,
+                    IconSize = 16
+                },
+                ToolTip = SLoc.GetValue("BDHEnhancedControls_Rename", "Rename")
+            };
+            rename.Click += (sender, args) =>
+            {
+                nameBox.Focus();
+                nameBox.SelectAll();
+            };
+
+            var duplicate = new SHButtonChromeless
+            {
+                Content = new SHMaterialIconContentControl
+                {
+                    Kind = PackIconMaterialKind.ContentDuplicate,
+                    IconSize = 16
+                },
+                ToolTip = SLoc.GetValue("BDHEnhancedControls_Duplicate", "Duplicate")
+            };
+            duplicate.Click += (sender, args) =>
+            {
+                lock (_hapticsLock)
+                {
+                    var copy = CloneConditionGroup(group);
+                    copy.Name = group.Name + " copy";
+                    int index = groups.IndexOf(group);
+                    groups.Insert(index + 1, copy);
+                    AddConditionGroupEditor(parent, settingName, setting, groups, copy, isBoolean);
                 }
             };
-            Grid.SetColumn(mode, 3);
-            layout.Children.Add(mode);
+
+            titleActions.Children.Add(rename);
+            titleActions.Children.Add(duplicate);
+            Grid.SetColumn(titleActions, 3);
+            layout.Children.Add(titleActions);
+
+            layout.MouseEnter += (sender, args) => titleActions.Visibility = Visibility.Visible;
+            layout.MouseLeave += (sender, args) => titleActions.Visibility = Visibility.Collapsed;
 
             var delete = new SHButtonChromeless
             {
@@ -1681,6 +1726,67 @@ namespace User.BDHEnhancedControls
             var outer = new StackPanel();
             outer.Children.Add(layout);
 
+            var groupFormulaRow = new Grid
+            {
+                Margin = new Thickness(28, 4, 28, 4)
+            };
+            groupFormulaRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(140) });
+            groupFormulaRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 180 });
+
+            var conditionType = new ComboBox
+            {
+                Height = 30,
+                Margin = new Thickness(0, 0, 8, 0)
+            };
+            conditionType.Items.Add(SLoc.GetValue("BDHEnhancedControls_Always", "Always"));
+            conditionType.Items.Add(SLoc.GetValue("BDHEnhancedControls_Formula", "Formula"));
+            conditionType.SelectedIndex = group.IsAlways ? 0 : 1;
+            Grid.SetColumn(conditionType, 0);
+            groupFormulaRow.Children.Add(conditionType);
+
+            var groupFormula = new FormulaPicker
+            {
+                Expression = group.ConditionFormula,
+                NCalcEngine = _formulaEngine,
+                EditPropertyName = settingName + "_GroupCondition",
+                MinHeight = 30,
+                MaxHeight = 90,
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            Grid.SetColumn(groupFormula, 1);
+            groupFormulaRow.Children.Add(groupFormula);
+
+            if (group.IsAlways)
+            {
+                groupFormula.Visibility = Visibility.Collapsed;
+            }
+
+            conditionType.SelectionChanged += (sender, args) =>
+            {
+                if (conditionType.SelectedIndex < 0)
+                {
+                    return;
+                }
+                lock (_hapticsLock)
+                {
+                    group.IsAlways = conditionType.SelectedIndex == 0;
+                    setting.ActiveCondition = null;
+                }
+                groupFormula.Visibility = group.IsAlways ? Visibility.Collapsed : Visibility.Visible;
+            };
+            DependencyPropertyDescriptor.FromProperty(FormulaPickerBase.ExpressionProperty, typeof(FormulaPicker))
+                .AddValueChanged(groupFormula, (sender, args) =>
+                {
+                    lock (_hapticsLock)
+                    {
+                        group.ConditionFormula = groupFormula.Expression;
+                        setting.ActiveCondition = null;
+                    }
+                });
+
+            outer.Children.Add(groupFormulaRow);
+
             var details = new StackPanel
             {
                 Margin = new Thickness(20, 8, 0, 0)
@@ -1690,6 +1796,14 @@ namespace User.BDHEnhancedControls
                 Source = expander,
                 Converter = new BooleanToVisibilityConverter()
             });
+
+            var valuePanel = new StackPanel { Margin = new Thickness(0, 0, 0, 8) };
+            _valueBlockPanels[group] = valuePanel;
+            foreach (var valueBlock in group.Values ?? new List<ValueBlock>())
+            {
+                AddValueBlockEditor(valuePanel, settingName, setting, group.Values, valueBlock, isBoolean);
+            }
+            details.Children.Add(valuePanel);
 
             var conditionsPanel = new SHRoundedStackContainer
             {
@@ -1804,6 +1918,248 @@ namespace User.BDHEnhancedControls
                 }
                 args.Handled = true;
             };
+        }
+
+        private void AddValueBlockEditor(Panel parent, string settingName, ConditionalValue setting,
+            List<ValueBlock> values, ValueBlock valueBlock, bool isBoolean)
+        {
+            if (valueBlock == null)
+            {
+                return;
+            }
+
+            var border = new Border
+            {
+                Background = new SolidColorBrush(Color.FromRgb(52, 52, 52)),
+                BorderBrush = new SolidColorBrush(Color.FromRgb(82, 82, 82)),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(5),
+                Margin = new Thickness(0, 0, 0, 5),
+                Padding = new Thickness(8),
+                Tag = valueBlock
+            };
+
+            var outer = new Grid();
+            outer.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            outer.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+            var titleRow = new Grid { MinHeight = 34 };
+            titleRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(28) });
+            titleRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 140 });
+            titleRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            var dragHandle = new TextBlock
+            {
+                Text = "⠿",
+                FontSize = 18,
+                Cursor = Cursors.SizeAll,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            Grid.SetColumn(dragHandle, 0);
+            titleRow.Children.Add(dragHandle);
+
+            var name = new TextBox
+            {
+                Text = valueBlock.Name,
+                BorderThickness = new Thickness(0),
+                Background = Brushes.Transparent,
+                FontWeight = FontWeights.SemiBold,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            name.TextChanged += (sender, args) =>
+            {
+                lock (_hapticsLock)
+                {
+                    valueBlock.Name = name.Text;
+                }
+            };
+            Grid.SetColumn(name, 1);
+            titleRow.Children.Add(name);
+
+            var actions = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                Visibility = Visibility.Collapsed,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+
+            var rename = new SHButtonChromeless
+            {
+                Content = new SHMaterialIconContentControl
+                {
+                    Kind = PackIconMaterialKind.PencilOutline,
+                    IconSize = 16
+                },
+                ToolTip = SLoc.GetValue("BDHEnhancedControls_Rename", "Rename")
+            };
+            rename.Click += (sender, args) =>
+            {
+                name.Visibility = Visibility.Visible;
+                name.Focus();
+                name.SelectAll();
+            };
+
+            var duplicate = new SHButtonChromeless
+            {
+                Content = new SHMaterialIconContentControl
+                {
+                    Kind = PackIconMaterialKind.ContentDuplicate,
+                    IconSize = 16
+                },
+                ToolTip = SLoc.GetValue("BDHEnhancedControls_Duplicate", "Duplicate")
+            };
+            duplicate.Click += (sender, args) =>
+            {
+                lock (_hapticsLock)
+                {
+                    var copy = new ValueBlock
+                    {
+                        Name = valueBlock.Name + " copy",
+                        Enabled = valueBlock.Enabled,
+                        Type = valueBlock.Type,
+                        FixedValue = valueBlock.FixedValue,
+                        FixedBoolean = valueBlock.FixedBoolean,
+                        Formula = valueBlock.Formula
+                    };
+                    int index = values.IndexOf(valueBlock);
+                    values.Insert(index + 1, copy);
+                    AddValueBlockEditor(parent, settingName, setting, values, copy, isBoolean);
+                }
+            };
+
+            var delete = new SHButtonChromeless
+            {
+                Content = new SHMaterialIconContentControl
+                {
+                    Kind = PackIconMaterialKind.DeleteOutline,
+                    IconSize = 16
+                },
+                ToolTip = SLoc.GetValue("BDHEnhancedControls_Delete", "Delete")
+            };
+            delete.Click += (sender, args) =>
+            {
+                lock (_hapticsLock)
+                {
+                    values.Remove(valueBlock);
+                    parent.Children.Remove(border);
+                }
+            };
+
+            actions.Children.Add(rename);
+            actions.Children.Add(duplicate);
+            actions.Children.Add(delete);
+            Grid.SetColumn(actions, 2);
+            titleRow.Children.Add(actions);
+
+            titleRow.MouseEnter += (sender, args) => actions.Visibility = Visibility.Visible;
+            titleRow.MouseLeave += (sender, args) => actions.Visibility = Visibility.Collapsed;
+            Grid.SetRow(titleRow, 0);
+            outer.Children.Add(titleRow);
+
+            var editorRow = new Grid { Margin = new Thickness(28, 4, 0, 0) };
+            editorRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(140) });
+            editorRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 180 });
+
+            var typePicker = new ComboBox
+            {
+                Height = 30,
+                Margin = new Thickness(0, 0, 8, 0)
+            };
+            typePicker.Items.Add(SLoc.GetValue("BDHEnhancedControls_FixedValue", "Fixed value"));
+            typePicker.Items.Add(SLoc.GetValue("BDHEnhancedControls_ValueFormula", "Formula"));
+            typePicker.SelectedIndex = (int)valueBlock.Type;
+            editorRow.Children.Add(typePicker);
+
+            var fixedInput = isBoolean
+                ? (UIElement)new SHToggleCheckbox
+                {
+                    IsChecked = valueBlock.FixedBoolean,
+                    VerticalAlignment = VerticalAlignment.Center
+                }
+                : new NumericUpDown
+                {
+                    Value = valueBlock.FixedValue,
+                    Minimum = MinimumSetting,
+                    Maximum = MaximumSetting,
+                    Interval = AdjustmentStep,
+                    MinWidth = 180,
+                    VerticalAlignment = VerticalAlignment.Center
+                };
+
+            var formulaInput = new FormulaPicker
+            {
+                Expression = valueBlock.Formula,
+                NCalcEngine = _formulaEngine,
+                EditPropertyName = settingName + "_ValueBlock",
+                MinHeight = 30,
+                MaxHeight = 90,
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+
+            Grid.SetColumn(fixedInput, 1);
+            Grid.SetColumn(formulaInput, 1);
+            editorRow.Children.Add(fixedInput);
+            editorRow.Children.Add(formulaInput);
+
+            if (valueBlock.Type == ValueBlockType.Fixed)
+            {
+                formulaInput.Visibility = Visibility.Collapsed;
+            }
+            else
+            {
+                fixedInput.Visibility = Visibility.Collapsed;
+            }
+
+            typePicker.SelectionChanged += (sender, args) =>
+            {
+                if (typePicker.SelectedIndex < 0)
+                {
+                    return;
+                }
+                valueBlock.Type = (ValueBlockType)typePicker.SelectedIndex;
+                if (valueBlock.Type == ValueBlockType.Fixed)
+                {
+                    fixedInput.Visibility = Visibility.Visible;
+                    formulaInput.Visibility = Visibility.Collapsed;
+                }
+                else
+                {
+                    fixedInput.Visibility = Visibility.Collapsed;
+                    formulaInput.Visibility = Visibility.Visible;
+                }
+            };
+
+            if (fixedInput is NumericUpDown numericInput)
+            {
+                numericInput.ValueChanged += (sender, args) =>
+                {
+                    lock (_hapticsLock)
+                    {
+                        valueBlock.FixedValue = (int)(numericInput.Value ?? valueBlock.FixedValue);
+                    }
+                };
+            }
+            else if (fixedInput is SHToggleCheckbox toggleInput)
+            {
+                toggleInput.Checked += (sender, args) => valueBlock.FixedBoolean = true;
+                toggleInput.Unchecked += (sender, args) => valueBlock.FixedBoolean = false;
+            }
+
+            DependencyPropertyDescriptor.FromProperty(FormulaPickerBase.ExpressionProperty, typeof(FormulaPicker))
+                .AddValueChanged(formulaInput, (sender, args) =>
+                {
+                    lock (_hapticsLock)
+                    {
+                        valueBlock.Formula = formulaInput.Expression;
+                    }
+                });
+
+            Grid.SetRow(editorRow, 1);
+            outer.Children.Add(editorRow);
+            border.Child = outer;
+            parent.Children.Add(border);
         }
 
         private void AddConditionEditor(Panel parent, string settingName, ConditionalValue setting, Condition condition, bool isBoolean)
@@ -2192,6 +2548,28 @@ namespace User.BDHEnhancedControls
             }
 
             setting.ActiveCondition = null;
+            foreach (var valueBlock in setting.Values ?? new List<ValueBlock>())
+            {
+                if (valueBlock == null || !valueBlock.Enabled)
+                {
+                    continue;
+                }
+
+                if (valueBlock.Type == ValueBlockType.Fixed)
+                {
+                    setting.ErrorReported = false;
+                    return Clamp(valueBlock.FixedValue);
+                }
+
+                object result = EvaluateFormula(name, valueBlock.Formula);
+                if (TryNumericValue(result, out double number))
+                {
+                    setting.ErrorReported = false;
+                    return Clamp((int)Math.Round(number, MidpointRounding.AwayFromZero));
+                }
+                setting.ErrorReported = true;
+            }
+
             foreach (var condition in setting.Conditions)
             {
                 if (!condition.Enabled)
@@ -2233,6 +2611,33 @@ namespace User.BDHEnhancedControls
             }
 
             setting.ActiveCondition = null;
+            foreach (var valueBlock in setting.Values ?? new List<ValueBlock>())
+            {
+                if (valueBlock == null || !valueBlock.Enabled)
+                {
+                    continue;
+                }
+
+                if (valueBlock.Type == ValueBlockType.Fixed)
+                {
+                    setting.ErrorReported = false;
+                    return valueBlock.FixedBoolean;
+                }
+
+                object result = EvaluateFormula(name, valueBlock.Formula);
+                if (result is bool boolean)
+                {
+                    setting.ErrorReported = false;
+                    return boolean;
+                }
+                if (TryNumericValue(result, out double number) && (number == 0 || number == 1))
+                {
+                    setting.ErrorReported = false;
+                    return number == 1;
+                }
+                setting.ErrorReported = true;
+            }
+
             foreach (var condition in setting.Conditions)
             {
                 if (!condition.Enabled)
@@ -2277,6 +2682,42 @@ namespace User.BDHEnhancedControls
             if (group == null || !group.Enabled)
             {
                 return false;
+            }
+
+            if (!group.IsAlways)
+            {
+                object conditionResult = EvaluateFormula(name, group.ConditionFormula);
+                bool matched = conditionResult is bool boolean
+                    ? boolean
+                    : TryNumericValue(conditionResult, out double conditionNumber) && conditionNumber == 1;
+                if (!matched)
+                {
+                    return false;
+                }
+            }
+
+            foreach (var valueBlock in group.Values ?? new List<ValueBlock>())
+            {
+                if (valueBlock == null || !valueBlock.Enabled)
+                {
+                    continue;
+                }
+
+                if (valueBlock.Type == ValueBlockType.Fixed)
+                {
+                    value = Clamp(valueBlock.FixedValue);
+                    setting.ErrorReported = false;
+                    return true;
+                }
+
+                object result = EvaluateFormula(name, valueBlock.Formula);
+                if (TryNumericValue(result, out double number))
+                {
+                    value = Clamp((int)Math.Round(number, MidpointRounding.AwayFromZero));
+                    setting.ErrorReported = false;
+                    return true;
+                }
+                setting.ErrorReported = true;
             }
 
             bool hasCandidate = false;
@@ -2365,6 +2806,48 @@ namespace User.BDHEnhancedControls
             if (group == null || !group.Enabled)
             {
                 return false;
+            }
+
+            if (!group.IsAlways)
+            {
+                object conditionResult = EvaluateFormula(name, group.ConditionFormula);
+                bool matched = conditionResult is bool boolean
+                    ? boolean
+                    : TryNumericValue(conditionResult, out double conditionNumber) && conditionNumber == 1;
+                if (!matched)
+                {
+                    return false;
+                }
+            }
+
+            foreach (var valueBlock in group.Values ?? new List<ValueBlock>())
+            {
+                if (valueBlock == null || !valueBlock.Enabled)
+                {
+                    continue;
+                }
+
+                if (valueBlock.Type == ValueBlockType.Fixed)
+                {
+                    value = valueBlock.FixedBoolean;
+                    setting.ErrorReported = false;
+                    return true;
+                }
+
+                object result = EvaluateFormula(name, valueBlock.Formula);
+                if (result is bool resultBoolean)
+                {
+                    value = resultBoolean;
+                    setting.ErrorReported = false;
+                    return true;
+                }
+                if (TryNumericValue(result, out double number) && (number == 0 || number == 1))
+                {
+                    value = number == 1;
+                    setting.ErrorReported = false;
+                    return true;
+                }
+                setting.ErrorReported = true;
             }
 
             bool hasCandidate = false;
@@ -2538,9 +3021,63 @@ namespace User.BDHEnhancedControls
             }
         }
 
+        internal static void MigrateLegacyConditionsToGroups(ConditionalValue setting)
+        {
+            if (setting == null)
+            {
+                return;
+            }
+
+            if (setting.Conditions != null && setting.Conditions.Count > 0)
+            {
+                foreach (var condition in setting.Conditions.Where(condition => condition != null).ToList())
+                {
+                    var group = new ConditionGroup
+                    {
+                        Name = "Condition",
+                        IsAlways = false,
+                        ConditionFormula = condition.ConditionFormula,
+                        IsExpanded = true
+                    };
+                    group.Values.Add(new ValueBlock
+                    {
+                        Name = "Value",
+                        Enabled = condition.Enabled,
+                        Type = ValueBlockType.Formula,
+                        Formula = condition.ValueFormula
+                    });
+                    setting.Groups.Add(group);
+                }
+                setting.Conditions.Clear();
+            }
+        }
+
+        private static List<ValueBlock> CloneValueBlocks(List<ValueBlock> values)
+        {
+            if (values == null)
+            {
+                return new List<ValueBlock>();
+            }
+
+            return values.Where(value => value != null).Select(value => new ValueBlock
+            {
+                Name = value.Name,
+                Enabled = value.Enabled,
+                Type = value.Type,
+                FixedValue = value.FixedValue,
+                FixedBoolean = value.FixedBoolean,
+                Formula = value.Formula
+            }).ToList();
+        }
+
         private static bool HasConditions(ConditionalValue setting)
         {
             if (setting.Conditions != null && setting.Conditions.Count > 0)
+            {
+                return true;
+            }
+
+            if (setting.Values != null && setting.Values.Any(value => value != null && value.Enabled))
             {
                 return true;
             }
@@ -2556,6 +3093,11 @@ namespace User.BDHEnhancedControls
             }
 
             if (group.Conditions != null && group.Conditions.Any(condition => condition != null))
+            {
+                return true;
+            }
+
+            if (group.Values != null && group.Values.Any(value => value != null && value.Enabled))
             {
                 return true;
             }
@@ -2576,10 +3118,24 @@ namespace User.BDHEnhancedControls
                 Enabled = group.Enabled,
                 IsExpanded = group.IsExpanded,
                 MatchMode = group.MatchMode,
+                IsAlways = group.IsAlways,
+                ConditionFormula = group.ConditionFormula,
                 Conditions = (group.Conditions ?? new List<Condition>())
                     .Where(condition => condition != null).Select(CloneCondition).ToList(),
-                Groups = CloneConditionGroups(group.Groups)
+                Groups = CloneConditionGroups(group.Groups),
+                Values = CloneValueBlocks(group.Values)
             }).ToList();
+        }
+
+        private static ConditionGroup CloneConditionGroup(ConditionGroup group)
+        {
+            if (group == null)
+            {
+                return new ConditionGroup();
+            }
+
+            return (CloneConditionGroups(new List<ConditionGroup> { group }) ?? new List<ConditionGroup>()).FirstOrDefault()
+                ?? new ConditionGroup();
         }
 
         private static Condition CloneCondition(Condition condition)
@@ -2802,6 +3358,8 @@ namespace User.BDHEnhancedControls
                     target.Conditions = (source.Conditions ?? new List<Condition>())
                         .Where(condition => condition != null).ToList();
                     target.Groups = CloneConditionGroups(source.Groups);
+                    target.Values = CloneValueBlocks(source.Values);
+                    MigrateLegacyConditionsToGroups(target);
                     target.ActiveCondition = null;
 
                     bool dynamic = source.AutoUpdateEnabled && HasConditions(target);
@@ -3270,6 +3828,7 @@ namespace User.BDHEnhancedControls
                 {
                     Values.Add(name, new ConditionalValue());
                 }
+                BDHEnhancedControlsPlugin.MigrateLegacyConditionsToGroups(Values[name]);
             }
         }
     }
@@ -3305,12 +3864,35 @@ namespace User.BDHEnhancedControls
         public ConditionalValue Setting { get; private set; }
     }
 
+    public enum BlockKind
+    {
+        Group,
+        Value
+    }
+
+    public enum ValueBlockType
+    {
+        Fixed,
+        Formula
+    }
+
+    public sealed class ValueBlock
+    {
+        public string Name { get; set; } = "Value";
+        public bool Enabled { get; set; } = true;
+        public ValueBlockType Type { get; set; } = ValueBlockType.Fixed;
+        public int FixedValue { get; set; } = 0;
+        public bool FixedBoolean { get; set; } = false;
+        public ExpressionValue Formula { get; set; } = new ExpressionValue("", Interpreter.NCalc);
+    }
+
     public sealed class ConditionalValue
     {
         public int DefaultValue { get; set; } = 0;
         public bool DefaultBoolean { get; set; } = false;
         public List<Condition> Conditions { get; set; } = new List<Condition>();
         public List<ConditionGroup> Groups { get; set; } = new List<ConditionGroup>();
+        public List<ValueBlock> Values { get; set; } = new List<ValueBlock>();
         public bool AutoUpdateEnabled { get; set; } = true;
         public bool IsExpanded { get; set; }
         public int? OverrideValue { get; set; }
@@ -3327,12 +3909,6 @@ namespace User.BDHEnhancedControls
         internal bool ErrorReported;
     }
 
-    public enum ConditionRuleKind
-    {
-        Always,
-        Formula
-    }
-
     public enum ConditionMatchMode
     {
         FirstMatch,
@@ -3344,12 +3920,13 @@ namespace User.BDHEnhancedControls
     {
         public string Name { get; set; } = "Group";
         public bool Enabled { get; set; } = true;
-        public ConditionRuleKind RuleKind { get; set; } = ConditionRuleKind.Always;
-        public ExpressionValue RuleFormula { get; set; } = new ExpressionValue("", Interpreter.NCalc);
         public bool IsExpanded { get; set; } = true;
+        public bool IsAlways { get; set; } = true;
+        public ExpressionValue ConditionFormula { get; set; } = new ExpressionValue("true", Interpreter.NCalc);
         public ConditionMatchMode MatchMode { get; set; } = ConditionMatchMode.FirstMatch;
         public List<Condition> Conditions { get; set; } = new List<Condition>();
         public List<ConditionGroup> Groups { get; set; } = new List<ConditionGroup>();
+        public List<ValueBlock> Values { get; set; } = new List<ValueBlock>();
     }
 
     // Legacy class for backwards compatibility with saved settings

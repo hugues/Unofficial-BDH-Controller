@@ -49,16 +49,18 @@ if ($null -ne $conditionBorder.Background -or
 }
 $section = $conditionBorder.Child
 $addContainer = $section.Children[0]
-$list = $section.Children[1]
-$groups = $section.Children[2]
-$actions = $section.Children[3]
+$rootValues = $section.Children[1]
+$list = $section.Children[2]
+$groups = $section.Children[3]
+$actions = $section.Children[4]
 $addButtons = @($addContainer.Children)
 $add = $addButtons[0]
 $addGroup = $addButtons[1]
 $fallback = $actions.Children | Where-Object { $_.GetType().Name -eq 'NumericUpDown' }
 $fallbackLabel = $actions.Children | Where-Object { $_ -is [System.Windows.Controls.TextBlock] }
-if ($list.GetType().Name -ne 'SHRoundedStackContainer' -or $add.GetType().Name -ne 'SHButtonSecondary') {
-    throw 'The condition list must use SimHub controls.'
+if ($rootValues.GetType().Name -ne 'StackPanel' -or $list.GetType().Name -ne 'SHRoundedStackContainer' -or
+    $add.GetType().Name -ne 'SHButtonSecondary') {
+    throw 'The block list must use SimHub controls.'
 }
 if ($list.SeparatorThickness -ne 0 -or
     $add.HorizontalAlignment -ne [System.Windows.HorizontalAlignment]::Left) {
@@ -96,7 +98,7 @@ $pluginType.GetMethod('AddDynamicEditor', $flags).Invoke($plugin, [object[]]@(
     $hapticsRefresh, $hapticsBindings.PSObject.BaseObject)) | Out-Null
 $hapticsSection = $hapticsParent.Children[0].Child.Children[1].Children[0].Children[0].Child
 $hapticsAddContainer = $hapticsSection.Children[0]
-$hapticsActions = $hapticsSection.Children[3]
+$hapticsActions = $hapticsSection.Children[4]
 $hapticsAddButtons = @($hapticsAddContainer.Children)
 $hapticsAdd = $hapticsAddButtons[0]
 $hapticsAddGroup = $hapticsAddButtons[1]
@@ -110,90 +112,50 @@ if ($hapticsSetting.DefaultBoolean) { throw 'The haptics fallback checkbox did n
 function Click-Button($button) {
     $button.RaiseEvent((New-Object System.Windows.RoutedEventArgs([System.Windows.Controls.Button]::ClickEvent)))
 }
+
 Click-Button $add
-Click-Button $add
+if ($setting.Values.Count -ne 1 -or $rootValues.Children.Count -ne 1) {
+    throw 'Add value did not update both model and editor.'
+}
+$rootValue = $rootValues.Children[0]
+$typePicker = $rootValue.Child.Children[1].Children | Where-Object { $_ -is [System.Windows.Controls.ComboBox] }
+if ($null -eq $typePicker) {
+    throw 'Value block is missing its Fixed/Formula selector.'
+}
+
 Click-Button $addGroup
 if ($setting.Groups.Count -ne 1 -or $groups.Children.Count -ne 1) {
     throw 'Add group did not update both model and editor.'
 }
-if ($setting.Conditions.Count -ne 2 -or $list.Children.Count -ne 2) {
-    throw 'Adding conditions did not update both model and list.'
+$group = $setting.Groups[0]
+if ($group.Name -ne 'Group' -or -not $group.IsAlways) {
+    throw 'New group did not start as a named Always group.'
 }
-$first = $list.Children[0]
-$second = $list.Children[1]
-$firstCondition = $setting.Conditions[0]
-$secondCondition = $setting.Conditions[1]
-$checkbox = $first.Children | Where-Object { $_.GetType().Name -eq 'SHToggleCheckbox' }
-$pickers = @($first.Children | Where-Object { $formulaType.IsInstanceOfType($_) })
-$delete = $first.Children | Where-Object { $_.GetType().Name -eq 'SHButtonChromeless' }
-if ($null -eq $checkbox -or $pickers.Count -ne 2 -or $null -eq $delete) {
-    throw 'Condition row is missing a native toggle, formula editor, or delete button.'
-}
-$checkbox.IsChecked = $false
-if ($firstCondition.Enabled) { throw 'Disabling a condition did not update the model.' }
-$checkbox.IsChecked = $true
-if (-not $firstCondition.Enabled) { throw 'Enabling a condition did not update the model.' }
-$expression = [Activator]::CreateInstance($expressionType,
-    [object[]]@('[Gear] > 0', [Enum]::Parse($interpreterType, 'NCalc')))
-$pickers[0].Expression = $expression
-if ($firstCondition.ConditionFormula.Expression -ne '[Gear] > 0') {
-    throw 'Editing a condition formula did not update the model.'
-}
-$multiline = [Activator]::CreateInstance($expressionType,
-    [object[]]@("first line`r`nsecond line`r`nthird line", [Enum]::Parse($interpreterType, 'NCalc')))
-$pickers[1].Expression = $multiline
-$pickers[1].Measure((New-Object System.Windows.Size(400, [double]::PositiveInfinity)))
-if ($pickers[1].DesiredSize.Height -le 30) {
-    throw 'The SimHub formula editor did not grow to display multiline expressions.'
-}
-$activeField = $setting.GetType().GetField('ActiveCondition', $flags)
-$activeField.SetValue($setting, $firstCondition)
-$device = [Activator]::CreateInstance($deviceType)
-foreach ($action in $refresh) { $action.Invoke($device) }
-if ($null -eq $first.Background -or $null -eq $second.Background -or
-    [object]::Equals($first.Background.Color, $second.Background.Color)) {
-    throw 'The active condition was not highlighted without hiding inactive condition blocks.'
-}
-$payloadType = $assembly.GetType('User.BDHEnhancedControls.ConditionDragPayload', $true)
-$payload = [Activator]::CreateInstance($payloadType,
-    [object[]]@($firstCondition, $setting.Conditions, $first, $setting))
-$moveMethod = $pluginType.GetMethods([Reflection.BindingFlags]'Static,NonPublic') |
-    Where-Object { $_.Name -eq 'MoveCondition' -and $_.GetParameters().Count -eq 6 }
-$moved = $moveMethod.Invoke(
-    $null, [object[]]@($payload, $list, $setting.Conditions, $first, $second, $true))
-if (-not $moved -or -not [object]::ReferenceEquals($setting.Conditions[0], $secondCondition) -or
-    -not [object]::ReferenceEquals($list.Children[1], $first) -or $null -ne $activeField.GetValue($setting)) {
-    throw 'Reordering did not preserve list/model order or clear the active condition.'
-}
-Click-Button $delete
-if ($setting.Conditions.Count -ne 1 -or $list.Children.Count -ne 1 -or
-    -not [object]::ReferenceEquals($setting.Conditions[0], $secondCondition)) {
-    throw 'Deleting a reordered condition removed the wrong row.'
-}
-$lastDelete = $second.Children | Where-Object { $_.GetType().Name -eq 'SHButtonChromeless' }
-Click-Button $lastDelete
-if ($setting.Conditions.Count -ne 0 -or $list.Children.Count -ne 0 -or $setting.AutoUpdateEnabled) {
-    throw 'Deleting the last condition must disable dynamic mode.'
-}
-
-Click-Button $add
-if ($setting.Conditions.Count -ne 1 -or $list.Children.Count -ne 1) {
-    throw 'Add condition did not restore a root condition.'
-}
-$crossCondition = $setting.Conditions[0]
-$crossRow = $list.Children[0]
 $groupBorder = $groups.Children[0]
 $groupOuter = $groupBorder.Child
-$groupDetails = $groupOuter.Children[1]
-$groupList = $groupDetails.Children[0]
-$crossPayload = [Activator]::CreateInstance($payloadType,
-    [object[]]@($crossCondition, $setting.Conditions, $crossRow, $setting))
-$movedCross = $moveMethod.Invoke(
-    $null, [object[]]@($crossPayload, $groupList, $setting.Groups[0].Conditions, $crossRow, $null, $false))
-if (-not $movedCross -or $setting.Conditions.Count -ne 0 -or
-    $setting.Groups[0].Conditions.Count -ne 1 -or
-    $groupList.Children.Count -ne 1 -or
-    $list.Children.Count -ne 0) {
-    throw 'Moving a condition into a group did not transfer model and UI ownership.'
+$groupLayout = $groupOuter.Children[0]
+$groupFormulaRow = $groupOuter.Children[1]
+$groupDetails = $groupOuter.Children[2]
+$nameBox = $groupLayout.Children | Where-Object { $_ -is [System.Windows.Controls.TextBox] }
+$formulaSelector = $groupFormulaRow.Children | Where-Object { $_ -is [System.Windows.Controls.ComboBox] }
+if ($null -eq $nameBox -or $null -eq $formulaSelector) {
+    throw 'Group block is missing its name or Always/Formula selector.'
 }
-Write-Output 'Condition editor tests passed.'
+$nameBox.Text = 'My group'
+if ($group.Name -ne 'My group') {
+    throw 'Renaming the group did not update the model.'
+}
+$formulaSelector.SelectedIndex = 1
+if ($group.IsAlways) {
+    throw 'Switching the group to Formula did not update the model.'
+}
+$valuePanel = $groupDetails.Children[0]
+if ($null -eq $valuePanel) {
+    throw 'Group block is missing its nested value area.'
+}
+
+$nestedChildren = $groupDetails.Children
+if ($nestedChildren.Count -lt 3) {
+    throw 'Group block is missing nested values, conditions, or subgroups.'
+}
+Write-Output 'Block editor tests passed.'
