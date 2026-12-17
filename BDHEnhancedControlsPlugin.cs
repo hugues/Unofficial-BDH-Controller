@@ -1463,13 +1463,14 @@ namespace User.BDHEnhancedControls
             {
                 if (orderedBlock is ValueBlock valueBlock)
                 {
-                    AddValueBlockEditor(rootBlocksPanel, name, setting, setting.Values, valueBlock, isBoolean);
+                    AddValueBlockEditor(rootBlocksPanel, name, setting, setting.Values, setting.Groups, setting.BlockOrder, valueBlock, isBoolean);
                 }
                 else if (orderedBlock is ConditionGroup group)
                 {
-                    AddConditionGroupEditor(rootBlocksPanel, name, setting, setting.Groups, group, isBoolean);
+                    AddConditionGroupEditor(rootBlocksPanel, name, setting, setting.Values, setting.Groups, setting.BlockOrder, group, isBoolean);
                 }
             }
+            AttachBlockPanelDrop(rootBlocksPanel, setting.Values, setting.Groups, setting.BlockOrder);
 
             addValueButton.Click += (sender, args) =>
             {
@@ -1492,7 +1493,7 @@ namespace User.BDHEnhancedControls
                         _selectedConditionGroup.Values.Add(valueBlock);
                         if (_selectedConditionGroup.BlockOrder == null) { _selectedConditionGroup.BlockOrder = new List<string>(); }
                         _selectedConditionGroup.BlockOrder.Add(valueBlock.Id);
-                        AddValueBlockEditor(selectedPanel, name, setting, _selectedConditionGroup.Values, valueBlock, isBoolean);
+                        AddValueBlockEditor(selectedPanel, name, setting, _selectedConditionGroup.Values, _selectedConditionGroup.Groups, _selectedConditionGroup.BlockOrder, valueBlock, isBoolean);
                     }
                     else
                     {
@@ -1502,7 +1503,7 @@ namespace User.BDHEnhancedControls
                         }
                         setting.Values.Add(valueBlock);
                         setting.BlockOrder.Add(valueBlock.Id);
-                        AddValueBlockEditor(rootBlocksPanel, name, setting, setting.Values, valueBlock, isBoolean);
+                        AddValueBlockEditor(rootBlocksPanel, name, setting, setting.Values, setting.Groups, setting.BlockOrder, valueBlock, isBoolean);
                     }
                     setting.ActiveCondition = null;
                 }
@@ -1533,7 +1534,7 @@ namespace User.BDHEnhancedControls
                         _selectedConditionGroup.Groups.Add(newGroup);
                         if (_selectedConditionGroup.BlockOrder == null) { _selectedConditionGroup.BlockOrder = new List<string>(); }
                         _selectedConditionGroup.BlockOrder.Add(newGroup.Id);
-                        AddConditionGroupEditor(selectedPanel, name, setting, _selectedConditionGroup.Groups, newGroup, isBoolean);
+                        AddConditionGroupEditor(selectedPanel, name, setting, _selectedConditionGroup.Values, _selectedConditionGroup.Groups, _selectedConditionGroup.BlockOrder, newGroup, isBoolean);
                     }
                     else
                     {
@@ -1544,7 +1545,7 @@ namespace User.BDHEnhancedControls
                         setting.Groups.Add(newGroup);
                         if (setting.BlockOrder == null) { setting.BlockOrder = new List<string>(); }
                         setting.BlockOrder.Add(newGroup.Id);
-                        AddConditionGroupEditor(groupsPanel, name, setting, setting.Groups, newGroup, isBoolean);
+                        AddConditionGroupEditor(groupsPanel, name, setting, setting.Values, setting.Groups, setting.BlockOrder, newGroup, isBoolean);
                     }
                     setting.ActiveCondition = null;
                 }
@@ -1610,7 +1611,9 @@ namespace User.BDHEnhancedControls
             _selectedConditionGroupBorder = null;
         }
 
-        private void AddConditionGroupEditor(Panel parent, string settingName, ConditionalValue setting, List<ConditionGroup> groups, ConditionGroup group, bool isBoolean)
+        private void AddConditionGroupEditor(Panel parent, string settingName, ConditionalValue setting,
+            List<ValueBlock> siblingValues, List<ConditionGroup> groups, List<string> blockOrder,
+            ConditionGroup group, bool isBoolean)
         {
             if (group == null)
             {
@@ -1679,8 +1682,9 @@ namespace User.BDHEnhancedControls
 
                 dragHandle.ReleaseMouseCapture();
                 var data = new DataObject();
-                data.SetData(ConditionGroupDragFormat, new ConditionGroupDragPayload(group, groups, border, setting));
-                data.SetData(typeof(ConditionGroupDragPayload), new ConditionGroupDragPayload(group, groups, border, setting));
+                var payload = new ConditionGroupDragPayload(group, siblingValues, groups, blockOrder, border);
+                data.SetData(ConditionGroupDragFormat, payload);
+                data.SetData(typeof(ConditionGroupDragPayload), payload);
                 DragDrop.DoDragDrop(dragHandle, data, DragDropEffects.Move);
                 args.Handled = true;
             };
@@ -1756,7 +1760,7 @@ namespace User.BDHEnhancedControls
                     copy.Name = group.Name + " copy";
                     int index = groups.IndexOf(group);
                     groups.Insert(index + 1, copy);
-                    AddConditionGroupEditor(parent, settingName, setting, groups, copy, isBoolean);
+                    AddConditionGroupEditor(parent, settingName, setting, siblingValues, groups, blockOrder, copy, isBoolean);
                 }
             };
 
@@ -1888,11 +1892,25 @@ namespace User.BDHEnhancedControls
             AttachConditionPanelDrop(conditionsPanel, group.Conditions, setting);
 
             border.AllowDrop = true;
-            border.PreviewDragOver += (sender, args) =>
+            border.DragOver += (sender, args) =>
             {
                 if (args.Data.GetDataPresent(ConditionGroupDragFormat))
                 {
                     var payload = args.Data.GetData(ConditionGroupDragFormat, false) as ConditionGroupDragPayload;
+                    args.Effects = payload != null && payload.Border != border
+                        ? DragDropEffects.Move
+                        : DragDropEffects.None;
+                }
+                else if (args.Data.GetDataPresent(ValueBlockDragFormat))
+                {
+                    var payload = args.Data.GetData(ValueBlockDragFormat, false) as ValueBlockDragPayload;
+                    args.Effects = payload != null && payload.Border != border
+                        ? DragDropEffects.Move
+                        : DragDropEffects.None;
+                }
+                else if (args.Data.GetDataPresent(ValueBlockDragFormat))
+                {
+                    var payload = args.Data.GetData(ValueBlockDragFormat, false) as ValueBlockDragPayload;
                     args.Effects = payload != null && payload.Border != border
                         ? DragDropEffects.Move
                         : DragDropEffects.None;
@@ -1913,16 +1931,31 @@ namespace User.BDHEnhancedControls
             };
             border.DragLeave += (sender, args) =>
                 border.BorderThickness = new Thickness(1);
-            border.PreviewDrop += (sender, args) =>
+            border.Drop += (sender, args) =>
             {
                 border.BorderThickness = new Thickness(0, 0, 0, 1);
                 if (args.Data.GetDataPresent(ConditionGroupDragFormat))
                 {
                     var payload = args.Data.GetData(ConditionGroupDragFormat, false) as ConditionGroupDragPayload;
                     bool afterTarget = args.GetPosition(border).Y >= border.ActualHeight / 2;
-                    args.Effects = MoveConditionGroup(payload, parent, groups, border, afterTarget)
+                    args.Effects = MoveConditionGroup(payload, parent, siblingValues, groups, blockOrder, border, afterTarget)
                         ? DragDropEffects.Move
                         : DragDropEffects.None;
+                }
+                else if (args.Data.GetDataPresent(ValueBlockDragFormat))
+                {
+                    var payload = args.Data.GetData(ValueBlockDragFormat, false) as ValueBlockDragPayload;
+                    bool afterTarget = args.GetPosition(border).Y >= border.ActualHeight / 2;
+                    args.Effects = MoveValueBlock(payload, parent, siblingValues, groups, blockOrder, border, afterTarget)
+                        ? DragDropEffects.Move
+                        : DragDropEffects.None;
+                }
+                else if (args.Data.GetDataPresent(ValueBlockDragFormat))
+                {
+                    var payload = args.Data.GetData(ValueBlockDragFormat, false) as ValueBlockDragPayload;
+                    bool afterTarget = args.GetPosition(border).Y >= border.ActualHeight / 2;
+                    args.Effects = MoveValueBlock(payload, parent, siblingValues, groups, blockOrder,
+                        border, afterTarget) ? DragDropEffects.Move : DragDropEffects.None;
                 }
                 else if (args.Data.GetDataPresent(ConditionDragFormat))
                 {
@@ -1945,17 +1978,53 @@ namespace User.BDHEnhancedControls
             {
                 if (orderedBlock is ValueBlock valueBlock)
                 {
-                    AddValueBlockEditor(nestedBlocksPanel, settingName, setting, group.Values, valueBlock, isBoolean);
+                    AddValueBlockEditor(nestedBlocksPanel, settingName, setting, group.Values, group.Groups, group.BlockOrder, valueBlock, isBoolean);
                 }
                 else if (orderedBlock is ConditionGroup child)
                 {
-                    AddConditionGroupEditor(nestedBlocksPanel, settingName, setting, group.Groups, child, isBoolean);
+                    AddConditionGroupEditor(nestedBlocksPanel, settingName, setting, group.Values, group.Groups, group.BlockOrder, child, isBoolean);
                 }
             }
+            AttachBlockPanelDrop(nestedBlocksPanel, group.Values, group.Groups, group.BlockOrder);
 
             outer.Children.Add(details);
             border.Child = outer;
             parent.Children.Add(border);
+        }
+
+        private static void AttachBlockPanelDrop(Panel targetPanel, List<ValueBlock> values,
+            List<ConditionGroup> groups, List<string> blockOrder)
+        {
+            targetPanel.AllowDrop = true;
+            targetPanel.DragOver += (sender, args) =>
+            {
+                bool supported = args.Data.GetDataPresent(ValueBlockDragFormat) ||
+                    args.Data.GetDataPresent(ConditionGroupDragFormat);
+                args.Effects = supported ? DragDropEffects.Move : DragDropEffects.None;
+                args.Handled = true;
+            };
+            targetPanel.Drop += (sender, args) =>
+            {
+                if (args.Data.GetDataPresent(ValueBlockDragFormat))
+                {
+                    var payload = args.Data.GetData(ValueBlockDragFormat, false) as ValueBlockDragPayload;
+                    args.Effects = MoveValueBlock(payload, targetPanel, values, groups, blockOrder, null, false)
+                        ? DragDropEffects.Move
+                        : DragDropEffects.None;
+                }
+                else if (args.Data.GetDataPresent(ConditionGroupDragFormat))
+                {
+                    var payload = args.Data.GetData(ConditionGroupDragFormat, false) as ConditionGroupDragPayload;
+                    args.Effects = MoveConditionGroup(payload, targetPanel, values, groups, blockOrder, null, false)
+                        ? DragDropEffects.Move
+                        : DragDropEffects.None;
+                }
+                else
+                {
+                    args.Effects = DragDropEffects.None;
+                }
+                args.Handled = true;
+            };
         }
 
         private static void AttachConditionPanelDrop(Panel targetPanel, List<Condition> targetConditions,
@@ -1994,7 +2063,8 @@ namespace User.BDHEnhancedControls
         }
 
         private void AddValueBlockEditor(Panel parent, string settingName, ConditionalValue setting,
-            List<ValueBlock> values, ValueBlock valueBlock, bool isBoolean)
+            List<ValueBlock> values, List<ConditionGroup> siblingGroups, List<string> blockOrder,
+            ValueBlock valueBlock, bool isBoolean)
         {
             if (valueBlock == null)
             {
@@ -2062,7 +2132,7 @@ namespace User.BDHEnhancedControls
                 }
 
                 dragHandle.ReleaseMouseCapture();
-                var payload = new ValueBlockDragPayload(valueBlock, values, border, setting);
+                var payload = new ValueBlockDragPayload(valueBlock, values, siblingGroups, blockOrder, border);
                 var data = new DataObject();
                 data.SetData(ValueBlockDragFormat, payload);
                 data.SetData(typeof(ValueBlockDragPayload), payload);
@@ -2138,7 +2208,7 @@ namespace User.BDHEnhancedControls
                     };
                     int index = values.IndexOf(valueBlock);
                     values.Insert(index + 1, copy);
-                    AddValueBlockEditor(parent, settingName, setting, values, copy, isBoolean);
+                    AddValueBlockEditor(parent, settingName, setting, values, siblingGroups, blockOrder, copy, isBoolean);
                 }
             };
 
@@ -2292,13 +2362,13 @@ namespace User.BDHEnhancedControls
                 if (args.Data.GetDataPresent(ValueBlockDragFormat))
                 {
                     var payload = args.Data.GetData(ValueBlockDragFormat, false) as ValueBlockDragPayload;
-                    MoveValueBlock(payload, parent, values, border,
+                    MoveValueBlock(payload, parent, values, siblingGroups, blockOrder, border,
                         args.GetPosition(border).Y >= border.ActualHeight / 2);
                 }
                 else if (args.Data.GetDataPresent(ConditionGroupDragFormat))
                 {
                     var payload = args.Data.GetData(ConditionGroupDragFormat, false) as ConditionGroupDragPayload;
-                    MoveConditionGroup(payload, parent, setting.Groups, border,
+                    MoveConditionGroup(payload, parent, values, siblingGroups, blockOrder, border,
                         args.GetPosition(border).Y >= border.ActualHeight / 2);
                 }
                 args.Handled = true;
@@ -2517,180 +2587,151 @@ namespace User.BDHEnhancedControls
         }
 
         private static bool MoveValueBlock(ValueBlockDragPayload payload, Panel targetPanel,
-            List<ValueBlock> targetValues, Border target, bool afterTarget)
+            List<ValueBlock> targetValues, List<ConditionGroup> targetGroups,
+            List<string> targetOrder, Border target, bool afterTarget)
         {
             if (payload == null || payload.Border == null || payload.SourceValues == null ||
-                targetPanel == null || targetValues == null || payload.Border == target)
+                payload.SourceOrder == null || targetPanel == null || targetValues == null ||
+                targetGroups == null || targetOrder == null || payload.Border == target ||
+                !payload.SourceValues.Contains(payload.Value))
             {
                 return false;
             }
 
-            if (!payload.SourceValues.Contains(payload.Value))
-            {
-                return false;
-            }
-
-            payload.SourceValues.Remove(payload.Value);
-
-            int targetValueIndex = target == null
-                ? targetValues.Count
-                : targetValues.IndexOf(target.Tag as ValueBlock);
-            if (targetValueIndex < 0)
-            {
-                targetValueIndex = targetValues.Count;
-            }
-            else if (afterTarget)
-            {
-                targetValueIndex++;
-            }
-
-            if (targetValueIndex > targetValues.Count)
-            {
-                targetValueIndex = targetValues.Count;
-            }
-            targetValues.Insert(targetValueIndex, payload.Value);
-
-            Panel sourcePanel = payload.Border.Parent as Panel;
-            if (sourcePanel != null)
-            {
-                sourcePanel.Children.Remove(payload.Border);
-            }
-
-            int visualIndex = target == null
-                ? targetPanel.Children.Count
-                : targetPanel.Children.IndexOf(target) + (afterTarget ? 1 : 0);
-            if (visualIndex < 0)
-            {
-                visualIndex = targetPanel.Children.Count;
-            }
-            targetPanel.Children.Insert(visualIndex, payload.Border);
-
-            if (payload.Setting != null)
-            {
-                if (payload.Setting.BlockOrder == null)
-                {
-                    payload.Setting.BlockOrder = new List<string>();
-                }
-
-                payload.Setting.BlockOrder.Remove(payload.Value.Id);
-
-                string targetId = null;
-                if (target != null)
-                {
-                    targetId = target.Tag is ValueBlock targetValue
-                        ? targetValue.Id
-                        : target.Tag is ConditionGroup targetGroup ? targetGroup.Id : null;
-                }
-
-                int targetOrderIndex = targetId == null
-                    ? payload.Setting.BlockOrder.Count
-                    : payload.Setting.BlockOrder.IndexOf(targetId);
-                if (targetOrderIndex < 0)
-                {
-                    targetOrderIndex = payload.Setting.BlockOrder.Count;
-                }
-                else if (afterTarget)
-                {
-                    targetOrderIndex++;
-                }
-
-                if (targetOrderIndex > payload.Setting.BlockOrder.Count)
-                {
-                    targetOrderIndex = payload.Setting.BlockOrder.Count;
-                }
-                payload.Setting.BlockOrder.Insert(targetOrderIndex, payload.Value.Id);
-            }
-            return true;
+            return MoveMixedBlock(payload.Border, payload.Value.Id, payload.SourceValues,
+                payload.SourceGroups, payload.SourceOrder, targetPanel, targetValues,
+                targetGroups, targetOrder, target, afterTarget, payload.Value);
         }
 
         private static bool MoveConditionGroup(ConditionGroupDragPayload payload, Panel targetPanel,
-            List<ConditionGroup> targetGroups, Border target, bool afterTarget)
+            List<ValueBlock> targetValues, List<ConditionGroup> targetGroups,
+            List<string> targetOrder, Border target, bool afterTarget)
         {
             if (payload == null || payload.Border == null || payload.SourceGroups == null ||
-                targetPanel == null || targetGroups == null || payload.Border == target)
+                payload.SourceOrder == null || targetPanel == null || targetValues == null ||
+                targetGroups == null || targetOrder == null || payload.Border == target ||
+                !payload.SourceGroups.Contains(payload.Group))
             {
                 return false;
             }
 
-            if (!payload.SourceGroups.Contains(payload.Group))
+            return MoveMixedBlock(payload.Border, payload.Group.Id, payload.SourceValues,
+                payload.SourceGroups, payload.SourceOrder, targetPanel, targetValues,
+                targetGroups, targetOrder, target, afterTarget, payload.Group);
+        }
+
+        private static bool MoveMixedBlock(Border sourceBorder, string sourceId,
+            List<ValueBlock> sourceValues, List<ConditionGroup> sourceGroups, List<string> sourceOrder,
+            Panel targetPanel, List<ValueBlock> targetValues, List<ConditionGroup> targetGroups,
+            List<string> targetOrder, Border target, bool afterTarget, object sourceBlock)
+        {
+            if (sourceValues == null || sourceGroups == null || sourceOrder == null ||
+                targetValues == null || targetGroups == null || targetOrder == null)
             {
                 return false;
             }
 
-            int targetIndex = target.Tag == null
-                ? targetGroups.Count
-                : targetGroups.IndexOf(target.Tag as ConditionGroup);
-            if (targetIndex < 0)
+            string targetId = target == null ? null : GetBlockId(target.Tag);
+            if (sourceId == targetId)
             {
-                targetIndex = targetGroups.Count;
+                return false;
+            }
+
+            int orderIndex = targetId == null ? targetOrder.Count : targetOrder.IndexOf(targetId);
+            if (orderIndex < 0)
+            {
+                orderIndex = targetOrder.Count;
             }
             else if (afterTarget)
             {
-                targetIndex++;
+                orderIndex++;
             }
 
-            if (ReferenceEquals(payload.SourceGroups, targetGroups) &&
-                payload.SourceGroups.IndexOf(payload.Group) == targetIndex)
+            int sourceOrderIndex = sourceOrder.IndexOf(sourceId);
+            bool sameOrder = ReferenceEquals(sourceOrder, targetOrder);
+            List<ValueBlock> sourceValueList = sourceValues;
+            List<ConditionGroup> sourceGroupList = sourceGroups;
+
+            if (sourceBlock is ValueBlock valueBlock)
             {
-                targetIndex++;
+                if (!sourceValueList.Remove(valueBlock))
+                {
+                    return false;
+                }
             }
-
-            payload.SourceGroups.Remove(payload.Group);
-            if (targetIndex < 0)
+            else if (sourceBlock is ConditionGroup conditionGroup)
             {
-                targetIndex = targetGroups.Count;
+                if (!sourceGroupList.Remove(conditionGroup))
+                {
+                    return false;
+                }
             }
-            targetGroups.Insert(targetIndex, payload.Group);
+            else
+            {
+                return false;
+            }
 
-            Panel sourcePanel = payload.Border.Parent as Panel;
+            sourceOrder.Remove(sourceId);
+            if (sameOrder && sourceOrderIndex >= 0 && sourceOrderIndex < orderIndex)
+            {
+                orderIndex--;
+            }
+            if (orderIndex < 0)
+            {
+                orderIndex = 0;
+            }
+            if (orderIndex > targetOrder.Count)
+            {
+                orderIndex = targetOrder.Count;
+            }
+
+            if (sourceBlock is ValueBlock movedValue)
+            {
+                int valueIndex = targetOrder.Take(orderIndex)
+                    .Count(id => targetValues.Any(value => value.Id == id));
+                targetValues.Insert(Math.Min(valueIndex, targetValues.Count), movedValue);
+            }
+            else
+            {
+                var movedGroup = (ConditionGroup)sourceBlock;
+                int groupIndex = targetOrder.Take(orderIndex)
+                    .Count(id => targetGroups.Any(group => group.Id == id));
+                targetGroups.Insert(Math.Min(groupIndex, targetGroups.Count), movedGroup);
+            }
+            targetOrder.Insert(orderIndex, sourceId);
+
+            Panel sourcePanel = sourceBorder.Parent as Panel;
+            int visualIndex = target == null
+                ? targetPanel.Children.Count
+                : targetPanel.Children.IndexOf(target) + (afterTarget ? 1 : 0);
+            if (sourcePanel == targetPanel)
+            {
+                int oldIndex = targetPanel.Children.IndexOf(sourceBorder);
+                if (oldIndex >= 0 && oldIndex < visualIndex)
+                {
+                    visualIndex--;
+                }
+            }
             if (sourcePanel != null)
             {
-                sourcePanel.Children.Remove(payload.Border);
+                sourcePanel.Children.Remove(sourceBorder);
             }
-
-            int visualIndex = targetPanel.Children.IndexOf(target) + (afterTarget ? 1 : 0);
-            if (visualIndex < 0)
-            {
-                visualIndex = targetPanel.Children.Count;
-            }
-            targetPanel.Children.Insert(visualIndex, payload.Border);
-
-            if (payload.Setting != null)
-            {
-                if (payload.Setting.BlockOrder == null)
-                {
-                    payload.Setting.BlockOrder = new List<string>();
-                }
-
-                payload.Setting.BlockOrder.Remove(payload.Group.Id);
-
-                string targetId = null;
-                if (target != null)
-                {
-                    targetId = target.Tag is ValueBlock targetValue
-                        ? targetValue.Id
-                        : target.Tag is ConditionGroup targetGroup ? targetGroup.Id : null;
-                }
-
-                int targetOrderIndex = targetId == null
-                    ? payload.Setting.BlockOrder.Count
-                    : payload.Setting.BlockOrder.IndexOf(targetId);
-                if (targetOrderIndex < 0)
-                {
-                    targetOrderIndex = payload.Setting.BlockOrder.Count;
-                }
-                else if (afterTarget)
-                {
-                    targetOrderIndex++;
-                }
-
-                if (targetOrderIndex > payload.Setting.BlockOrder.Count)
-                {
-                    targetOrderIndex = payload.Setting.BlockOrder.Count;
-                }
-                payload.Setting.BlockOrder.Insert(targetOrderIndex, payload.Group.Id);
-            }
+            visualIndex = Math.Max(0, Math.Min(visualIndex, targetPanel.Children.Count));
+            targetPanel.Children.Insert(visualIndex, sourceBorder);
             return true;
+        }
+
+        private static string GetBlockId(object block)
+        {
+            if (block is ValueBlock value)
+            {
+                return value.Id;
+            }
+            if (block is ConditionGroup group)
+            {
+                return group.Id;
+            }
+            return null;
         }
 
         private static bool MoveCondition(ConditionDragPayload payload, Panel targetPanel,
@@ -3696,7 +3737,6 @@ namespace User.BDHEnhancedControls
                         .Where(condition => condition != null).ToList();
                     target.Groups = CloneConditionGroups(source.Groups);
                     target.Values = CloneValueBlocks(source.Values);
-                    MigrateLegacyConditionsToGroups(target);
                     target.ActiveCondition = null;
 
                     bool dynamic = source.AutoUpdateEnabled && HasConditions(target);
@@ -4165,42 +4205,46 @@ namespace User.BDHEnhancedControls
                 {
                     Values.Add(name, new ConditionalValue());
                 }
-                BDHEnhancedControlsPlugin.MigrateLegacyConditionsToGroups(Values[name]);
             }
         }
     }
 
     public sealed class ConditionGroupDragPayload
     {
-        public ConditionGroupDragPayload(ConditionGroup group, List<ConditionGroup> sourceGroups,
-            Border border, ConditionalValue setting)
+        public ConditionGroupDragPayload(ConditionGroup group, List<ValueBlock> sourceValues,
+            List<ConditionGroup> sourceGroups, List<string> sourceOrder, Border border)
         {
             Group = group;
+            SourceValues = sourceValues;
             SourceGroups = sourceGroups;
+            SourceOrder = sourceOrder;
             Border = border;
-            Setting = setting;
         }
 
         public ConditionGroup Group { get; private set; }
+        public List<ValueBlock> SourceValues { get; private set; }
         public List<ConditionGroup> SourceGroups { get; private set; }
+        public List<string> SourceOrder { get; private set; }
         public Border Border { get; private set; }
-        public ConditionalValue Setting { get; private set; }
     }
 
     public sealed class ValueBlockDragPayload
     {
-        public ValueBlockDragPayload(ValueBlock value, List<ValueBlock> sourceValues, Border border, ConditionalValue setting)
+        public ValueBlockDragPayload(ValueBlock value, List<ValueBlock> sourceValues,
+            List<ConditionGroup> sourceGroups, List<string> sourceOrder, Border border)
         {
             Value = value;
             SourceValues = sourceValues;
+            SourceGroups = sourceGroups;
+            SourceOrder = sourceOrder;
             Border = border;
-            Setting = setting;
         }
 
         public ValueBlock Value { get; private set; }
         public List<ValueBlock> SourceValues { get; private set; }
+        public List<ConditionGroup> SourceGroups { get; private set; }
+        public List<string> SourceOrder { get; private set; }
         public Border Border { get; private set; }
-        public ConditionalValue Setting { get; private set; }
     }
 
     public sealed class ConditionDragPayload
@@ -4250,6 +4294,7 @@ namespace User.BDHEnhancedControls
         public List<Condition> Conditions { get; set; } = new List<Condition>();
         public List<ConditionGroup> Groups { get; set; } = new List<ConditionGroup>();
         public List<ValueBlock> Values { get; set; } = new List<ValueBlock>();
+        [JsonIgnore]
         public List<string> BlockOrder { get; set; } = new List<string>();
         public bool AutoUpdateEnabled { get; set; } = true;
         public bool IsExpanded { get; set; }

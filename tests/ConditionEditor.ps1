@@ -176,14 +176,32 @@ if ($null -ne $selectedField) {
 
 $valuePayloadType = $assembly.GetType('User.BDHEnhancedControls.ValueBlockDragPayload', $true)
 $moveValueMethod = $pluginType.GetMethods([Reflection.BindingFlags]'Static,NonPublic') |
-    Where-Object { $_.Name -eq 'MoveValueBlock' -and $_.GetParameters().Count -eq 5 }
+    Where-Object { $_.Name -eq 'MoveValueBlock' -and $_.GetParameters().Count -eq 7 }
 $valuePayload = [Activator]::CreateInstance($valuePayloadType,
-    [object[]]@($setting.Values[0], $setting.Values, $rootValue.PSObject.BaseObject, $setting))
+    [object[]]@($setting.Values[0], $setting.Values, $setting.Groups, $setting.BlockOrder, $rootValue.PSObject.BaseObject))
 $movedValue = $moveValueMethod.Invoke(
-    $null, [object[]]@($valuePayload, $rootBlocks.PSObject.BaseObject, $setting.Values, $groupBorder.PSObject.BaseObject, $true))
+    $null, [object[]]@($valuePayload, $rootBlocks.PSObject.BaseObject, $setting.Values,
+        $setting.Groups, $setting.BlockOrder, $groupBorder.PSObject.BaseObject, $true))
 if (-not $movedValue -or $rootBlocks.Children[0].Tag -ne $group -and
     $rootBlocks.Children[1].Tag -ne $setting.Values[0]) {
     throw 'A value block could not be moved beside a group block.'
+}
+if ($setting.BlockOrder.IndexOf($setting.Values[0].Id) -lt $setting.BlockOrder.IndexOf($group.Id)) {
+    throw 'Moving a value beside a group did not update the mixed block order.'
+}
+
+$nestedPanel = $groupDetails.Children | Where-Object {
+    $_ -is [System.Windows.Controls.StackPanel] -and $_.Margin.Left -eq 20
+} | Select-Object -First 1
+$nestedPayload = [Activator]::CreateInstance($valuePayloadType,
+    [object[]]@($setting.Values[0], $setting.Values, $setting.Groups,
+        $setting.BlockOrder, $rootValue.PSObject.BaseObject))
+$movedIntoGroup = $moveValueMethod.Invoke(
+    $null, [object[]]@($nestedPayload, $nestedPanel.PSObject.BaseObject,
+        $group.Values, $group.Groups, $group.BlockOrder, $null, $false))
+if (-not $movedIntoGroup -or $setting.Values.Count -ne 0 -or $group.Values.Count -ne 1 -or
+    -not [object]::ReferenceEquals($nestedPanel.Children[$nestedPanel.Children.Count - 1], $rootValue)) {
+    throw 'Moving a value into a group did not transfer model and visual ownership.'
 }
 
 if ($groupLayout.ColumnDefinitions[0].Width.Value -ne 28 -or
