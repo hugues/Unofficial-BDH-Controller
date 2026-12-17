@@ -3327,6 +3327,12 @@ namespace User.BDHEnhancedControls
         internal bool ErrorReported;
     }
 
+    public enum ConditionRuleKind
+    {
+        Always,
+        Formula
+    }
+
     public enum ConditionMatchMode
     {
         FirstMatch,
@@ -3338,6 +3344,8 @@ namespace User.BDHEnhancedControls
     {
         public string Name { get; set; } = "Group";
         public bool Enabled { get; set; } = true;
+        public ConditionRuleKind RuleKind { get; set; } = ConditionRuleKind.Always;
+        public ExpressionValue RuleFormula { get; set; } = new ExpressionValue("", Interpreter.NCalc);
         public bool IsExpanded { get; set; } = true;
         public ConditionMatchMode MatchMode { get; set; } = ConditionMatchMode.FirstMatch;
         public List<Condition> Conditions { get; set; } = new List<Condition>();
