@@ -40,6 +40,7 @@ namespace User.BDHEnhancedControls
         private const int MaximumSetting = 1000;
         private const int AdjustmentStep = 10;
         private const string ConditionDragFormat = "BDHEnhancedControls.ConditionRow";
+        private const string ConditionGroupDragFormat = "BDHEnhancedControls.ConditionGroup";
         private const string PluginVersion = "0.7.3";
         private const string CompatibleVersionPattern = "0.5";
         private const string GitHubApiUrl = "https://api.github.com/repos/hugues/bdh-activeshifter-enhancedcontrols";
@@ -1391,6 +1392,7 @@ namespace User.BDHEnhancedControls
             {
                 AddConditionEditor(conditionsPanel, name, setting, setting.Conditions, condition, isBoolean);
             }
+            AttachConditionPanelDrop(conditionsPanel, setting.Conditions, setting);
             
             var addConditionButton = new SHButtonSecondary
             {
@@ -1533,6 +1535,33 @@ namespace User.BDHEnhancedControls
             };
             System.Windows.Automation.AutomationProperties.SetName(dragHandle,
                 SLoc.GetValue("BDHEnhancedControls_ReorderGroup", "Drag to reorder this group"));
+            Point groupDragStart = new Point();
+            dragHandle.PreviewMouseLeftButtonDown += (sender, args) =>
+            {
+                groupDragStart = args.GetPosition(dragHandle);
+                dragHandle.CaptureMouse();
+                args.Handled = true;
+            };
+            dragHandle.PreviewMouseMove += (sender, args) =>
+            {
+                if (!dragHandle.IsMouseCaptured || args.LeftButton != MouseButtonState.Pressed)
+                {
+                    return;
+                }
+
+                Point position = args.GetPosition(dragHandle);
+                if (Math.Abs(position.X - groupDragStart.X) < SystemParameters.MinimumHorizontalDragDistance &&
+                    Math.Abs(position.Y - groupDragStart.Y) < SystemParameters.MinimumVerticalDragDistance)
+                {
+                    return;
+                }
+
+                dragHandle.ReleaseMouseCapture();
+                DragDrop.DoDragDrop(dragHandle, new DataObject(ConditionGroupDragFormat,
+                    new ConditionGroupDragPayload(group, groups, border)), DragDropEffects.Move);
+                args.Handled = true;
+            };
+            dragHandle.PreviewMouseLeftButtonUp += (sender, args) => dragHandle.ReleaseMouseCapture();
             Grid.SetColumn(dragHandle, 0);
             layout.Children.Add(dragHandle);
 
@@ -1664,6 +1693,57 @@ namespace User.BDHEnhancedControls
             {
                 AddConditionEditor(conditionsPanel, settingName, setting, group.Conditions, condition, isBoolean);
             }
+            AttachConditionPanelDrop(conditionsPanel, group.Conditions, setting);
+
+            border.AllowDrop = true;
+            border.PreviewDragOver += (sender, args) =>
+            {
+                if (args.Data.GetDataPresent(ConditionGroupDragFormat))
+                {
+                    var payload = args.Data.GetData(ConditionGroupDragFormat, false) as ConditionGroupDragPayload;
+                    args.Effects = payload != null && payload.Border != border
+                        ? DragDropEffects.Move
+                        : DragDropEffects.None;
+                }
+                else if (args.Data.GetDataPresent(ConditionDragFormat))
+                {
+                    args.Effects = DragDropEffects.Move;
+                }
+                else
+                {
+                    args.Effects = DragDropEffects.None;
+                }
+                border.BorderThickness = args.Effects == DragDropEffects.Move
+                    ? new Thickness(0, args.GetPosition(border).Y < border.ActualHeight / 2 ? 3 : 0,
+                        0, args.GetPosition(border).Y >= border.ActualHeight / 2 ? 3 : 0)
+                    : new Thickness(0, 0, 0, 1);
+                args.Handled = true;
+            };
+            border.DragLeave += (sender, args) =>
+                border.BorderThickness = new Thickness(0, 0, 0, 1);
+            border.PreviewDrop += (sender, args) =>
+            {
+                border.BorderThickness = new Thickness(0, 0, 0, 1);
+                if (args.Data.GetDataPresent(ConditionGroupDragFormat))
+                {
+                    var payload = args.Data.GetData(ConditionGroupDragFormat, false) as ConditionGroupDragPayload;
+                    bool afterTarget = args.GetPosition(border).Y >= border.ActualHeight / 2;
+                    args.Effects = MoveConditionGroup(payload, parent, groups, border, afterTarget)
+                        ? DragDropEffects.Move
+                        : DragDropEffects.None;
+                }
+                else if (args.Data.GetDataPresent(ConditionDragFormat))
+                {
+                    var payload = args.Data.GetData(ConditionDragFormat, false) as ConditionDragPayload;
+                    args.Effects = payload != null
+                        ? MoveCondition(payload, conditionsPanel, group.Conditions, payload.Row, null, false)
+                            ? DragDropEffects.Move
+                            : DragDropEffects.None
+                        : DragDropEffects.None;
+                }
+                args.Handled = true;
+            };
+
             details.Children.Add(conditionsPanel);
 
             var childGroupsPanel = new StackPanel { Margin = new Thickness(12, 0, 0, 0) };
@@ -1677,6 +1757,41 @@ namespace User.BDHEnhancedControls
             outer.Children.Add(details);
             border.Child = outer;
             parent.Children.Add(border);
+        }
+
+        private static void AttachConditionPanelDrop(Panel targetPanel, List<Condition> targetConditions,
+            ConditionalValue setting)
+        {
+            targetPanel.AllowDrop = true;
+            targetPanel.PreviewDragOver += (sender, args) =>
+            {
+                var payload = args.Data.GetData(ConditionDragFormat, false) as ConditionDragPayload;
+                if (payload == null)
+                {
+                    args.Effects = DragDropEffects.None;
+                    return;
+                }
+
+                args.Effects = DragDropEffects.Move;
+                args.Handled = true;
+            };
+            targetPanel.PreviewDrop += (sender, args) =>
+            {
+                var payload = args.Data.GetData(ConditionDragFormat, false) as ConditionDragPayload;
+                if (payload == null)
+                {
+                    args.Effects = DragDropEffects.None;
+                    return;
+                }
+
+                lock (setting)
+                {
+                    args.Effects = MoveCondition(payload, targetPanel, targetConditions, payload.Row, null, false)
+                        ? DragDropEffects.Move
+                        : DragDropEffects.None;
+                }
+                args.Handled = true;
+            };
         }
 
         private void AddConditionEditor(Panel parent, string settingName, ConditionalValue setting, Condition condition, bool isBoolean)
@@ -1724,7 +1839,8 @@ namespace User.BDHEnhancedControls
                 }
 
                 dragHandle.ReleaseMouseCapture();
-                DragDrop.DoDragDrop(dragHandle, new DataObject(ConditionDragFormat, conditionRow), DragDropEffects.Move);
+                DragDrop.DoDragDrop(dragHandle, new DataObject(ConditionDragFormat,
+                    new ConditionDragPayload(condition, conditions, conditionRow, setting)), DragDropEffects.Move);
                 args.Handled = true;
             };
             dragHandle.PreviewMouseLeftButtonUp += (sender, args) => dragHandle.ReleaseMouseCapture();
@@ -1741,8 +1857,9 @@ namespace User.BDHEnhancedControls
             Panel.SetZIndex(dropIndicator, 1);
             conditionRow.PreviewDragOver += (sender, args) =>
             {
-                var source = args.Data.GetData(ConditionDragFormat, false) as Grid;
-                if (source == null || !parent.Children.Contains(source))
+                var payload = args.Data.GetData(ConditionDragFormat, false) as ConditionDragPayload;
+                var source = payload == null ? null : payload.Row;
+                if (source == null)
                 {
                     dropIndicator.Visibility = Visibility.Collapsed;
                     args.Effects = DragDropEffects.None;
@@ -1761,11 +1878,12 @@ namespace User.BDHEnhancedControls
             conditionRow.PreviewDrop += (sender, args) =>
             {
                 dropIndicator.Visibility = Visibility.Collapsed;
-                var source = args.Data.GetData(ConditionDragFormat, false) as Grid;
+                var payload = args.Data.GetData(ConditionDragFormat, false) as ConditionDragPayload;
+                var source = payload == null ? null : payload.Row;
                 bool afterTarget = args.GetPosition(conditionRow).Y >= conditionRow.ActualHeight / 2;
                 lock (_hapticsLock)
                 {
-                    args.Effects = MoveCondition(parent, setting, conditions, source, conditionRow, afterTarget)
+                    args.Effects = MoveCondition(payload, parent, conditions, source, conditionRow, afterTarget)
                         ? DragDropEffects.Move
                         : DragDropEffects.None;
                 }
@@ -1881,44 +1999,110 @@ namespace User.BDHEnhancedControls
             parent.Children.Add(conditionRow);
         }
 
-        private static bool MoveCondition(Panel parent, ConditionalValue setting, Grid source, Grid target, bool afterTarget)
+        private static bool MoveConditionGroup(ConditionGroupDragPayload payload, Panel targetPanel,
+            List<ConditionGroup> targetGroups, Border target, bool afterTarget)
         {
-            return MoveCondition(parent, setting, setting.Conditions, source, target, afterTarget);
+            if (payload == null || payload.Border == null || payload.SourceGroups == null ||
+                targetPanel == null || targetGroups == null || payload.Border == target)
+            {
+                return false;
+            }
+
+            if (!payload.SourceGroups.Remove(payload.Group))
+            {
+                return false;
+            }
+
+            int targetIndex = targetGroups.IndexOf(target.Tag as ConditionGroup);
+            if (targetIndex < 0)
+            {
+                targetIndex = targetGroups.Count;
+            }
+            else if (afterTarget)
+            {
+                targetIndex++;
+            }
+
+            targetGroups.Insert(targetIndex, payload.Group);
+
+            Panel sourcePanel = payload.Border.Parent as Panel;
+            if (sourcePanel != null)
+            {
+                sourcePanel.Children.Remove(payload.Border);
+            }
+
+            int visualIndex = targetPanel.Children.IndexOf(target) + (afterTarget ? 1 : 0);
+            if (visualIndex < 0)
+            {
+                visualIndex = targetPanel.Children.Count;
+            }
+            targetPanel.Children.Insert(visualIndex, payload.Border);
+            return true;
         }
 
-        private static bool MoveCondition(Panel parent, ConditionalValue setting, List<Condition> conditions, Grid source, Grid target, bool afterTarget)
+        private static bool MoveCondition(ConditionDragPayload payload, Panel targetPanel,
+            List<Condition> targetConditions, Grid source, Grid target, bool afterTarget)
         {
-            if (source == null || target == null)
+            if (payload == null || payload.Row == null || payload.SourceConditions == null ||
+                targetPanel == null || targetConditions == null)
             {
                 return false;
             }
 
-            int oldIndex = parent.Children.IndexOf(source);
-            int targetIndex = parent.Children.IndexOf(target);
-            if (oldIndex < 0 || targetIndex < 0 ||
-                oldIndex >= conditions.Count || targetIndex >= conditions.Count ||
-                !ReferenceEquals(conditions[oldIndex], source.Tag) ||
-                !ReferenceEquals(conditions[targetIndex], target.Tag))
+            if (ReferenceEquals(payload.SourceConditions, targetConditions) &&
+                ReferenceEquals(payload.Row, target))
             {
                 return false;
             }
 
-            int newIndex = targetIndex + (afterTarget ? 1 : 0);
-            if (oldIndex < newIndex)
-            {
-                newIndex--;
-            }
-            if (newIndex == oldIndex)
+            if (!payload.SourceConditions.Remove(payload.Condition))
             {
                 return false;
             }
 
-            Condition condition = conditions[oldIndex];
-            conditions.RemoveAt(oldIndex);
-            conditions.Insert(newIndex, condition);
-            parent.Children.RemoveAt(oldIndex);
-            parent.Children.Insert(newIndex, source);
-            setting.ActiveCondition = null;
+            int targetIndex = targetConditions.Count;
+            if (target != null)
+            {
+                var targetCondition = target.Tag as Condition;
+                int targetConditionIndex = targetCondition == null
+                    ? -1
+                    : targetConditions.IndexOf(targetCondition);
+                if (targetConditionIndex >= 0)
+                {
+                    targetIndex = targetConditionIndex + (afterTarget ? 1 : 0);
+                }
+            }
+            if (targetIndex < 0)
+            {
+                targetIndex = targetConditions.Count;
+            }
+
+            targetConditions.Insert(targetIndex, payload.Condition);
+
+            Panel sourcePanel = payload.Row.Parent as Panel;
+            if (sourcePanel != null)
+            {
+                sourcePanel.Children.Remove(payload.Row);
+            }
+
+            if (target == null)
+            {
+                targetPanel.Children.Add(payload.Row);
+            }
+            else
+            {
+                int visualIndex = targetPanel.Children.IndexOf(target) + (afterTarget ? 1 : 0);
+                if (visualIndex < 0)
+                {
+                    visualIndex = targetPanel.Children.Count;
+                }
+                targetPanel.Children.Insert(visualIndex, payload.Row);
+            }
+
+            if (payload.Setting != null)
+            {
+                payload.Setting.ActiveCondition = null;
+            }
             return true;
         }
 
@@ -3073,6 +3257,37 @@ namespace User.BDHEnhancedControls
                 }
             }
         }
+    }
+
+    public sealed class ConditionGroupDragPayload
+    {
+        public ConditionGroupDragPayload(ConditionGroup group, List<ConditionGroup> sourceGroups, Border border)
+        {
+            Group = group;
+            SourceGroups = sourceGroups;
+            Border = border;
+        }
+
+        public ConditionGroup Group { get; private set; }
+        public List<ConditionGroup> SourceGroups { get; private set; }
+        public Border Border { get; private set; }
+    }
+
+    public sealed class ConditionDragPayload
+    {
+        public ConditionDragPayload(Condition condition, List<Condition> sourceConditions,
+            Grid row, ConditionalValue setting)
+        {
+            Condition = condition;
+            SourceConditions = sourceConditions;
+            Row = row;
+            Setting = setting;
+        }
+
+        public Condition Condition { get; private set; }
+        public List<Condition> SourceConditions { get; private set; }
+        public Grid Row { get; private set; }
+        public ConditionalValue Setting { get; private set; }
     }
 
     public sealed class ConditionalValue

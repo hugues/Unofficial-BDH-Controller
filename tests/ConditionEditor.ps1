@@ -153,10 +153,13 @@ foreach ($action in $refresh) { $action.Invoke($device) }
 if ($null -eq $first.Background -or $null -ne $second.Background) {
     throw 'The active condition was not highlighted.'
 }
+$payloadType = $assembly.GetType('User.BDHEnhancedControls.ConditionDragPayload', $true)
+$payload = [Activator]::CreateInstance($payloadType,
+    [object[]]@($firstCondition, $setting.Conditions, $first, $setting))
 $moveMethod = $pluginType.GetMethods([Reflection.BindingFlags]'Static,NonPublic') |
-    Where-Object { $_.Name -eq 'MoveCondition' -and $_.GetParameters().Count -eq 5 }
+    Where-Object { $_.Name -eq 'MoveCondition' -and $_.GetParameters().Count -eq 6 }
 $moved = $moveMethod.Invoke(
-    $null, [object[]]@($list, $setting, $first, $second, $true))
+    $null, [object[]]@($payload, $list, $setting.Conditions, $first, $second, $true))
 if (-not $moved -or -not [object]::ReferenceEquals($setting.Conditions[0], $secondCondition) -or
     -not [object]::ReferenceEquals($list.Children[1], $first) -or $null -ne $activeField.GetValue($setting)) {
     throw 'Reordering did not preserve list/model order or clear the active condition.'
@@ -170,5 +173,26 @@ $lastDelete = $second.Children | Where-Object { $_.GetType().Name -eq 'SHButtonC
 Click-Button $lastDelete
 if ($setting.Conditions.Count -ne 0 -or $list.Children.Count -ne 0 -or $setting.AutoUpdateEnabled) {
     throw 'Deleting the last condition must disable dynamic mode.'
+}
+
+Click-Button $add
+if ($setting.Conditions.Count -ne 1 -or $list.Children.Count -ne 1) {
+    throw 'Add condition did not restore a root condition.'
+}
+$crossCondition = $setting.Conditions[0]
+$crossRow = $list.Children[0]
+$groupBorder = $groups.Children[0]
+$groupOuter = $groupBorder.Child
+$groupDetails = $groupOuter.Children[1]
+$groupList = $groupDetails.Children[0]
+$crossPayload = [Activator]::CreateInstance($payloadType,
+    [object[]]@($crossCondition, $setting.Conditions, $crossRow, $setting))
+$movedCross = $moveMethod.Invoke(
+    $null, [object[]]@($crossPayload, $groupList, $setting.Groups[0].Conditions, $crossRow, $null, $false))
+if (-not $movedCross -or $setting.Conditions.Count -ne 0 -or
+    $setting.Groups[0].Conditions.Count -ne 1 -or
+    $groupList.Children.Count -ne 1 -or
+    $list.Children.Count -ne 0) {
+    throw 'Moving a condition into a group did not transfer model and UI ownership.'
 }
 Write-Output 'Condition editor tests passed.'
