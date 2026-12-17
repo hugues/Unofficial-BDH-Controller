@@ -1764,6 +1764,14 @@ namespace User.BDHEnhancedControls
                 }
             }
 
+            foreach (var group in setting.Groups ?? new List<ConditionGroup>())
+            {
+                if (TryEvaluateConditionGroupNumeric(name, setting, group, out int groupValue))
+                {
+                    return groupValue;
+                }
+            }
+
             return setting.DefaultValue;
         }
 
@@ -1802,7 +1810,206 @@ namespace User.BDHEnhancedControls
                 }
             }
 
+            foreach (var group in setting.Groups ?? new List<ConditionGroup>())
+            {
+                if (TryEvaluateConditionGroupBoolean(name, setting, group, out bool groupValue))
+                {
+                    return groupValue;
+                }
+            }
+
             return setting.DefaultBoolean;
+        }
+
+        private bool TryEvaluateConditionGroupNumeric(string name, ConditionalValue setting, ConditionGroup group, out int value)
+        {
+            value = setting.DefaultValue;
+            if (group == null || !group.Enabled)
+            {
+                return false;
+            }
+
+            bool hasCandidate = false;
+
+            foreach (var condition in group.Conditions ?? new List<Condition>())
+            {
+                if (condition == null || !condition.Enabled)
+                {
+                    continue;
+                }
+
+                if (EvaluateConditionTest(name, condition))
+                {
+                    if (group.MatchMode == ConditionMatchMode.AllMatch)
+                    {
+                        object result = EvaluateFormula(name, condition.ValueFormula);
+                        if (TryNumericValue(result, out double number))
+                        {
+                            if (!hasCandidate)
+                            {
+                                value = (int)Math.Round(Math.Max(MinimumSetting, Math.Min(MaximumSetting, number)),
+                                    MidpointRounding.AwayFromZero);
+                                setting.ActiveCondition = condition;
+                                setting.ErrorReported = false;
+                                hasCandidate = true;
+                            }
+                        }
+                        else
+                        {
+                            ReportFormulaError(name, condition, "value formula expected a finite number");
+                            return false;
+                        }
+                    }
+                    else
+                    {
+                        object result = EvaluateFormula(name, condition.ValueFormula);
+                        if (TryNumericValue(result, out double number))
+                        {
+                            value = (int)Math.Round(Math.Max(MinimumSetting, Math.Min(MaximumSetting, number)),
+                                MidpointRounding.AwayFromZero);
+                            setting.ActiveCondition = condition;
+                            setting.ErrorReported = false;
+                            return true;
+                        }
+
+                        ReportFormulaError(name, condition, "value formula expected a finite number");
+                        return false;
+                    }
+                }
+                else if (group.MatchMode == ConditionMatchMode.AllMatch)
+                {
+                    return false;
+                }
+            }
+
+            foreach (var child in group.Groups ?? new List<ConditionGroup>())
+            {
+                if (TryEvaluateConditionGroupNumeric(name, setting, child, out int childValue))
+                {
+                    if (group.MatchMode == ConditionMatchMode.AllMatch)
+                    {
+                        if (!hasCandidate)
+                        {
+                            value = childValue;
+                            hasCandidate = true;
+                        }
+                    }
+                    else
+                    {
+                        value = childValue;
+                        return true;
+                    }
+                }
+                else if (group.MatchMode == ConditionMatchMode.AllMatch)
+                {
+                    return false;
+                }
+            }
+
+            return group.MatchMode == ConditionMatchMode.AllMatch && hasCandidate;
+        }
+
+        private bool TryEvaluateConditionGroupBoolean(string name, ConditionalValue setting, ConditionGroup group, out bool value)
+        {
+            value = setting.DefaultBoolean;
+            if (group == null || !group.Enabled)
+            {
+                return false;
+            }
+
+            bool hasCandidate = false;
+
+            foreach (var condition in group.Conditions ?? new List<Condition>())
+            {
+                if (condition == null || !condition.Enabled)
+                {
+                    continue;
+                }
+
+                if (EvaluateConditionTest(name, condition))
+                {
+                    if (group.MatchMode == ConditionMatchMode.AllMatch)
+                    {
+                        object result = EvaluateFormula(name, condition.ValueFormula);
+                        if (result is bool boolean)
+                        {
+                            if (!hasCandidate)
+                            {
+                                value = boolean;
+                                setting.ActiveCondition = condition;
+                                setting.ErrorReported = false;
+                                hasCandidate = true;
+                            }
+                        }
+                        else if (TryNumericValue(result, out double number) && (number == 0 || number == 1))
+                        {
+                            if (!hasCandidate)
+                            {
+                                value = number == 1;
+                                setting.ActiveCondition = condition;
+                                setting.ErrorReported = false;
+                                hasCandidate = true;
+                            }
+                        }
+                        else
+                        {
+                            ReportFormulaError(name, condition, "value formula expected true, false, 1 or 0");
+                            return false;
+                        }
+                    }
+                    else
+                    {
+                        object result = EvaluateFormula(name, condition.ValueFormula);
+                        if (result is bool boolean)
+                        {
+                            value = boolean;
+                            setting.ActiveCondition = condition;
+                            setting.ErrorReported = false;
+                            return true;
+                        }
+                        if (TryNumericValue(result, out double number) && (number == 0 || number == 1))
+                        {
+                            value = number == 1;
+                            setting.ActiveCondition = condition;
+                            setting.ErrorReported = false;
+                            return true;
+                        }
+
+                        ReportFormulaError(name, condition, "value formula expected true, false, 1 or 0");
+                        return false;
+                    }
+                }
+                else if (group.MatchMode == ConditionMatchMode.AllMatch)
+                {
+                    return false;
+                }
+            }
+
+            foreach (var child in group.Groups ?? new List<ConditionGroup>())
+            {
+                if (TryEvaluateConditionGroupBoolean(name, setting, child, out bool childValue))
+                {
+                    if (group.MatchMode == ConditionMatchMode.AllMatch)
+                    {
+                        if (!hasCandidate)
+                        {
+                            value = childValue;
+                            hasCandidate = true;
+                        }
+                    }
+                    else
+                    {
+                        value = childValue;
+                        return true;
+                    }
+                }
+                else if (group.MatchMode == ConditionMatchMode.AllMatch)
+                {
+                    return false;
+                }
+            }
+
+            return group.MatchMode == ConditionMatchMode.AllMatch && hasCandidate;
         }
 
         private bool EvaluateConditionTest(string name, Condition condition)
