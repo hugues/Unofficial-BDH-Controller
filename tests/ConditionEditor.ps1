@@ -49,16 +49,16 @@ if ($null -ne $conditionBorder.Background -or
 }
 $section = $conditionBorder.Child
 $addContainer = $section.Children[0]
-$rootValues = $section.Children[1]
+$rootBlocks = $section.Children[1]
 $list = $section.Children[2]
-$groups = $section.Children[3]
-$actions = $section.Children[4]
+$actions = $section.Children[3]
+$groups = $rootBlocks
 $addButtons = @($addContainer.Children)
 $add = $addButtons[0]
 $addGroup = $addButtons[1]
 $fallback = $actions.Children | Where-Object { $_.GetType().Name -eq 'NumericUpDown' }
 $fallbackLabel = $actions.Children | Where-Object { $_ -is [System.Windows.Controls.TextBlock] }
-if ($rootValues.GetType().Name -ne 'StackPanel' -or $list.GetType().Name -ne 'SHRoundedStackContainer' -or
+if ($rootBlocks.GetType().Name -ne 'StackPanel' -or $list.GetType().Name -ne 'SHRoundedStackContainer' -or
     $add.GetType().Name -ne 'SHButtonSecondary') {
     throw 'The block list must use SimHub controls.'
 }
@@ -98,7 +98,7 @@ $pluginType.GetMethod('AddDynamicEditor', $flags).Invoke($plugin, [object[]]@(
     $hapticsRefresh, $hapticsBindings.PSObject.BaseObject)) | Out-Null
 $hapticsSection = $hapticsParent.Children[0].Child.Children[1].Children[0].Children[0].Child
 $hapticsAddContainer = $hapticsSection.Children[0]
-$hapticsActions = $hapticsSection.Children[4]
+$hapticsActions = $hapticsSection.Children[3]
 $hapticsAddButtons = @($hapticsAddContainer.Children)
 $hapticsAdd = $hapticsAddButtons[0]
 $hapticsAddGroup = $hapticsAddButtons[1]
@@ -114,48 +114,49 @@ function Click-Button($button) {
 }
 
 Click-Button $add
-if ($setting.Values.Count -ne 1 -or $rootValues.Children.Count -ne 1) {
+if ($setting.Values.Count -ne 1 -or $rootBlocks.Children.Count -ne 1) {
     throw 'Add value did not update both model and editor.'
 }
-$rootValue = $rootValues.Children[0]
+$rootValue = $rootBlocks.Children[0]
 $typePicker = $rootValue.Child.Children[1].Children | Where-Object { $_ -is [System.Windows.Controls.ComboBox] }
 if ($null -eq $typePicker) {
     throw 'Value block is missing its Fixed/Formula selector.'
 }
 
 Click-Button $addGroup
-if ($setting.Groups.Count -ne 1 -or $groups.Children.Count -ne 1) {
+$groupBorder = $groups.Children | Where-Object { $_ -is [System.Windows.Controls.Border] -and $_.Tag -is $assembly.GetType('User.BDHEnhancedControls.ConditionGroup', $true) }
+if ($setting.Groups.Count -ne 1 -or $null -eq $groupBorder) {
     throw 'Add group did not update both model and editor.'
 }
 $group = $setting.Groups[0]
-if ($group.Name -ne 'Group' -or -not $group.IsAlways) {
-    throw 'New group did not start as a named Always group.'
+if ($group.Name -ne 'Group' -or $group.ConditionFormula.Expression -ne 'true') {
+    throw 'New group did not start as a named conditional block with formula true.'
 }
-$groupBorder = $groups.Children[0]
 $groupOuter = $groupBorder.Child
 $groupLayout = $groupOuter.Children[0]
 $groupFormulaRow = $groupOuter.Children[1]
 $groupDetails = $groupOuter.Children[2]
 $nameBox = $groupLayout.Children | Where-Object { $_ -is [System.Windows.Controls.TextBox] }
-$formulaSelector = $groupFormulaRow.Children | Where-Object { $_ -is [System.Windows.Controls.ComboBox] }
-if ($null -eq $nameBox -or $null -eq $formulaSelector) {
-    throw 'Group block is missing its name or Always/Formula selector.'
+$groupFormulaPicker = $groupFormulaRow.Children | Where-Object { $formulaType.IsInstanceOfType($_) }
+if ($null -eq $nameBox -or $null -eq $groupFormulaPicker) {
+    throw 'Group block is missing its name or formula editor.'
 }
 $nameBox.Text = 'My group'
 if ($group.Name -ne 'My group') {
     throw 'Renaming the group did not update the model.'
 }
-$formulaSelector.SelectedIndex = 1
-if ($group.IsAlways) {
-    throw 'Switching the group to Formula did not update the model.'
+$groupFormulaPicker.Expression = [Activator]::CreateInstance($expressionType,
+    [object[]]@('[Gear] > 0', [Enum]::Parse($interpreterType, 'NCalc')))
+if ($group.ConditionFormula.Expression -ne '[Gear] > 0') {
+    throw 'Editing the group formula did not update the model.'
 }
 $valuePanel = $groupDetails.Children[0]
 if ($null -eq $valuePanel) {
     throw 'Group block is missing its nested value area.'
 }
 
-$nestedChildren = $groupDetails.Children
-if ($nestedChildren.Count -lt 3) {
-    throw 'Group block is missing nested values, conditions, or subgroups.'
+$nestedChildren = @($groupDetails.Children | Where-Object { $_.GetType().Name -eq 'StackPanel' -and $_.Margin.Left -eq 20 })
+if ($nestedChildren.Count -ne 1) {
+    throw "Nested values and subgroups do not share the expected indentation level. Count=$($nestedChildren.Count), Type=$($nestedChildren[0].GetType().Name), Margin=$($nestedChildren[0].Margin.Left)."
 }
 Write-Output 'Block editor tests passed.'
