@@ -40,6 +40,7 @@ namespace User.BDHEnhancedControls
         private const int MaximumSetting = 1000;
         private const int AdjustmentStep = 10;
         private const string ConditionDragFormat = "BDHEnhancedControls.ConditionRow";
+        private const string ValueBlockDragFormat = "BDHEnhancedControls.ValueBlock";
         private const string ConditionGroupDragFormat = "BDHEnhancedControls.ConditionGroup";
         private const string PluginVersion = "0.7.3";
         private const string CompatibleVersionPattern = "0.5";
@@ -60,6 +61,7 @@ namespace User.BDHEnhancedControls
         private BdhNativeProfile _loadedNativeProfile;
         private ConditionGroup _selectedConditionGroup;
         private Border _selectedConditionGroupBorder;
+        private ConditionalValue _selectedConditionGroupSetting;
         private readonly Dictionary<ConditionGroup, SHRoundedStackContainer> _conditionGroupPanels =
             new Dictionary<ConditionGroup, SHRoundedStackContainer>();
         private readonly Dictionary<ConditionGroup, StackPanel> _conditionGroupPanelsForChildren =
@@ -1389,6 +1391,13 @@ namespace User.BDHEnhancedControls
             }
 
             var conditionsSection = new StackPanel();
+            conditionsSection.PreviewMouseLeftButtonDown += (sender, args) =>
+            {
+                if (!args.Handled)
+                {
+                    ClearBlockSelection();
+                }
+            };
             dynamicDetails.Children.Add(new Border
             {
                 CornerRadius = new CornerRadius(5),
@@ -1473,6 +1482,7 @@ namespace User.BDHEnhancedControls
                     };
 
                     if (_selectedConditionGroup != null &&
+                        ReferenceEquals(_selectedConditionGroupSetting, setting) &&
                         _valueBlockPanels.TryGetValue(_selectedConditionGroup, out StackPanel selectedPanel))
                     {
                         if (_selectedConditionGroup.Values == null)
@@ -1513,6 +1523,7 @@ namespace User.BDHEnhancedControls
                 {
                     var newGroup = new ConditionGroup();
                     if (_selectedConditionGroup != null &&
+                        ReferenceEquals(_selectedConditionGroupSetting, setting) &&
                         _conditionGroupPanelsForChildren.TryGetValue(_selectedConditionGroup, out StackPanel selectedPanel))
                     {
                         if (_selectedConditionGroup.Groups == null)
@@ -1576,6 +1587,29 @@ namespace User.BDHEnhancedControls
             return row;
         }
 
+        private void SelectBlock(ConditionalValue setting, ConditionGroup group, Border border)
+        {
+            if (_selectedConditionGroupBorder != null)
+            {
+                _selectedConditionGroupBorder.BorderBrush = new SolidColorBrush(Color.FromRgb(82, 82, 82));
+            }
+            _selectedConditionGroup = group;
+            _selectedConditionGroupSetting = setting;
+            _selectedConditionGroupBorder = border;
+            border.BorderBrush = GetSimHubAccentBrush();
+        }
+
+        private void ClearBlockSelection()
+        {
+            if (_selectedConditionGroupBorder != null)
+            {
+                _selectedConditionGroupBorder.BorderBrush = new SolidColorBrush(Color.FromRgb(82, 82, 82));
+            }
+            _selectedConditionGroup = null;
+            _selectedConditionGroupSetting = null;
+            _selectedConditionGroupBorder = null;
+        }
+
         private void AddConditionGroupEditor(Panel parent, string settingName, ConditionalValue setting, List<ConditionGroup> groups, ConditionGroup group, bool isBoolean)
         {
             if (group == null)
@@ -1597,13 +1631,8 @@ namespace User.BDHEnhancedControls
             {
                 lock (_hapticsLock)
                 {
-                    if (_selectedConditionGroupBorder != null)
-                    {
-                        _selectedConditionGroupBorder.BorderBrush = new SolidColorBrush(Color.FromRgb(82, 82, 82));
-                    }
-                    _selectedConditionGroup = group;
-                    _selectedConditionGroupBorder = border;
-                    border.BorderBrush = GetSimHubAccentBrush();
+                    SelectBlock(setting, group, border);
+                    args.Handled = true;
                 }
             };
 
@@ -1611,7 +1640,7 @@ namespace User.BDHEnhancedControls
             layout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(28) });
             layout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(50) });
             layout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 140 });
-            layout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(108) });
+            layout.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             layout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(36) });
             layout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(28) });
 
@@ -1650,8 +1679,8 @@ namespace User.BDHEnhancedControls
 
                 dragHandle.ReleaseMouseCapture();
                 var data = new DataObject();
-                data.SetData(ConditionGroupDragFormat, new ConditionGroupDragPayload(group, groups, border));
-                data.SetData(typeof(ConditionGroupDragPayload), new ConditionGroupDragPayload(group, groups, border));
+                data.SetData(ConditionGroupDragFormat, new ConditionGroupDragPayload(group, groups, border, setting));
+                data.SetData(typeof(ConditionGroupDragPayload), new ConditionGroupDragPayload(group, groups, border, setting));
                 DragDrop.DoDragDrop(dragHandle, data, DragDropEffects.Move);
                 args.Handled = true;
             };
@@ -1736,7 +1765,7 @@ namespace User.BDHEnhancedControls
             Grid.SetColumn(titleActions, 3);
             layout.Children.Add(titleActions);
 
-            layout.MouseEnter += (sender, args) => titleActions.Visibility = Visibility.Visible;
+            nameBox.MouseEnter += (sender, args) => titleActions.Visibility = Visibility.Visible;
             layout.MouseLeave += (sender, args) => titleActions.Visibility = Visibility.Collapsed;
 
             var delete = new SHButtonChromeless
@@ -1762,6 +1791,7 @@ namespace User.BDHEnhancedControls
                     if (ReferenceEquals(_selectedConditionGroup, group))
                     {
                         _selectedConditionGroup = null;
+                        _selectedConditionGroupSetting = null;
                         _selectedConditionGroupBorder = null;
                     }
                     parent.Children.Remove(border);
@@ -1982,6 +2012,17 @@ namespace User.BDHEnhancedControls
                 Tag = valueBlock
             };
 
+            border.MouseLeftButtonDown += (sender, args) =>
+            {
+                lock (_hapticsLock)
+                {
+                    ClearBlockSelection();
+                    border.BorderBrush = GetSimHubAccentBrush();
+                    _selectedConditionGroupBorder = border;
+                    args.Handled = true;
+                }
+            };
+
             var outer = new Grid();
             outer.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             outer.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -1999,6 +2040,36 @@ namespace User.BDHEnhancedControls
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center
             };
+            Point valueDragStart = new Point();
+            dragHandle.PreviewMouseLeftButtonDown += (sender, args) =>
+            {
+                valueDragStart = args.GetPosition(dragHandle);
+                dragHandle.CaptureMouse();
+                args.Handled = true;
+            };
+            dragHandle.PreviewMouseMove += (sender, args) =>
+            {
+                if (!dragHandle.IsMouseCaptured || args.LeftButton != MouseButtonState.Pressed)
+                {
+                    return;
+                }
+
+                Point position = args.GetPosition(dragHandle);
+                if (Math.Abs(position.X - valueDragStart.X) < SystemParameters.MinimumHorizontalDragDistance &&
+                    Math.Abs(position.Y - valueDragStart.Y) < SystemParameters.MinimumVerticalDragDistance)
+                {
+                    return;
+                }
+
+                dragHandle.ReleaseMouseCapture();
+                var payload = new ValueBlockDragPayload(valueBlock, values, border, setting);
+                var data = new DataObject();
+                data.SetData(ValueBlockDragFormat, payload);
+                data.SetData(typeof(ValueBlockDragPayload), payload);
+                DragDrop.DoDragDrop(dragHandle, data, DragDropEffects.Move);
+                args.Handled = true;
+            };
+            dragHandle.PreviewMouseLeftButtonUp += (sender, args) => dragHandle.ReleaseMouseCapture();
             Grid.SetColumn(dragHandle, 0);
             titleRow.Children.Add(dragHandle);
 
@@ -2201,6 +2272,38 @@ namespace User.BDHEnhancedControls
 
             Grid.SetRow(editorRow, 1);
             outer.Children.Add(editorRow);
+
+            border.AllowDrop = true;
+            border.PreviewDragOver += (sender, args) =>
+            {
+                if (args.Data.GetDataPresent(ValueBlockDragFormat) ||
+                    args.Data.GetDataPresent(ConditionGroupDragFormat))
+                {
+                    args.Effects = DragDropEffects.Move;
+                }
+                else
+                {
+                    args.Effects = DragDropEffects.None;
+                }
+                args.Handled = true;
+            };
+            border.PreviewDrop += (sender, args) =>
+            {
+                if (args.Data.GetDataPresent(ValueBlockDragFormat))
+                {
+                    var payload = args.Data.GetData(ValueBlockDragFormat, false) as ValueBlockDragPayload;
+                    MoveValueBlock(payload, parent, values, border,
+                        args.GetPosition(border).Y >= border.ActualHeight / 2);
+                }
+                else if (args.Data.GetDataPresent(ConditionGroupDragFormat))
+                {
+                    var payload = args.Data.GetData(ConditionGroupDragFormat, false) as ConditionGroupDragPayload;
+                    MoveConditionGroup(payload, parent, setting.Groups, border,
+                        args.GetPosition(border).Y >= border.ActualHeight / 2);
+                }
+                args.Handled = true;
+            };
+
             border.Child = outer;
             parent.Children.Add(border);
         }
@@ -2413,6 +2516,60 @@ namespace User.BDHEnhancedControls
             parent.Children.Add(conditionRow);
         }
 
+        private static bool MoveValueBlock(ValueBlockDragPayload payload, Panel targetPanel,
+            List<ValueBlock> targetValues, Border target, bool afterTarget)
+        {
+            if (payload == null || payload.Border == null || payload.SourceValues == null ||
+                targetPanel == null || targetValues == null || payload.Border == target)
+            {
+                return false;
+            }
+
+            if (!payload.SourceValues.Contains(payload.Value))
+            {
+                return false;
+            }
+
+            int targetIndex = target == null
+                ? targetValues.Count
+                : targetValues.IndexOf(target.Tag as ValueBlock);
+            if (targetIndex < 0)
+            {
+                targetIndex = targetValues.Count;
+            }
+            else if (afterTarget)
+            {
+                targetIndex++;
+            }
+
+            payload.SourceValues.Remove(payload.Value);
+            if (targetIndex > targetValues.Count)
+            {
+                targetIndex = targetValues.Count;
+            }
+            targetValues.Insert(targetIndex, payload.Value);
+
+            Panel sourcePanel = payload.Border.Parent as Panel;
+            if (sourcePanel != null)
+            {
+                sourcePanel.Children.Remove(payload.Border);
+            }
+
+            int visualIndex = targetPanel.Children.IndexOf(target) + (afterTarget ? 1 : 0);
+            if (visualIndex < 0)
+            {
+                visualIndex = targetPanel.Children.Count;
+            }
+            targetPanel.Children.Insert(visualIndex, payload.Border);
+
+            if (payload.Setting != null)
+            {
+                payload.Setting.BlockOrder.Remove(payload.Value.Id);
+                payload.Setting.BlockOrder.Add(payload.Value.Id);
+            }
+            return true;
+        }
+
         private static bool MoveConditionGroup(ConditionGroupDragPayload payload, Panel targetPanel,
             List<ConditionGroup> targetGroups, Border target, bool afterTarget)
         {
@@ -2464,6 +2621,16 @@ namespace User.BDHEnhancedControls
                 visualIndex = targetPanel.Children.Count;
             }
             targetPanel.Children.Insert(visualIndex, payload.Border);
+
+            if (payload.Setting != null)
+            {
+                if (payload.Setting.BlockOrder == null)
+                {
+                    payload.Setting.BlockOrder = new List<string>();
+                }
+                payload.Setting.BlockOrder.Remove(payload.Group.Id);
+                payload.Setting.BlockOrder.Add(payload.Group.Id);
+            }
             return true;
         }
 
@@ -3946,16 +4113,35 @@ namespace User.BDHEnhancedControls
 
     public sealed class ConditionGroupDragPayload
     {
-        public ConditionGroupDragPayload(ConditionGroup group, List<ConditionGroup> sourceGroups, Border border)
+        public ConditionGroupDragPayload(ConditionGroup group, List<ConditionGroup> sourceGroups,
+            Border border, ConditionalValue setting)
         {
             Group = group;
             SourceGroups = sourceGroups;
             Border = border;
+            Setting = setting;
         }
 
         public ConditionGroup Group { get; private set; }
         public List<ConditionGroup> SourceGroups { get; private set; }
         public Border Border { get; private set; }
+        public ConditionalValue Setting { get; private set; }
+    }
+
+    public sealed class ValueBlockDragPayload
+    {
+        public ValueBlockDragPayload(ValueBlock value, List<ValueBlock> sourceValues, Border border, ConditionalValue setting)
+        {
+            Value = value;
+            SourceValues = sourceValues;
+            Border = border;
+            Setting = setting;
+        }
+
+        public ValueBlock Value { get; private set; }
+        public List<ValueBlock> SourceValues { get; private set; }
+        public Border Border { get; private set; }
+        public ConditionalValue Setting { get; private set; }
     }
 
     public sealed class ConditionDragPayload

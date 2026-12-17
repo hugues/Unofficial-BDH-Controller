@@ -157,6 +157,37 @@ if ($null -eq $valuePanel) {
 
 $nestedChildren = @($groupDetails.Children | Where-Object { $_.GetType().Name -eq 'StackPanel' -and $_.Margin.Left -eq 20 })
 if ($nestedChildren.Count -ne 1) {
-    throw "Nested values and subgroups do not share the expected indentation level. Count=$($nestedChildren.Count), Type=$($nestedChildren[0].GetType().Name), Margin=$($nestedChildren[0].Margin.Left)."
+    throw 'Nested values and subgroups do not share the expected indentation level.'
+}
+
+$selectMethod = $pluginType.GetMethod('SelectBlock', [Reflection.BindingFlags]'Instance,NonPublic')
+$selectMethod.Invoke($plugin, [object[]]@($setting, $group, $groupBorder.PSObject.BaseObject))
+$selectedField = $pluginType.GetField('_selectedConditionGroup', $flags).GetValue($plugin)
+if (-not [object]::ReferenceEquals($selectedField, $group)) {
+    throw 'Selecting a nested group did not update the selection state.'
+}
+
+$clearMethod = $pluginType.GetMethod('ClearBlockSelection', [Reflection.BindingFlags]'Instance,NonPublic')
+$clearMethod.Invoke($plugin, $null)
+$selectedField = $pluginType.GetField('_selectedConditionGroup', $flags).GetValue($plugin)
+if ($null -ne $selectedField) {
+    throw 'Clicking outside a block did not clear the selection.'
+}
+
+$valuePayloadType = $assembly.GetType('User.BDHEnhancedControls.ValueBlockDragPayload', $true)
+$moveValueMethod = $pluginType.GetMethods([Reflection.BindingFlags]'Static,NonPublic') |
+    Where-Object { $_.Name -eq 'MoveValueBlock' -and $_.GetParameters().Count -eq 5 }
+$valuePayload = [Activator]::CreateInstance($valuePayloadType,
+    [object[]]@($setting.Values[0], $setting.Values, $rootValue.PSObject.BaseObject, $setting))
+$movedValue = $moveValueMethod.Invoke(
+    $null, [object[]]@($valuePayload, $rootBlocks.PSObject.BaseObject, $setting.Values, $groupBorder.PSObject.BaseObject, $true))
+if (-not $movedValue -or $rootBlocks.Children[0].Tag -ne $group -and
+    $rootBlocks.Children[1].Tag -ne $setting.Values[0]) {
+    throw 'A value block could not be moved beside a group block.'
+}
+
+if ($groupLayout.ColumnDefinitions[0].Width.Value -ne 28 -or
+    $rootValue.Child.Children[0].ColumnDefinitions[0].Width.Value -ne 28) {
+    throw 'Group and value titles do not share the same handle/title structure.'
 }
 Write-Output 'Block editor tests passed.'
