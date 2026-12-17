@@ -1383,8 +1383,8 @@ namespace User.BDHEnhancedControls
                     var condition = (Condition)row.Tag;
                     row.Background = settings != null && condition.Enabled &&
                         ReferenceEquals(setting.ActiveCondition, condition)
-                        ? ActiveConditionBackground
-                        : null;
+                        ? new SolidColorBrush(Color.FromArgb(95, 30, 144, 255))
+                        : new SolidColorBrush(Color.FromRgb(52, 52, 52));
                 }
             });
 
@@ -1477,7 +1477,12 @@ namespace User.BDHEnhancedControls
 
         private static Grid CreateConditionRow()
         {
-            var row = new Grid { Margin = new Thickness(0, 4, 0, 4) };
+            var row = new Grid
+            {
+                Margin = new Thickness(0, 0, 0, 5),
+                MinHeight = 42,
+                Background = new SolidColorBrush(Color.FromRgb(52, 52, 52))
+            };
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(32) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(50) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 0 });
@@ -1495,10 +1500,12 @@ namespace User.BDHEnhancedControls
 
             var border = new Border
             {
-                BorderBrush = new SolidColorBrush(Color.FromRgb(70, 70, 70)),
-                BorderThickness = new Thickness(0, 0, 0, 1),
-                Padding = new Thickness(0, 6, 0, 6),
-                Margin = new Thickness(0, 0, 0, 4),
+                Background = new SolidColorBrush(Color.FromRgb(46, 46, 46)),
+                BorderBrush = new SolidColorBrush(Color.FromRgb(82, 82, 82)),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(5),
+                Padding = new Thickness(8),
+                Margin = new Thickness(0, 0, 0, 8),
                 Tag = group
             };
             border.MouseLeftButtonDown += (sender, args) =>
@@ -1507,7 +1514,7 @@ namespace User.BDHEnhancedControls
                 {
                     if (_selectedConditionGroupBorder != null)
                     {
-                        _selectedConditionGroupBorder.BorderBrush = new SolidColorBrush(Color.FromRgb(70, 70, 70));
+                        _selectedConditionGroupBorder.BorderBrush = new SolidColorBrush(Color.FromRgb(82, 82, 82));
                     }
                     _selectedConditionGroup = group;
                     _selectedConditionGroupBorder = border;
@@ -1676,7 +1683,7 @@ namespace User.BDHEnhancedControls
 
             var details = new StackPanel
             {
-                Margin = new Thickness(28, 8, 0, 0)
+                Margin = new Thickness(20, 8, 0, 0)
             };
             details.SetBinding(UIElement.VisibilityProperty, new Binding("IsExpanded")
             {
@@ -1716,13 +1723,13 @@ namespace User.BDHEnhancedControls
                     args.Effects = DragDropEffects.None;
                 }
                 border.BorderThickness = args.Effects == DragDropEffects.Move
-                    ? new Thickness(0, args.GetPosition(border).Y < border.ActualHeight / 2 ? 3 : 0,
-                        0, args.GetPosition(border).Y >= border.ActualHeight / 2 ? 3 : 0)
-                    : new Thickness(0, 0, 0, 1);
+                    ? new Thickness(1, args.GetPosition(border).Y < border.ActualHeight / 2 ? 3 : 1,
+                        1, args.GetPosition(border).Y >= border.ActualHeight / 2 ? 3 : 1)
+                    : new Thickness(1);
                 args.Handled = true;
             };
             border.DragLeave += (sender, args) =>
-                border.BorderThickness = new Thickness(0, 0, 0, 1);
+                border.BorderThickness = new Thickness(1);
             border.PreviewDrop += (sender, args) =>
             {
                 border.BorderThickness = new Thickness(0, 0, 0, 1);
@@ -1748,7 +1755,10 @@ namespace User.BDHEnhancedControls
 
             details.Children.Add(conditionsPanel);
 
-            var childGroupsPanel = new StackPanel { Margin = new Thickness(12, 0, 0, 0) };
+            var childGroupsPanel = new StackPanel
+            {
+                Margin = new Thickness(12, 4, 0, 0)
+            };
             _conditionGroupPanelsForChildren[group] = childGroupsPanel;
             foreach (var child in group.Groups ?? new List<ConditionGroup>())
             {

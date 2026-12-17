@@ -150,8 +150,9 @@ $activeField = $setting.GetType().GetField('ActiveCondition', $flags)
 $activeField.SetValue($setting, $firstCondition)
 $device = [Activator]::CreateInstance($deviceType)
 foreach ($action in $refresh) { $action.Invoke($device) }
-if ($null -eq $first.Background -or $null -ne $second.Background) {
-    throw 'The active condition was not highlighted.'
+if ($null -eq $first.Background -or $null -eq $second.Background -or
+    [object]::Equals($first.Background.Color, $second.Background.Color)) {
+    throw 'The active condition was not highlighted without hiding inactive condition blocks.'
 }
 $payloadType = $assembly.GetType('User.BDHEnhancedControls.ConditionDragPayload', $true)
 $payload = [Activator]::CreateInstance($payloadType,
