@@ -6,11 +6,11 @@
       "DefaultBoolean": false,
       "Conditions": [],
       "AutoUpdateEnabled": false,
-      "OverrideValue": 890,
+      "OverrideValue": 900,
       "OverrideBoolean": null
     },
     "Grinding Strength": {
-      "DefaultValue": 200,
+      "DefaultValue": 550,
       "DefaultBoolean": false,
       "Conditions": [
         {
@@ -31,10 +31,20 @@
           }
         },
         {
+          "Enabled": true,
+          "ConditionFormula": {
+            // Specific to DiRT Rally 2.0 ...
+            "Expression": "floor([Rpms]) == 0"
+          },
+          "ValueFormula": {
+            "Expression": "0"
+          }
+        },
+        {
           // Sets Grinding strength depending on current car RPMS, with an arbtitrary min value (400 out of 1000).
           "Enabled": true,
           "ConditionFormula": {
-            "Expression": "[Rpms]"
+            "Expression": "True"
           },
           "ValueFormula": {
             "Expression": "[Rpms] / [MaxRpm] * [BDHEnhancedControlsPlugin.GrindingStrength.Fallback] + 400"
@@ -54,7 +64,8 @@
           )
           "Enabled": true,
           "ConditionFormula": {
-            "Expression": "[Rpms] == 0"
+            // DiRT Rally 2.0 can have floating point RPMS even when the engine is OFF..
+            "Expression": "floor([Rpms])"
           },
           "ValueFormula": {
             "Expression": "0"
@@ -89,7 +100,7 @@
       "OverrideBoolean": null
     },
     "Unengaged RPM Strength": {
-      "DefaultValue": 150,
+      "DefaultValue": 100,
       "DefaultBoolean": false,
       "Conditions": [
         {
@@ -111,7 +122,7 @@
       "OverrideBoolean": null
     },
     "Engaged RPM Strength": {
-      "DefaultValue": 200,
+      "DefaultValue": 300,
       "DefaultBoolean": false,
       "Conditions": [
         {
@@ -122,7 +133,7 @@
             "Expression": "[Rpms] > [MaxRpm]"
           },
           "ValueFormula": {
-            "Expression": "666"
+            "Expression": "2 * [BDHEnhancedControlsPlugin.EngagedRevolutionsStrength.Fallback]"
           }
         },
         {
@@ -131,7 +142,7 @@
           // hence still providing comfortable engine feedback at higher RPMs.
           "Enabled": true,
           "ConditionFormula": {
-            "Expression": "[Rpms] > 0"
+            "Expression": "floor([Rpms])"
           },
           "ValueFormula": {
             "Expression": "([MaxRpm] - [Rpms] * .75) / [MaxRpm] *  [BDHEnhancedControlsPlugin.EngagedRevolutionsStrength.Fallback]"
