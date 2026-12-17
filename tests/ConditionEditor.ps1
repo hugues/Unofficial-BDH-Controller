@@ -166,6 +166,11 @@ $selectedField = $pluginType.GetField('_selectedConditionGroup', $flags).GetValu
 if (-not [object]::ReferenceEquals($selectedField, $group)) {
     throw 'Selecting a nested group did not update the selection state.'
 }
+$groupCountBeforeAdd = $group.Groups.Count
+Click-Button $addGroup
+if ($group.Groups.Count -ne $groupCountBeforeAdd + 1) {
+    throw 'Add group did not add a child to the selected group.'
+}
 
 $clearMethod = $pluginType.GetMethod('ClearBlockSelection', [Reflection.BindingFlags]'Instance,NonPublic')
 $clearMethod.Invoke($plugin, $null)
@@ -202,6 +207,15 @@ $movedIntoGroup = $moveValueMethod.Invoke(
 if (-not $movedIntoGroup -or $setting.Values.Count -ne 0 -or $group.Values.Count -ne 1 -or
     -not [object]::ReferenceEquals($nestedPanel.Children[$nestedPanel.Children.Count - 1], $rootValue)) {
     throw 'Moving a value into a group did not transfer model and visual ownership.'
+}
+
+$selectValueMethod = $pluginType.GetMethod('SelectValueBlock', [Reflection.BindingFlags]'Instance,NonPublic')
+$selectValueMethod.Invoke($plugin, [object[]]@($setting, $group.Values[0], $group.Values,
+    $group.Groups, $group.BlockOrder, $nestedPanel.PSObject.BaseObject, $rootValue.PSObject.BaseObject))
+Click-Button $add
+if ($group.Values.Count -ne 2 -or
+    $group.BlockOrder.IndexOf($group.Values[1].Id) -ne $group.BlockOrder.IndexOf($group.Values[0].Id) + 1) {
+    throw 'Add value did not insert after the selected value in the current group.'
 }
 
 if ($groupLayout.ColumnDefinitions[0].Width.Value -ne 28 -or

@@ -62,6 +62,13 @@ namespace User.BDHEnhancedControls
         private ConditionGroup _selectedConditionGroup;
         private Border _selectedConditionGroupBorder;
         private ConditionalValue _selectedConditionGroupSetting;
+        private ValueBlock _selectedValueBlock;
+        private Border _selectedValueBlockBorder;
+        private ConditionalValue _selectedValueBlockSetting;
+        private List<ValueBlock> _selectedValueBlockValues;
+        private List<ConditionGroup> _selectedValueBlockGroups;
+        private List<string> _selectedValueBlockOrder;
+        private Panel _selectedValueBlockPanel;
         private readonly Dictionary<ConditionGroup, SHRoundedStackContainer> _conditionGroupPanels =
             new Dictionary<ConditionGroup, SHRoundedStackContainer>();
         private readonly Dictionary<ConditionGroup, StackPanel> _conditionGroupPanelsForChildren =
@@ -1457,7 +1464,11 @@ namespace User.BDHEnhancedControls
                 Padding = new Thickness(8, 4, 8, 4),
                 Margin = new Thickness(0, 0, 8, 0)
             };
-            var rootBlocksPanel = new StackPanel { Margin = new Thickness(0, 0, 0, 8) };
+            var rootBlocksPanel = new StackPanel
+            {
+                Background = Brushes.Transparent,
+                Margin = new Thickness(0, 0, 0, 8)
+            };
             if (setting.BlockOrder == null) { setting.BlockOrder = new List<string>(); }
             foreach (object orderedBlock in GetOrderedBlocks(setting.Values, setting.Groups, setting.BlockOrder))
             {
@@ -1494,6 +1505,22 @@ namespace User.BDHEnhancedControls
                         if (_selectedConditionGroup.BlockOrder == null) { _selectedConditionGroup.BlockOrder = new List<string>(); }
                         _selectedConditionGroup.BlockOrder.Add(valueBlock.Id);
                         AddValueBlockEditor(selectedPanel, name, setting, _selectedConditionGroup.Values, _selectedConditionGroup.Groups, _selectedConditionGroup.BlockOrder, valueBlock, isBoolean);
+                    }
+                    else if (_selectedValueBlock != null &&
+                        ReferenceEquals(_selectedValueBlockSetting, setting) &&
+                        _selectedValueBlockPanel != null && _selectedValueBlockValues != null &&
+                        _selectedValueBlockGroups != null && _selectedValueBlockOrder != null)
+                    {
+                        int orderIndex = GetBlockIndexAfter(_selectedValueBlockOrder, _selectedValueBlock.Id);
+                        int valueIndex = GetTypedIndexForBlockOrder(_selectedValueBlockValues,
+                            _selectedValueBlockOrder, orderIndex, item => item.Id);
+                        _selectedValueBlockValues.Insert(valueIndex, valueBlock);
+                        _selectedValueBlockOrder.Insert(orderIndex, valueBlock.Id);
+                        Panel selectedValuePanel = _selectedValueBlockPanel;
+                        Border selectedBorder = _selectedValueBlockBorder;
+                        AddValueBlockEditor(selectedValuePanel, name, setting, _selectedValueBlockValues,
+                            _selectedValueBlockGroups, _selectedValueBlockOrder, valueBlock, isBoolean);
+                        InsertLastVisualChildAfter(selectedValuePanel, selectedBorder);
                     }
                     else
                     {
@@ -1535,6 +1562,22 @@ namespace User.BDHEnhancedControls
                         if (_selectedConditionGroup.BlockOrder == null) { _selectedConditionGroup.BlockOrder = new List<string>(); }
                         _selectedConditionGroup.BlockOrder.Add(newGroup.Id);
                         AddConditionGroupEditor(selectedPanel, name, setting, _selectedConditionGroup.Values, _selectedConditionGroup.Groups, _selectedConditionGroup.BlockOrder, newGroup, isBoolean);
+                    }
+                    else if (_selectedValueBlock != null &&
+                        ReferenceEquals(_selectedValueBlockSetting, setting) &&
+                        _selectedValueBlockPanel != null && _selectedValueBlockGroups != null &&
+                        _selectedValueBlockValues != null && _selectedValueBlockOrder != null)
+                    {
+                        int orderIndex = GetBlockIndexAfter(_selectedValueBlockOrder, _selectedValueBlock.Id);
+                        int groupIndex = GetTypedIndexForBlockOrder(_selectedValueBlockGroups,
+                            _selectedValueBlockOrder, orderIndex, item => item.Id);
+                        _selectedValueBlockGroups.Insert(groupIndex, newGroup);
+                        _selectedValueBlockOrder.Insert(orderIndex, newGroup.Id);
+                        Panel selectedValuePanel = _selectedValueBlockPanel;
+                        Border selectedBorder = _selectedValueBlockBorder;
+                        AddConditionGroupEditor(selectedValuePanel, name, setting, _selectedValueBlockValues,
+                            _selectedValueBlockGroups, _selectedValueBlockOrder, newGroup, isBoolean);
+                        InsertLastVisualChildAfter(selectedValuePanel, selectedBorder);
                     }
                     else
                     {
@@ -1590,13 +1633,25 @@ namespace User.BDHEnhancedControls
 
         private void SelectBlock(ConditionalValue setting, ConditionGroup group, Border border)
         {
-            if (_selectedConditionGroupBorder != null)
-            {
-                _selectedConditionGroupBorder.BorderBrush = new SolidColorBrush(Color.FromRgb(82, 82, 82));
-            }
+            ClearBlockSelection();
             _selectedConditionGroup = group;
             _selectedConditionGroupSetting = setting;
             _selectedConditionGroupBorder = border;
+            border.BorderBrush = GetSimHubAccentBrush();
+        }
+
+        private void SelectValueBlock(ConditionalValue setting, ValueBlock value,
+            List<ValueBlock> values, List<ConditionGroup> groups, List<string> blockOrder,
+            Panel parent, Border border)
+        {
+            ClearBlockSelection();
+            _selectedValueBlock = value;
+            _selectedValueBlockBorder = border;
+            _selectedValueBlockSetting = setting;
+            _selectedValueBlockValues = values;
+            _selectedValueBlockGroups = groups;
+            _selectedValueBlockOrder = blockOrder;
+            _selectedValueBlockPanel = parent;
             border.BorderBrush = GetSimHubAccentBrush();
         }
 
@@ -1609,6 +1664,57 @@ namespace User.BDHEnhancedControls
             _selectedConditionGroup = null;
             _selectedConditionGroupSetting = null;
             _selectedConditionGroupBorder = null;
+            if (_selectedValueBlockBorder != null)
+            {
+                _selectedValueBlockBorder.BorderBrush = new SolidColorBrush(Color.FromRgb(82, 82, 82));
+            }
+            _selectedValueBlock = null;
+            _selectedValueBlockSetting = null;
+            _selectedValueBlockValues = null;
+            _selectedValueBlockGroups = null;
+            _selectedValueBlockOrder = null;
+            _selectedValueBlockPanel = null;
+        }
+
+        private static int GetBlockIndexAfter(List<string> blockOrder, string blockId)
+        {
+            int index = blockOrder == null ? -1 : blockOrder.IndexOf(blockId);
+            return index < 0 ? (blockOrder == null ? 0 : blockOrder.Count) : index + 1;
+        }
+
+        private static int GetTypedIndexForBlockOrder<T>(IList<T> items, List<string> blockOrder,
+            int blockOrderIndex, Func<T, string> getId)
+        {
+            if (items == null || blockOrder == null || getId == null)
+            {
+                return 0;
+            }
+
+            int count = 0;
+            int end = Math.Min(blockOrderIndex, blockOrder.Count);
+            for (int index = 0; index < end; index++)
+            {
+                if (items.Any(item => getId(item) == blockOrder[index]))
+                {
+                    count++;
+                }
+            }
+            return count;
+        }
+
+        private static void InsertLastVisualChildAfter(Panel panel, Border reference)
+        {
+            if (panel == null || reference == null || panel.Children.Count < 2)
+            {
+                return;
+            }
+
+            int sourceIndex = panel.Children.Count - 1;
+            UIElement child = panel.Children[sourceIndex];
+            panel.Children.RemoveAt(sourceIndex);
+            int referenceIndex = panel.Children.IndexOf(reference);
+            int insertIndex = referenceIndex < 0 ? panel.Children.Count : referenceIndex + 1;
+            panel.Children.Insert(insertIndex, child);
         }
 
         private void AddConditionGroupEditor(Panel parent, string settingName, ConditionalValue setting,
@@ -1872,6 +1978,7 @@ namespace User.BDHEnhancedControls
 
             var nestedBlocksPanel = new StackPanel
             {
+                Background = Brushes.Transparent,
                 Margin = new Thickness(20, 8, 0, 0)
             };
             details.Children.Add(nestedBlocksPanel);
@@ -2086,9 +2193,7 @@ namespace User.BDHEnhancedControls
             {
                 lock (_hapticsLock)
                 {
-                    ClearBlockSelection();
-                    border.BorderBrush = GetSimHubAccentBrush();
-                    _selectedConditionGroupBorder = border;
+                    SelectValueBlock(setting, valueBlock, values, siblingGroups, blockOrder, parent, border);
                     args.Handled = true;
                 }
             };
