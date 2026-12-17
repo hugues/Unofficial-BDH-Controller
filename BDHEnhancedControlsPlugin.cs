@@ -1381,6 +1381,14 @@ namespace User.BDHEnhancedControls
             conditionHeaders.Children.Add(valueHeader);
             conditionsSection.Children.Add(conditionHeaders);
 
+            var addButtons = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                HorizontalAlignment = HorizontalAlignment.Left,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(32, 0, 0, 8)
+            };
+
             var conditionsPanel = new SHRoundedStackContainer
             {
                 Orientation = Orientation.Vertical,
@@ -1404,13 +1412,6 @@ namespace User.BDHEnhancedControls
                 AddConditionEditor(conditionsPanel, name, setting, setting.Conditions, condition, isBoolean);
             }
             
-            var addButtons = new StackPanel
-            {
-                Orientation = Orientation.Horizontal,
-                HorizontalAlignment = HorizontalAlignment.Left,
-                VerticalAlignment = VerticalAlignment.Center
-            };
-
             var addConditionButton = new SHButtonSecondary
             {
                 Content = SLoc.GetValue("BDHEnhancedControls_AddCondition", "Add condition"),
@@ -1460,9 +1461,9 @@ namespace User.BDHEnhancedControls
 
             addButtons.Children.Add(addConditionButton);
             addButtons.Children.Add(addGroupButton);
+            conditionsSection.Children.Add(addButtons);
             conditionsSection.Children.Add(conditionsPanel);
             conditionsSection.Children.Add(groupsPanel);
-            conditionActions.Children.Add(addButtons);
             conditionsSection.Children.Add(conditionActions);
         }
 

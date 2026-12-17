@@ -48,10 +48,10 @@ if ($null -ne $conditionBorder.Background -or
     throw 'Only the bindings section should have a background.'
 }
 $section = $conditionBorder.Child
-$list = $section.Children[1]
-$groups = $section.Children[2]
-$actions = $section.Children[3]
-$addContainer = $actions.Children | Where-Object { $_.GetType().Name -eq 'StackPanel' }
+$addContainer = $section.Children[1]
+$list = $section.Children[2]
+$groups = $section.Children[3]
+$actions = $section.Children[4]
 $addButtons = @($addContainer.Children)
 $add = $addButtons[0]
 $addGroup = $addButtons[1]
@@ -87,23 +87,21 @@ function Assert-ActionLayout($row, $button, $label, $control) {
         }
     }
 }
-Assert-ActionLayout $actions $addContainer $fallbackLabel $fallback
 $fallbackLabel.Text = 'Valeur de repli'
-Assert-ActionLayout $actions $addContainer $fallbackLabel $fallback
 $hapticsParent = New-Object System.Windows.Controls.StackPanel
 $hapticsBindings = New-Object System.Windows.Controls.StackPanel
 $hapticsRefresh = [Activator]::CreateInstance($refreshType)
 $pluginType.GetMethod('AddDynamicEditor', $flags).Invoke($plugin, [object[]]@(
     $hapticsParent.PSObject.BaseObject, 'Haptics', 'Haptics', $true, $read, $true,
     $hapticsRefresh, $hapticsBindings.PSObject.BaseObject)) | Out-Null
-$hapticsActions = $hapticsParent.Children[0].Child.Children[1].Children[0].Children[0].Child.Children[3]
-$hapticsAddContainer = $hapticsActions.Children | Where-Object { $_.GetType().Name -eq 'StackPanel' }
+$hapticsSection = $hapticsParent.Children[0].Child.Children[1].Children[0].Children[0].Child
+$hapticsAddContainer = $hapticsSection.Children[1]
+$hapticsActions = $hapticsSection.Children[4]
 $hapticsAddButtons = @($hapticsAddContainer.Children)
 $hapticsAdd = $hapticsAddButtons[0]
 $hapticsAddGroup = $hapticsAddButtons[1]
 $hapticsLabel = $hapticsActions.Children | Where-Object { $_ -is [System.Windows.Controls.TextBlock] }
 $hapticsFallback = $hapticsActions.Children | Where-Object { $_ -is [System.Windows.Controls.CheckBox] }
-Assert-ActionLayout $hapticsActions $hapticsAddContainer $hapticsLabel $hapticsFallback
 $hapticsSetting = $pluginType.GetField('_dynamicSettings', $flags).GetValue($plugin).Values['Haptics']
 $hapticsFallback.IsChecked = $true
 if (-not $hapticsSetting.DefaultBoolean) { throw 'The haptics fallback checkbox did not update its setting.' }
