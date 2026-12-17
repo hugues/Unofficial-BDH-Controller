@@ -1883,7 +1883,55 @@ namespace User.BDHEnhancedControls
 
         private static bool HasConditions(ConditionalValue setting)
         {
-            return setting.Conditions != null && setting.Conditions.Count > 0;
+            if (setting.Conditions != null && setting.Conditions.Count > 0)
+            {
+                return true;
+            }
+
+            return setting.Groups != null && setting.Groups.Any(group => HasConditionGroupRules(group));
+        }
+
+        private static bool HasConditionGroupRules(ConditionGroup group)
+        {
+            if (group == null || !group.Enabled)
+            {
+                return false;
+            }
+
+            if (group.Conditions != null && group.Conditions.Any(condition => condition != null))
+            {
+                return true;
+            }
+
+            return group.Groups != null && group.Groups.Any(child => HasConditionGroupRules(child));
+        }
+
+        private static List<ConditionGroup> CloneConditionGroups(List<ConditionGroup> groups)
+        {
+            if (groups == null)
+            {
+                return new List<ConditionGroup>();
+            }
+
+            return groups.Where(group => group != null).Select(group => new ConditionGroup
+            {
+                Name = group.Name,
+                Enabled = group.Enabled,
+                MatchMode = group.MatchMode,
+                Conditions = (group.Conditions ?? new List<Condition>())
+                    .Where(condition => condition != null).Select(CloneCondition).ToList(),
+                Groups = CloneConditionGroups(group.Groups)
+            }).ToList();
+        }
+
+        private static Condition CloneCondition(Condition condition)
+        {
+            return new Condition
+            {
+                Enabled = condition.Enabled,
+                ConditionFormula = condition.ConditionFormula,
+                ValueFormula = condition.ValueFormula
+            };
         }
 
         private static string ProfilesDirectory =>
@@ -2095,6 +2143,7 @@ namespace User.BDHEnhancedControls
                     target.DefaultBoolean = source.DefaultBoolean;
                     target.Conditions = (source.Conditions ?? new List<Condition>())
                         .Where(condition => condition != null).ToList();
+                    target.Groups = CloneConditionGroups(source.Groups);
                     target.ActiveCondition = null;
 
                     bool dynamic = source.AutoUpdateEnabled && HasConditions(target);
@@ -2572,6 +2621,7 @@ namespace User.BDHEnhancedControls
         public int DefaultValue { get; set; } = 0;
         public bool DefaultBoolean { get; set; } = false;
         public List<Condition> Conditions { get; set; } = new List<Condition>();
+        public List<ConditionGroup> Groups { get; set; } = new List<ConditionGroup>();
         public bool AutoUpdateEnabled { get; set; } = true;
         public bool IsExpanded { get; set; }
         public int? OverrideValue { get; set; }
@@ -2586,6 +2636,22 @@ namespace User.BDHEnhancedControls
         public ExpressionValue ConditionFormula { get; set; } = new ExpressionValue("", Interpreter.NCalc);
         public ExpressionValue ValueFormula { get; set; } = new ExpressionValue("", Interpreter.NCalc);
         internal bool ErrorReported;
+    }
+
+    public enum ConditionMatchMode
+    {
+        FirstMatch,
+        AnyMatch,
+        AllMatch
+    }
+
+    public sealed class ConditionGroup
+    {
+        public string Name { get; set; } = "Group";
+        public bool Enabled { get; set; } = true;
+        public ConditionMatchMode MatchMode { get; set; } = ConditionMatchMode.FirstMatch;
+        public List<Condition> Conditions { get; set; } = new List<Condition>();
+        public List<ConditionGroup> Groups { get; set; } = new List<ConditionGroup>();
     }
 
     // Legacy class for backwards compatibility with saved settings
