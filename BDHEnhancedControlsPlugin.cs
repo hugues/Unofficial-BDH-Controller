@@ -1523,10 +1523,10 @@ namespace User.BDHEnhancedControls
             layout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(36) });
             layout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(28) });
 
-            var dragHandle = new SHMaterialIconContentControl
+            var dragHandle = new TextBlock
             {
-                Kind = PackIconMaterialKind.DragVertical,
-                IconSize = 18,
+                Text = "⠿",
+                FontSize = 18,
                 Cursor = Cursors.SizeAll,
                 Background = Brushes.Transparent,
                 HorizontalAlignment = HorizontalAlignment.Center,
@@ -1557,8 +1557,10 @@ namespace User.BDHEnhancedControls
                 }
 
                 dragHandle.ReleaseMouseCapture();
-                DragDrop.DoDragDrop(dragHandle, new DataObject(ConditionGroupDragFormat,
-                    new ConditionGroupDragPayload(group, groups, border)), DragDropEffects.Move);
+                var data = new DataObject();
+                data.SetData(ConditionGroupDragFormat, new ConditionGroupDragPayload(group, groups, border));
+                data.SetData(typeof(ConditionGroupDragPayload), new ConditionGroupDragPayload(group, groups, border));
+                DragDrop.DoDragDrop(dragHandle, data, DragDropEffects.Move);
                 args.Handled = true;
             };
             dragHandle.PreviewMouseLeftButtonUp += (sender, args) => dragHandle.ReleaseMouseCapture();
@@ -1805,14 +1807,14 @@ namespace User.BDHEnhancedControls
             conditionRow.Tag = condition;
             conditionRow.AllowDrop = true;
 
-            var dragHandle = new SHMaterialIconContentControl
+            var dragHandle = new TextBlock
             {
-                Kind = PackIconMaterialKind.DragVertical,
-                IconSize = 20,
+                Text = "⠿",
+                FontSize = 18,
                 Cursor = Cursors.SizeAll,
                 Background = Brushes.Transparent,
                 VerticalAlignment = VerticalAlignment.Center,
-                HorizontalAlignment = HorizontalAlignment.Stretch,
+                HorizontalAlignment = HorizontalAlignment.Center,
                 ToolTip = SLoc.GetValue("BDHEnhancedControls_ReorderCondition", "Drag to reorder this condition")
             };
             System.Windows.Automation.AutomationProperties.SetName(dragHandle,
@@ -1839,8 +1841,11 @@ namespace User.BDHEnhancedControls
                 }
 
                 dragHandle.ReleaseMouseCapture();
-                DragDrop.DoDragDrop(dragHandle, new DataObject(ConditionDragFormat,
-                    new ConditionDragPayload(condition, conditions, conditionRow, setting)), DragDropEffects.Move);
+                var payload = new ConditionDragPayload(condition, conditions, conditionRow, setting);
+                var data = new DataObject();
+                data.SetData(ConditionDragFormat, payload);
+                data.SetData(typeof(ConditionDragPayload), payload);
+                DragDrop.DoDragDrop(dragHandle, data, DragDropEffects.Move);
                 args.Handled = true;
             };
             dragHandle.PreviewMouseLeftButtonUp += (sender, args) => dragHandle.ReleaseMouseCapture();
