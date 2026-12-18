@@ -61,6 +61,14 @@ if ($parameterHeader.ColumnDefinitions[3].Width.Value -ne 36 -or
     $parameterHeader.ColumnDefinitions[4].Width.Value -ne 66) {
     throw 'The right-aligned Auto-Update toggle must have its full width available.'
 }
+$autoUpdatePanel = $parameterHeader.Children | Where-Object {
+    $_ -is [System.Windows.Controls.StackPanel] -and [System.Windows.Controls.Grid]::GetColumn($_) -eq 4
+}
+if ($null -eq $autoUpdatePanel -or $autoUpdatePanel.Children.Count -ne 1 -or
+    $autoUpdatePanel.Children[0].Width + $autoUpdatePanel.Margin.Left + $autoUpdatePanel.Margin.Right -gt
+        $parameterHeader.ColumnDefinitions[4].Width.Value) {
+    throw 'The parameter switch must fit entirely inside its dedicated column.'
+}
 $section = $conditionBorder.Child
 $toolbar = $section.Children[0]
 $rootZone = $section.Children[1]
@@ -220,6 +228,37 @@ $blockToggle = $groupTitle.Children | Where-Object { $_.GetType().Name -eq 'SHTo
 if ([System.Windows.Controls.Grid]::GetColumn($blockToggle) -ne 4) {
     throw 'The block enabled/disabled toggle must be at the far right of the title.'
 }
+if (-not $groupTitle.ColumnDefinitions[4].Width.IsAuto) {
+    throw 'The block switch column must fit the native toggle rather than clipping it to a fixed width.'
+}
+$blockToggle.Width = 60
+$blockToggle.Height = 24
+$layoutParameters = New-Object System.Windows.Interop.HwndSourceParameters('ConditionEditorToggleLayout')
+$layoutParameters.Width = 800
+$layoutParameters.Height = 600
+$layoutSource = New-Object System.Windows.Interop.HwndSource($layoutParameters)
+$layoutSource.RootVisual = $parent
+$parameterHeader.Measure((New-Object System.Windows.Size(700, [double]::PositiveInfinity)))
+$parameterHeader.Arrange((New-Object System.Windows.Rect(0, 0, 700, $parameterHeader.DesiredSize.Height)))
+$parameterSwitch = $autoUpdatePanel.Children[0]
+$parameterExpander = $parameterHeader.Children | Where-Object { $_.GetType().Name -eq 'SHExpander' }
+$switchPosition = $parameterSwitch.TranslatePoint((New-Object System.Windows.Point(0, 0)), $parameterHeader)
+$expanderPosition = $parameterExpander.TranslatePoint((New-Object System.Windows.Point(0, 0)), $parameterHeader)
+if ($parameterSwitch.ActualWidth -lt 54 -or $parameterSwitch.ActualHeight -lt 28 -or
+    $switchPosition.X + $parameterSwitch.ActualWidth -gt $parameterHeader.ActualWidth -or
+    $expanderPosition.X + $parameterExpander.ActualWidth -gt $switchPosition.X) {
+    throw 'The parameter switch must be fully visible and not overlap the expander.'
+}
+$groupTitle.Measure((New-Object System.Windows.Size(500, [double]::PositiveInfinity)))
+$groupTitle.Arrange((New-Object System.Windows.Rect(0, 0, 500, $groupTitle.DesiredSize.Height)))
+if ($blockToggle.ActualWidth -lt 60 -or $blockToggle.ActualHeight -lt 24 -or
+    $groupTitle.ColumnDefinitions[4].ActualWidth -lt 60) {
+    throw "The block switch was clipped during WPF layout (toggle=$($blockToggle.ActualWidth)x$($blockToggle.ActualHeight), column=$($groupTitle.ColumnDefinitions[4].ActualWidth), title=$($groupTitle.DesiredSize))."
+}
+$layoutSource.RootVisual = $null
+$layoutSource.Dispose()
+$blockToggle.ClearValue([System.Windows.FrameworkElement]::WidthProperty)
+$blockToggle.ClearValue([System.Windows.FrameworkElement]::HeightProperty)
 $blockToggle.IsChecked = $false
 if ($group.Enabled -or $groupCard.Opacity -ge 1) {
     throw 'Disabling a group must gray the whole block and its descendants.'

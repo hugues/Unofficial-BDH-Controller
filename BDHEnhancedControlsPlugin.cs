@@ -1128,7 +1128,7 @@ namespace User.BDHEnhancedControls
             autoUpdatePanel.Children.Add(toggleSwitch);
             autoUpdatePanel.Margin = new Thickness(12, 0, 0, 0);
             autoUpdatePanel.VerticalAlignment = VerticalAlignment.Center;
-            Grid.SetColumn(autoUpdatePanel, 3);
+            Grid.SetColumn(autoUpdatePanel, 4);
             header.Children.Add(autoUpdatePanel);
             
             var conditionActions = new Grid { Margin = new Thickness(0, 4, 0, 0) };
@@ -1698,7 +1698,7 @@ namespace User.BDHEnhancedControls
             title.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 72 });
             title.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             title.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(26) });
-            title.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(30) });
+            title.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
             var handle = new TextBlock
             {
