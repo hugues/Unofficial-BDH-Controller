@@ -259,26 +259,69 @@ if (-not $moved -or -not [object]::ReferenceEquals($setting.Blocks[0], $rootLeaf
     -not [object]::ReferenceEquals($list.Children[0], $rootLeafCard)) {
     throw 'Reordering sibling blocks did not keep the model and rendered order aligned.'
 }
-$moved = $moveBlock.Invoke($null, [object[]]@($payload, $groupChildren, $group.Children, $null, $false))
+$moveTo = $pluginType.GetMethod('MoveConditionBlockTo', [Reflection.BindingFlags]'Instance,NonPublic')
+$moved = $moveTo.Invoke($plugin, [object[]]@($payload, $setting, $groupChildren, $group.Children, $null, $false, $null))
+$selectedBlock = $pluginType.GetField('_selectedBlock', $flags).GetValue($plugin)
+$selectedSiblings = $pluginType.GetField('_selectedBlockSiblings', $flags).GetValue($plugin)
+$selectedPanel = $pluginType.GetField('_selectedBlockPanel', $flags).GetValue($plugin)
 if (-not $moved -or $setting.Blocks.Count -ne 1 -or $group.Children.Count -ne 3 -or
     -not [object]::ReferenceEquals($group.Children[2], $rootLeaf) -or
-    -not [object]::ReferenceEquals($groupChildren.Children[2], $rootLeafCard)) {
-    throw 'Moving a sibling leaf into a conditional group did not update both model and UI.'
+    -not [object]::ReferenceEquals($groupChildren.Children[2], $rootLeafCard) -or
+    -not [object]::ReferenceEquals($selectedBlock, $rootLeaf) -or
+    -not [object]::ReferenceEquals($selectedSiblings, $group.Children) -or
+    -not [object]::ReferenceEquals($selectedPanel, $groupChildren)) {
+    throw 'Moving a sibling leaf into a group did not update the model, UI and selected context.'
+}
+$otherSetting = [Activator]::CreateInstance($setting.GetType())
+$otherPanel = New-Object System.Windows.Controls.StackPanel
+$rejected = $moveTo.Invoke($plugin, [object[]]@($payload, $otherSetting, $otherPanel.PSObject.BaseObject, $otherSetting.Blocks, $null, $false, $null))
+if ($rejected -or $otherSetting.Blocks.Count -ne 0 -or $group.Children.Count -ne 3) {
+    throw 'A drag payload from another parameter was accepted.'
+}
+Click-Button $addReturn
+if ($group.Children.Count -ne 4 -or $group.Children[3].Kind -ne [Enum]::Parse($blockKind, 'ReturnValue') -or
+    -not [object]::ReferenceEquals($groupChildren.Children[3].Tag, $group.Children[3])) {
+    throw "Add return value did not use the moved block's new parent context."
 }
 
 $selectBlock.Invoke($plugin, [object[]]@($setting, $setting.Blocks, $list, $group, $groupCard))
 Click-Button $addConditional
-if ($group.Children.Count -ne 4 -or
-    $group.Children[3].Kind -ne [Enum]::Parse($blockKind, 'Conditional')) {
+if ($group.Children.Count -ne 5 -or
+    $group.Children[4].Kind -ne [Enum]::Parse($blockKind, 'Conditional')) {
     throw 'Adding a conditional block to a selected group did not create a nested group.'
 }
-$nestedGroup = $group.Children[3]
+$nestedGroup = $group.Children[4]
 $nestedCard = $groupChildren.Children | Where-Object { [object]::ReferenceEquals($_.Tag, $nestedGroup) }
 $selectBlock.Invoke($plugin, [object[]]@($setting, $group.Children, $groupChildren, $nestedGroup, $nestedCard.PSObject.BaseObject))
 Click-Button $addReturn
 if ($nestedGroup.Children.Count -ne 1 -or
     $nestedGroup.Children[0].Kind -ne [Enum]::Parse($blockKind, 'ReturnValue')) {
     throw 'A nested conditional group could not receive its own return-value leaf.'
+}
+$groupPayload = [Activator]::CreateInstance($payloadType,
+    [object[]]@($group, $setting.Blocks, $list.PSObject.BaseObject, $groupCard.PSObject.BaseObject, $setting))
+$rejectedCycle = $moveTo.Invoke($plugin, [object[]]@($groupPayload, $setting, $groupChildren,
+    $group.Children, $nestedCard.PSObject.BaseObject, $false, $null))
+$rejectedNestedDrop = $moveTo.Invoke($plugin, [object[]]@($groupPayload, $setting, $groupChildren,
+    $group.Children, $null, $false, $nestedGroup))
+if ($rejectedCycle -or $rejectedNestedDrop -or $setting.Blocks.Count -ne 1 -or
+    -not [object]::ReferenceEquals($setting.Blocks[0], $group)) {
+    throw 'Dragging a group before its descendant or into a descendant created a cycle.'
+}
+$nestedPayload = [Activator]::CreateInstance($payloadType,
+    [object[]]@($nestedGroup, $group.Children, $groupChildren.PSObject.BaseObject,
+        $nestedCard.PSObject.BaseObject, $setting))
+$movedOut = $moveTo.Invoke($plugin, [object[]]@($nestedPayload, $setting, $list, $setting.Blocks, $null, $false, $null))
+$selectedBlock = $pluginType.GetField('_selectedBlock', $flags).GetValue($plugin)
+$selectedSiblings = $pluginType.GetField('_selectedBlockSiblings', $flags).GetValue($plugin)
+$selectedPanel = $pluginType.GetField('_selectedBlockPanel', $flags).GetValue($plugin)
+if (-not $movedOut -or $group.Children.Count -ne 4 -or $setting.Blocks.Count -ne 2 -or
+    -not [object]::ReferenceEquals($setting.Blocks[1], $nestedGroup) -or
+    -not [object]::ReferenceEquals($list.Children[1], $nestedCard) -or
+    -not [object]::ReferenceEquals($selectedBlock, $nestedGroup) -or
+    -not [object]::ReferenceEquals($selectedSiblings, $setting.Blocks) -or
+    -not [object]::ReferenceEquals($selectedPanel, $list)) {
+    throw 'Dragging a nested group to the root did not update its model, UI and selected context.'
 }
 
 Write-Output 'Condition block editor tests passed.'

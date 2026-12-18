@@ -1976,7 +1976,7 @@ namespace User.BDHEnhancedControls
             card.PreviewDragOver += (sender, args) =>
             {
                 ConditionBlockDragPayload payload = ResolveConditionBlockPayload(args.Data);
-                if (payload == null || ReferenceEquals(payload.Block, block))
+                if (!IsConditionBlockDropValid(payload, setting, block))
                 {
                     SetConditionDropMarker(dropMarker, false, false, false);
                     args.Effects = DragDropEffects.None;
@@ -1984,9 +1984,8 @@ namespace User.BDHEnhancedControls
                 else
                 {
                     bool into = block.Kind == ConditionBlockKind.Conditional && IsDropInside(card, args.GetPosition(card).Y);
-                    bool cycle = into && ContainsConditionBlock(payload.Block, block);
-                    args.Effects = cycle ? DragDropEffects.None : DragDropEffects.Move;
-                    SetConditionDropMarker(dropMarker, !cycle, into, args.GetPosition(card).Y >= card.ActualHeight / 2);
+                    args.Effects = DragDropEffects.Move;
+                    SetConditionDropMarker(dropMarker, true, into, args.GetPosition(card).Y >= card.ActualHeight / 2);
                 }
                 args.Handled = true;
             };
@@ -1998,22 +1997,20 @@ namespace User.BDHEnhancedControls
             {
                 SetConditionDropMarker(dropMarker, false, false, false);
                 ConditionBlockDragPayload payload = ResolveConditionBlockPayload(args.Data);
-                if (payload == null || ReferenceEquals(payload.Block, block))
+                if (!IsConditionBlockDropValid(payload, setting, block))
                 {
                     args.Effects = DragDropEffects.None;
                 }
                 else if (block.Kind == ConditionBlockKind.Conditional && IsDropInside(card, args.GetPosition(card).Y))
                 {
                     Panel childrenPanel = _blockChildrenPanels[block];
-                    args.Effects = ContainsConditionBlock(payload.Block, block)
-                        ? DragDropEffects.None
-                        : MoveConditionBlock(payload, childrenPanel, block.Children, null, false)
-                            ? DragDropEffects.Move : DragDropEffects.None;
+                    args.Effects = MoveConditionBlockTo(payload, setting, childrenPanel, block.Children, null, false, block)
+                        ? DragDropEffects.Move : DragDropEffects.None;
                 }
                 else
                 {
                     bool after = args.GetPosition(card).Y >= card.ActualHeight / 2;
-                    args.Effects = MoveConditionBlock(payload, parent, siblings, card, after)
+                    args.Effects = MoveConditionBlockTo(payload, setting, parent, siblings, card, after)
                         ? DragDropEffects.Move : DragDropEffects.None;
                 }
                 args.Handled = true;
@@ -2098,7 +2095,7 @@ namespace User.BDHEnhancedControls
             }
         }
 
-        private static void AttachConditionBlockPanelDrop(Panel panel, ConditionalValue setting,
+        private void AttachConditionBlockPanelDrop(Panel panel, ConditionalValue setting,
             List<ConditionBlock> siblings, ConditionBlock parentBlock = null)
         {
             panel.AllowDrop = true;
@@ -2107,8 +2104,7 @@ namespace User.BDHEnhancedControls
             panel.DragOver += (sender, args) =>
             {
                 ConditionBlockDragPayload payload = ResolveConditionBlockPayload(args.Data);
-                bool cycle = parentBlock != null && payload != null && ContainsConditionBlock(payload.Block, parentBlock);
-                bool valid = payload != null && !cycle;
+                bool valid = IsConditionBlockDropValid(payload, setting, parentBlock);
                 args.Effects = valid ? DragDropEffects.Move : DragDropEffects.None;
                 panel.Background = valid
                     ? new SolidColorBrush(Color.FromArgb(24, 30, 144, 255))
@@ -2120,12 +2116,34 @@ namespace User.BDHEnhancedControls
             {
                 panel.Background = Brushes.Transparent;
                 ConditionBlockDragPayload payload = ResolveConditionBlockPayload(args.Data);
-                bool cycle = parentBlock != null && payload != null && ContainsConditionBlock(payload.Block, parentBlock);
-                args.Effects = payload != null && !cycle &&
-                    MoveConditionBlock(payload, panel, siblings, null, false)
+                args.Effects = IsConditionBlockDropValid(payload, setting, parentBlock) &&
+                    MoveConditionBlockTo(payload, setting, panel, siblings, null, false, parentBlock)
                     ? DragDropEffects.Move : DragDropEffects.None;
                 args.Handled = true;
             };
+        }
+
+        private bool MoveConditionBlockTo(ConditionBlockDragPayload payload, ConditionalValue setting,
+            Panel targetPanel, List<ConditionBlock> targetSiblings, Border target, bool afterTarget,
+            ConditionBlock destinationParent = null)
+        {
+            if (!IsConditionBlockDropValid(payload, setting, target?.Tag as ConditionBlock) ||
+                !IsConditionBlockDropValid(payload, setting, destinationParent) ||
+                !MoveConditionBlock(payload, targetPanel, targetSiblings, target, afterTarget))
+            {
+                return false;
+            }
+
+            SelectConditionBlock(setting, targetSiblings, targetPanel, payload.Block, payload.Border);
+            return true;
+        }
+
+        private static bool IsConditionBlockDropValid(ConditionBlockDragPayload payload,
+            ConditionalValue setting, ConditionBlock targetBlock)
+        {
+            return payload != null && payload.Block != null && ReferenceEquals(payload.Setting, setting) &&
+                !ReferenceEquals(payload.Block, targetBlock) &&
+                (targetBlock == null || !ContainsConditionBlock(payload.Block, targetBlock));
         }
 
         private static bool MoveConditionBlock(ConditionBlockDragPayload payload, Panel targetPanel,
