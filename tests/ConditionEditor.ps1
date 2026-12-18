@@ -47,6 +47,10 @@ if ($null -ne $conditionBorder.Background -or
     -not [object]::ReferenceEquals($bindingBorder.Child, $bindings)) {
     throw 'Only the bindings section should have a background.'
 }
+if ($details.ColumnDefinitions[0].Width.Value -ne 2 -or
+    $details.ColumnDefinitions[1].Width.Value -ne 3) {
+    throw 'The settings and bindings columns must use the compact 2:3 layout.'
+}
 $section = $conditionBorder.Child
 $toolbar = $section.Children[0]
 $list = $section.Children[1]
@@ -130,6 +134,10 @@ $languagePicker = $groupFormulaRow.Children | Where-Object { $_ -is [System.Wind
 if ($group.ConditionFormula.Expression -ne 'true' -or $null -eq $groupFormula -or $null -eq $languagePicker) {
     throw 'A conditional block must default to true and expose a SimHub formula editor with interpreter selection.'
 }
+if ($groupFormulaRow.ColumnDefinitions[0].MinWidth -gt 120 -or
+    $groupFormulaRow.ColumnDefinitions[1].Width.Value -gt 100) {
+    throw 'The block formula editor still enforces an unnecessarily wide minimum.'
+}
 $groupFormula.Expression = [Activator]::CreateInstance($expressionType,
     [object[]]@('[Gear] > 0', [Enum]::Parse($interpreterType, 'NCalc')))
 if ($group.ConditionFormula.Expression -ne '[Gear] > 0') {
@@ -149,6 +157,14 @@ if ($groupActions.Visibility -ne [System.Windows.Visibility]::Visible) {
 
 $selectBlock = $pluginType.GetMethod('SelectConditionBlock', [Reflection.BindingFlags]'Instance,NonPublic')
 $selectBlock.Invoke($plugin, [object[]]@($setting, $setting.Blocks, $list.PSObject.BaseObject, $group, $groupCard.PSObject.BaseObject))
+$previewMouseDown = New-Object System.Windows.Input.MouseButtonEventArgs(
+    [System.Windows.Input.Mouse]::PrimaryDevice, 0, [System.Windows.Input.MouseButton]::Left)
+$previewMouseDown.RoutedEvent = [System.Windows.UIElement]::PreviewMouseLeftButtonDownEvent
+$addReturn.RaiseEvent($previewMouseDown)
+$selectedBlock = $pluginType.GetField('_selectedBlock', $flags).GetValue($plugin)
+if ($previewMouseDown.Handled -or -not [object]::ReferenceEquals($selectedBlock, $group)) {
+    throw 'A toolbar mouse event was intercepted or cleared the selected block before its click.'
+}
 Click-Button $addReturn
 if ($group.Children.Count -ne 1 -or $group.Children[0].Kind -ne [Enum]::Parse($blockKind, 'ReturnValue')) {
     throw 'Adding a return value to the selected group did not create a leaf.'

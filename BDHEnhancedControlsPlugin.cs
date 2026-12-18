@@ -1051,7 +1051,7 @@ namespace User.BDHEnhancedControls
             layout.Children.Add(header);
 
             var details = new Grid { Margin = new Thickness(0, 12, 0, 0) };
-            details.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            details.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2, GridUnitType.Star) });
             details.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(3, GridUnitType.Star) });
             details.SetBinding(UIElement.VisibilityProperty, new Binding("IsExpanded")
             {
@@ -1369,13 +1369,6 @@ namespace User.BDHEnhancedControls
             }
 
             var conditionsSection = new StackPanel();
-            conditionsSection.PreviewMouseLeftButtonDown += (sender, args) =>
-            {
-                if (!args.Handled)
-                {
-                    ClearConditionBlockSelection();
-                }
-            };
             dynamicDetails.Children.Add(new Border
             {
                 CornerRadius = new CornerRadius(5),
@@ -1446,7 +1439,6 @@ namespace User.BDHEnhancedControls
                 };
                 AddBlockAtSelection(setting, name, isBoolean, blocksPanel, group);
             };
-            blockToolbar.PreviewMouseLeftButtonDown += (sender, args) => args.Handled = true;
             blockToolbar.Children.Add(addReturnButton);
             blockToolbar.Children.Add(addConditionalButton);
 
@@ -1638,7 +1630,7 @@ namespace User.BDHEnhancedControls
             var title = new Grid { MinHeight = 34 };
             title.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(28) });
             title.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(30) });
-            title.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 140 });
+            title.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 80 });
             title.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             title.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(28) });
 
@@ -1813,8 +1805,8 @@ namespace User.BDHEnhancedControls
             root.Children.Add(title);
 
             var formulaArea = new Grid { Margin = new Thickness(28, 4, 8, 4) };
-            formulaArea.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 160 });
-            formulaArea.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(120) });
+            formulaArea.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 120 });
+            formulaArea.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(100) });
             var formula = new FormulaPicker
             {
                 Expression = block.Kind == ConditionBlockKind.Conditional ? block.ConditionFormula : block.ReturnFormula,
@@ -1859,15 +1851,15 @@ namespace User.BDHEnhancedControls
             }
             else
             {
-                var valueType = new ComboBox { MinWidth = 112, Height = 30, Margin = new Thickness(0, 0, 8, 0) };
+                var valueType = new ComboBox { MinWidth = 100, Height = 30, Margin = new Thickness(0, 0, 8, 0) };
                 valueType.Items.Add(SLoc.GetValue("BDHEnhancedControls_FixedValue", "Fixed value"));
                 valueType.Items.Add(SLoc.GetValue("BDHEnhancedControls_ValueFormula", "Formula"));
                 valueType.SelectedIndex = (int)block.ReturnMode;
                 Grid.SetColumn(valueType, 0);
                 Grid.SetColumn(formulaArea, 1);
                 var leafRow = new Grid { Margin = new Thickness(28, 4, 8, 4) };
-                leafRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(140) });
-                leafRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 180 });
+                leafRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(120) });
+                leafRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 120 });
                 Grid.SetColumn(valueType, 0);
                 leafRow.Children.Add(valueType);
 
@@ -1892,7 +1884,7 @@ namespace User.BDHEnhancedControls
                         Maximum = MaximumSetting,
                         Interval = AdjustmentStep,
                         StringFormat = "F0",
-                        MinWidth = 180
+                        MinWidth = 120
                     };
                     numeric.ValueChanged += (sender, args) =>
                     {
@@ -1931,7 +1923,6 @@ namespace User.BDHEnhancedControls
             card.PreviewMouseLeftButtonDown += (sender, args) =>
             {
                 SelectConditionBlock(setting, siblings, parent, block, card);
-                args.Handled = true;
             };
             card.AllowDrop = true;
             card.PreviewDragOver += (sender, args) =>
@@ -1980,7 +1971,7 @@ namespace User.BDHEnhancedControls
 
         private static ComboBox CreateInterpreterPicker(Func<ExpressionValue> expressionProvider)
         {
-            var picker = new ComboBox { Width = 120, Height = 30, Margin = new Thickness(8, 0, 0, 0) };
+            var picker = new ComboBox { Width = 100, Height = 30, Margin = new Thickness(8, 0, 0, 0) };
             picker.Items.Add("NCalc");
             picker.Items.Add("JavaScript");
             ExpressionValue expression = expressionProvider();
@@ -2945,7 +2936,7 @@ namespace User.BDHEnhancedControls
             {
                 ProfileSettings = _nativeProfiles,
                 DataContext = _nativeProfiles,
-                MinWidth = 400,
+                MinWidth = 220,
                 Height = 40,
                 Margin = new Thickness(0, 0, 8, 0)
             };
