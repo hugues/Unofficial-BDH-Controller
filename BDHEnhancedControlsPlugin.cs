@@ -39,13 +39,16 @@ namespace User.BDHEnhancedControls
         private const int MinimumSetting = 0;
         private const int MaximumSetting = 1000;
         private const int AdjustmentStep = 10;
+        private const string ConditionDragFormat = "BDHEnhancedControls.ConditionRow";
+        private const string ConditionBlockFormat = "BDHEnhancedControls.ConditionBlock";
+        private static readonly object ConditionBlockDragLock = new object();
+        private static readonly Dictionary<string, ConditionBlockDragPayload> ConditionBlockDragPayloads =
+            new Dictionary<string, ConditionBlockDragPayload>();
         private const string PluginVersion = "0.7.3";
         private const string CompatibleVersionPattern = "0.5";
         private const string GitHubApiUrl = "https://api.github.com/repos/hugues/bdh-activeshifter-enhancedcontrols";
         private const string GitHubRepoUrl = "https://github.com/hugues/bdh-activeshifter-enhancedcontrols";
         private const string OfficialBdhPluginName = "BDH H-Pattern Active Shifter";
-        private static readonly object DragPayloadLock = new object();
-        private static readonly Dictionary<string, object> DragPayloads = new Dictionary<string, object>();
         private static readonly Brush ActiveConditionBackground =
             new SolidColorBrush(Color.FromArgb(55, 30, 144, 255));
 
@@ -58,6 +61,35 @@ namespace User.BDHEnhancedControls
         private bool _activeShifterAssemblyAvailable;
         private BdhNativeProfileSettings _nativeProfiles;
         private BdhNativeProfile _loadedNativeProfile;
+        private ConditionBlock _selectedBlock;
+        private ConditionalValue _selectedBlockSetting;
+        private List<ConditionBlock> _selectedBlockSiblings;
+        private Panel _selectedBlockPanel;
+        private Border _selectedBlockBorder;
+        private readonly Dictionary<ConditionBlock, Panel> _blockChildrenPanels =
+            new Dictionary<ConditionBlock, Panel>();
+
+        private static Brush GetSimHubAccentBrush()
+        {
+            var application = Application.Current;
+            string[] keys = { "AccentColorBrush", "AccentBrush", "HighlightBrush", "PrimaryBrush", "MahApps.Brushes.Accent" };
+            if (application != null)
+            {
+                foreach (string key in keys)
+                {
+                    object resource = application.TryFindResource(key);
+                    if (resource is Brush brush)
+                    {
+                        return brush;
+                    }
+                    if (resource is Color color)
+                    {
+                        return new SolidColorBrush(color);
+                    }
+                }
+            }
+            return SystemParameters.WindowGlassBrush;
+        }
 
         static BDHEnhancedControlsPlugin()
         {
@@ -1337,6 +1369,13 @@ namespace User.BDHEnhancedControls
             }
 
             var conditionsSection = new StackPanel();
+            conditionsSection.PreviewMouseLeftButtonDown += (sender, args) =>
+            {
+                if (!args.Handled)
+                {
+                    ClearConditionBlockSelection();
+                }
+            };
             dynamicDetails.Children.Add(new Border
             {
                 CornerRadius = new CornerRadius(5),
@@ -1356,76 +1395,733 @@ namespace User.BDHEnhancedControls
             AttachBlockDragDrop(parent, block, blockHandle);
             parent.Children.Add(block);
 
-            var conditionHeaders = CreateConditionRow();
-            var activeHeader = new TextBlock
+            setting.MigrateLegacyConditions();
+            var blockToolbar = new StackPanel
             {
-                Text = SLoc.GetValue("BDHEnhancedControls_ConditionActiveColumn", "Active"),
-                FontWeight = FontWeights.SemiBold
-            };
-            Grid.SetColumn(activeHeader, 1);
-            conditionHeaders.Children.Add(activeHeader);
-            var testHeader = new TextBlock
-            {
-                Text = SLoc.GetValue("BDHEnhancedControls_ConditionColumn", "Condition"),
-                FontWeight = FontWeights.SemiBold,
-                Margin = new Thickness(0, 0, 8, 0)
-            };
-            Grid.SetColumn(testHeader, 2);
-            conditionHeaders.Children.Add(testHeader);
-            var valueHeader = new TextBlock
-            {
-                Text = SLoc.GetValue("BDHEnhancedControls_ValueColumn", "Computed value"),
-                FontWeight = FontWeights.SemiBold,
-                Margin = new Thickness(0, 0, 8, 0)
-            };
-            Grid.SetColumn(valueHeader, 3);
-            conditionHeaders.Children.Add(valueHeader);
-            conditionsSection.Children.Add(conditionHeaders);
-
-            var conditionsPanel = new SHRoundedStackContainer
-            {
-                Orientation = Orientation.Vertical,
-                SeparatorThickness = 0,
+                Orientation = Orientation.Horizontal,
+                HorizontalAlignment = HorizontalAlignment.Right,
                 Margin = new Thickness(0, 0, 0, 8)
             };
-            refreshValues.Add(settings =>
+            var addReturnButton = new SHButtonSecondary
             {
-                foreach (Grid row in conditionsPanel.Children)
-                {
-                    var condition = (Condition)row.Tag;
-                    row.Background = settings != null && condition.Enabled &&
-                        ReferenceEquals(setting.ActiveCondition, condition)
-                        ? ActiveConditionBackground
-                        : null;
-                }
-            });
-
-            foreach (var condition in setting.Conditions)
-            {
-                AddConditionEditor(conditionsPanel, name, setting, condition, isBoolean);
-            }
-            
-            var addConditionButton = new SHButtonSecondary
-            {
-                Content = SLoc.GetValue("BDHEnhancedControls_AddCondition", "Add condition"),
-                HorizontalAlignment = HorizontalAlignment.Left,
-                VerticalAlignment = VerticalAlignment.Center,
+                Content = SLoc.GetValue("BDHEnhancedControls_AddReturnValue", "Add return value"),
+                Margin = new Thickness(0, 0, 8, 0),
                 Padding = new Thickness(8, 4, 8, 4)
             };
-            addConditionButton.Click += (sender, args) =>
+            var addConditionalButton = new SHButtonSecondary
             {
-                lock (_hapticsLock)
+                Content = SLoc.GetValue("BDHEnhancedControls_AddConditionalBlock", "Add conditional block"),
+                Padding = new Thickness(8, 4, 8, 4)
+            };
+            var blocksPanel = new StackPanel
+            {
+                Background = Brushes.Transparent,
+                MinHeight = 32
+            };
+            foreach (ConditionBlock blockItem in setting.Blocks ?? new List<ConditionBlock>())
+            {
+                AddConditionBlockEditor(blocksPanel, name, setting, setting.Blocks, blockItem, isBoolean);
+            }
+            AttachConditionBlockPanelDrop(blocksPanel, setting, setting.Blocks);
+
+            addReturnButton.Click += (sender, args) =>
+            {
+                var leaf = new ConditionBlock
                 {
-                    var newCondition = new Condition();
-                    setting.Conditions.Add(newCondition);
-                    setting.ActiveCondition = null;
-                    AddConditionEditor(conditionsPanel, name, setting, newCondition, isBoolean);
+                    Kind = ConditionBlockKind.ReturnValue,
+                    Name = SLoc.GetValue("BDHEnhancedControls_ReturnValue", "Return value"),
+                    ReturnMode = ReturnValueMode.Fixed,
+                    FixedValue = setting.DefaultValue,
+                    FixedBoolean = setting.DefaultBoolean
+                };
+                AddBlockAtSelection(setting, name, isBoolean, blocksPanel, leaf);
+            };
+            addConditionalButton.Click += (sender, args) =>
+            {
+                var group = new ConditionBlock
+                {
+                    Kind = ConditionBlockKind.Conditional,
+                    Name = SLoc.GetValue("BDHEnhancedControls_ConditionalBlock", "Conditional block"),
+                    ConditionFormula = new ExpressionValue("true", Interpreter.NCalc)
+                };
+                AddBlockAtSelection(setting, name, isBoolean, blocksPanel, group);
+            };
+            blockToolbar.PreviewMouseLeftButtonDown += (sender, args) => args.Handled = true;
+            blockToolbar.Children.Add(addReturnButton);
+            blockToolbar.Children.Add(addConditionalButton);
+
+            conditionsSection.Children.Add(blockToolbar);
+            conditionsSection.Children.Add(blocksPanel);
+            conditionsSection.Children.Add(conditionActions);
+        }
+
+        private void SelectConditionBlock(ConditionalValue setting, List<ConditionBlock> siblings,
+            Panel panel, ConditionBlock block, Border border)
+        {
+            ClearConditionBlockSelection();
+            _selectedBlockSetting = setting;
+            _selectedBlockSiblings = siblings;
+            _selectedBlockPanel = panel;
+            _selectedBlock = block;
+            _selectedBlockBorder = border;
+            border.BorderBrush = GetSimHubAccentBrush();
+        }
+
+        private void ClearConditionBlockSelection()
+        {
+            if (_selectedBlockBorder != null)
+            {
+                _selectedBlockBorder.BorderBrush = new SolidColorBrush(Color.FromRgb(82, 82, 82));
+            }
+            _selectedBlock = null;
+            _selectedBlockSetting = null;
+            _selectedBlockSiblings = null;
+            _selectedBlockPanel = null;
+            _selectedBlockBorder = null;
+        }
+
+        private static ExpressionValue CloneExpression(ExpressionValue expression)
+        {
+            return expression == null
+                ? new ExpressionValue("true", Interpreter.NCalc)
+                : new ExpressionValue(expression.Expression, expression.Interpreter);
+        }
+
+        private static ConditionBlock CloneConditionBlock(ConditionBlock source)
+        {
+            if (source == null)
+            {
+                return new ConditionBlock();
+            }
+            return new ConditionBlock
+            {
+                Kind = source.Kind,
+                Name = source.Name,
+                Enabled = source.Enabled,
+                IsExpanded = source.IsExpanded,
+                ConditionFormula = CloneExpression(source.ConditionFormula),
+                ReturnMode = source.ReturnMode,
+                FixedValue = source.FixedValue,
+                FixedBoolean = source.FixedBoolean,
+                ReturnFormula = CloneExpression(source.ReturnFormula),
+                Children = (source.Children ?? new List<ConditionBlock>())
+                    .Where(child => child != null).Select(CloneConditionBlock).ToList()
+            };
+        }
+
+        private void AddBlockAtSelection(ConditionalValue setting, string settingName,
+            bool isBoolean, Panel rootPanel, ConditionBlock block)
+        {
+            Panel targetPanel = rootPanel;
+            List<ConditionBlock> targetSiblings = setting.Blocks;
+            int insertIndex = targetSiblings.Count;
+
+            if (ReferenceEquals(_selectedBlockSetting, setting) && _selectedBlock != null)
+            {
+                if (_selectedBlock.Kind == ConditionBlockKind.Conditional)
+                {
+                    targetSiblings = _selectedBlock.Children;
+                    if (_blockChildrenPanels.TryGetValue(_selectedBlock, out Panel childrenPanel))
+                    {
+                        targetPanel = childrenPanel;
+                    }
+                    insertIndex = targetSiblings.Count;
+                }
+                else if (_selectedBlockSiblings != null && _selectedBlockPanel != null)
+                {
+                    targetPanel = _selectedBlockPanel;
+                    targetSiblings = _selectedBlockSiblings;
+                    int selectedIndex = targetSiblings.IndexOf(_selectedBlock);
+                    insertIndex = selectedIndex < 0 ? targetSiblings.Count : selectedIndex + 1;
+                }
+            }
+
+            if (targetSiblings == null)
+            {
+                targetSiblings = new List<ConditionBlock>();
+                setting.Blocks = targetSiblings;
+            }
+            insertIndex = Math.Max(0, Math.Min(insertIndex, targetSiblings.Count));
+            targetSiblings.Insert(insertIndex, block);
+            AddConditionBlockEditor(targetPanel, settingName, setting, targetSiblings, block, isBoolean);
+            if (_selectedBlockBorder != null && !ReferenceEquals(targetSiblings, _selectedBlock.Children))
+            {
+                MoveLastVisualChildAfter(targetPanel, _selectedBlockBorder);
+            }
+        }
+
+        private void AddConditionBlockAtSelection(ConditionalValue setting, string settingName,
+            bool isBoolean, Panel rootPanel, ConditionBlock block)
+        {
+            Panel targetPanel = rootPanel;
+            List<ConditionBlock> targetSiblings = setting.Blocks;
+            ConditionBlock targetParent = null;
+            int insertIndex = targetSiblings.Count;
+
+            if (ReferenceEquals(_selectedBlockSetting, setting) && _selectedBlock != null)
+            {
+                if (_selectedBlock.Kind == ConditionBlockKind.Conditional)
+                {
+                    targetParent = _selectedBlock;
+                    targetPanel = _blockChildrenPanels.TryGetValue(targetParent, out Panel childPanel)
+                        ? childPanel
+                        : rootPanel;
+                    targetSiblings = targetParent.Children;
+                    insertIndex = targetSiblings.Count;
+                }
+                else if (_selectedBlockSiblings != null && _selectedBlockPanel != null)
+                {
+                    targetPanel = _selectedBlockPanel;
+                    targetSiblings = _selectedBlockSiblings;
+                    int selectedIndex = targetSiblings.IndexOf(_selectedBlock);
+                    insertIndex = selectedIndex < 0 ? targetSiblings.Count : selectedIndex + 1;
+                }
+            }
+
+            if (targetSiblings == null)
+            {
+                targetSiblings = new List<ConditionBlock>();
+                if (targetParent != null)
+                {
+                    targetParent.Children = targetSiblings;
+                }
+                else
+                {
+                    setting.Blocks = targetSiblings;
+                }
+            }
+
+            insertIndex = Math.Max(0, Math.Min(insertIndex, targetSiblings.Count));
+            targetSiblings.Insert(insertIndex, block);
+            AddConditionBlockEditor(targetPanel, settingName, setting, targetSiblings, block, isBoolean);
+
+            if (_selectedBlockBorder != null && targetParent == null)
+            {
+                MoveLastVisualChildAfter(targetPanel, _selectedBlockBorder);
+            }
+        }
+
+        private static void MoveLastVisualChildAfter(Panel panel, UIElement reference)
+        {
+            if (panel == null || reference == null || panel.Children.Count < 2)
+            {
+                return;
+            }
+            int lastIndex = panel.Children.Count - 1;
+            UIElement child = panel.Children[lastIndex];
+            panel.Children.RemoveAt(lastIndex);
+            int referenceIndex = panel.Children.IndexOf(reference);
+            panel.Children.Insert(referenceIndex < 0 ? panel.Children.Count : referenceIndex + 1, child);
+        }
+
+        private void AddConditionBlockEditor(Panel parent, string settingName, ConditionalValue setting,
+            List<ConditionBlock> siblings, ConditionBlock block, bool isBoolean)
+        {
+            if (parent == null || siblings == null || block == null)
+            {
+                return;
+            }
+
+            var card = new Border
+            {
+                Background = new SolidColorBrush(Color.FromRgb(46, 46, 46)),
+                BorderBrush = new SolidColorBrush(Color.FromRgb(82, 82, 82)),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(5),
+                Padding = new Thickness(8),
+                Margin = new Thickness(0, 0, 0, 6),
+                Tag = block,
+                AllowDrop = true
+            };
+
+            var root = new StackPanel();
+            var title = new Grid { MinHeight = 34 };
+            title.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(28) });
+            title.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(30) });
+            title.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 140 });
+            title.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            title.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(28) });
+
+            var handle = new TextBlock
+            {
+                Text = "⠿",
+                FontSize = 18,
+                Cursor = Cursors.SizeAll,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+                ToolTip = SLoc.GetValue("BDHEnhancedControls_ReorderBlock", "Drag to reorder this block")
+            };
+            Point dragStart = new Point();
+            handle.PreviewMouseLeftButtonDown += (sender, args) =>
+            {
+                dragStart = args.GetPosition(handle);
+                handle.CaptureMouse();
+                args.Handled = true;
+            };
+            handle.PreviewMouseMove += (sender, args) =>
+            {
+                if (!handle.IsMouseCaptured || args.LeftButton != MouseButtonState.Pressed)
+                {
+                    return;
+                }
+                Point point = args.GetPosition(handle);
+                if (Math.Abs(point.X - dragStart.X) < SystemParameters.MinimumHorizontalDragDistance &&
+                    Math.Abs(point.Y - dragStart.Y) < SystemParameters.MinimumVerticalDragDistance)
+                {
+                    return;
+                }
+                handle.ReleaseMouseCapture();
+                string token = RegisterConditionBlockPayload(
+                    new ConditionBlockDragPayload(block, siblings, parent, card, setting));
+                var data = new DataObject();
+                data.SetData(DataFormats.StringFormat, token, false);
+                try
+                {
+                    DragDrop.DoDragDrop(handle, data, DragDropEffects.Move);
+                }
+                finally
+                {
+                    ReleaseConditionBlockPayload(token);
+                }
+                args.Handled = true;
+            };
+            handle.PreviewMouseLeftButtonUp += (sender, args) => handle.ReleaseMouseCapture();
+            Grid.SetColumn(handle, 0);
+            title.Children.Add(handle);
+
+            var enabled = new SHToggleCheckbox
+            {
+                IsChecked = block.Enabled,
+                VerticalAlignment = VerticalAlignment.Center,
+                ToolTip = SLoc.GetValue("BDHEnhancedControls_BlockEnabled", "Block enabled")
+            };
+            enabled.Checked += (sender, args) => block.Enabled = true;
+            enabled.Unchecked += (sender, args) => block.Enabled = false;
+            Grid.SetColumn(enabled, 1);
+            title.Children.Add(enabled);
+
+            var titleText = new TextBlock
+            {
+                Text = block.Name,
+                FontWeight = FontWeights.SemiBold,
+                VerticalAlignment = VerticalAlignment.Center,
+                TextTrimming = TextTrimming.CharacterEllipsis
+            };
+            var nameEditor = new TextBox
+            {
+                Text = block.Name,
+                Visibility = Visibility.Collapsed,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            nameEditor.TextChanged += (sender, args) =>
+            {
+                block.Name = nameEditor.Text;
+                titleText.Text = nameEditor.Text;
+            };
+            Grid.SetColumn(titleText, 2);
+            Grid.SetColumn(nameEditor, 2);
+            title.Children.Add(titleText);
+            title.Children.Add(nameEditor);
+
+            var actions = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                Visibility = Visibility.Collapsed,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            var rename = new SHButtonChromeless
+            {
+                Content = new SHMaterialIconContentControl { Kind = PackIconMaterialKind.PencilOutline, IconSize = 16 },
+                ToolTip = SLoc.GetValue("BDHEnhancedControls_Rename", "Rename")
+            };
+            rename.Click += (sender, args) =>
+            {
+                titleText.Visibility = Visibility.Collapsed;
+                nameEditor.Visibility = Visibility.Visible;
+                nameEditor.Focus();
+                nameEditor.SelectAll();
+            };
+            nameEditor.LostKeyboardFocus += (sender, args) =>
+            {
+                nameEditor.Visibility = Visibility.Collapsed;
+                titleText.Visibility = Visibility.Visible;
+            };
+
+            var duplicate = new SHButtonChromeless
+            {
+                Content = new SHMaterialIconContentControl { Kind = PackIconMaterialKind.ContentDuplicate, IconSize = 16 },
+                ToolTip = SLoc.GetValue("BDHEnhancedControls_Duplicate", "Duplicate")
+            };
+            duplicate.Click += (sender, args) =>
+            {
+                var copy = CloneConditionBlock(block);
+                copy.Name = block.Name + " copy";
+                int index = siblings.IndexOf(block);
+                siblings.Insert(index < 0 ? siblings.Count : index + 1, copy);
+                AddConditionBlockEditor(parent, settingName, setting, siblings, copy, isBoolean);
+                MoveLastVisualChildAfter(parent, card);
+            };
+
+            var delete = new SHButtonChromeless
+            {
+                Content = new SHMaterialIconContentControl { Kind = PackIconMaterialKind.DeleteOutline, IconSize = 16 },
+                ToolTip = SLoc.GetValue("BDHEnhancedControls_Delete", "Delete")
+            };
+            delete.Click += (sender, args) =>
+            {
+                siblings.Remove(block);
+                _blockChildrenPanels.Remove(block);
+                parent.Children.Remove(card);
+                if (ReferenceEquals(_selectedBlock, block))
+                {
+                    ClearConditionBlockSelection();
                 }
             };
-            
-            conditionsSection.Children.Add(conditionsPanel);
-            conditionActions.Children.Add(addConditionButton);
-            conditionsSection.Children.Add(conditionActions);
+
+            actions.Children.Add(rename);
+            actions.Children.Add(duplicate);
+            actions.Children.Add(delete);
+            Grid.SetColumn(actions, 3);
+            title.Children.Add(actions);
+
+            SHExpander expander = null;
+            if (block.Kind == ConditionBlockKind.Conditional)
+            {
+                expander = new SHExpander
+                {
+                    Header = string.Empty,
+                    Width = 24,
+                    Height = 18,
+                    HorizontalAlignment = HorizontalAlignment.Right,
+                    VerticalAlignment = VerticalAlignment.Center,
+                    HeaderPadding = new Thickness(0),
+                    ToggleButtonMargin = new Thickness(0),
+                    ExpanderMargin = new Thickness(0),
+                    ExpandedBottomSpacer = 0
+                };
+                expander.SetBinding(Expander.IsExpandedProperty, new Binding("IsExpanded")
+                {
+                    Source = block,
+                    Mode = BindingMode.TwoWay
+                });
+                Grid.SetColumn(expander, 4);
+                title.Children.Add(expander);
+            }
+
+            title.MouseEnter += (sender, args) => actions.Visibility = Visibility.Visible;
+            title.MouseLeave += (sender, args) => actions.Visibility = Visibility.Collapsed;
+            root.Children.Add(title);
+
+            var formulaArea = new Grid { Margin = new Thickness(28, 4, 8, 4) };
+            formulaArea.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 160 });
+            formulaArea.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(120) });
+            var formula = new FormulaPicker
+            {
+                Expression = block.Kind == ConditionBlockKind.Conditional ? block.ConditionFormula : block.ReturnFormula,
+                NCalcEngine = _formulaEngine,
+                EditPropertyName = settingName + (block.Kind == ConditionBlockKind.Conditional ? "_BlockCondition" : "_BlockReturn"),
+                MinHeight = 30,
+                MaxHeight = 90,
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            Grid.SetColumn(formula, 0);
+            formulaArea.Children.Add(formula);
+            var interpreter = CreateInterpreterPicker(() =>
+                block.Kind == ConditionBlockKind.Conditional ? block.ConditionFormula : block.ReturnFormula);
+            Grid.SetColumn(interpreter, 1);
+            formulaArea.Children.Add(interpreter);
+
+            if (block.Kind == ConditionBlockKind.Conditional)
+            {
+                DependencyPropertyDescriptor.FromProperty(FormulaPickerBase.ExpressionProperty, typeof(FormulaPicker))
+                    .AddValueChanged(formula, (sender, args) => block.ConditionFormula = formula.Expression);
+                root.Children.Add(formulaArea);
+
+                var childrenPanel = new StackPanel
+                {
+                    Background = Brushes.Transparent,
+                    MinHeight = 26,
+                    Margin = new Thickness(20, 4, 0, 0)
+                };
+                _blockChildrenPanels[block] = childrenPanel;
+                childrenPanel.SetBinding(UIElement.VisibilityProperty, new Binding("IsExpanded")
+                {
+                    Source = expander,
+                    Converter = new BooleanToVisibilityConverter()
+                });
+                foreach (ConditionBlock child in block.Children ?? new List<ConditionBlock>())
+                {
+                    AddConditionBlockEditor(childrenPanel, settingName, setting, block.Children, child, isBoolean);
+                }
+                AttachConditionBlockPanelDrop(childrenPanel, setting, block.Children, block);
+                root.Children.Add(childrenPanel);
+            }
+            else
+            {
+                var valueType = new ComboBox { MinWidth = 112, Height = 30, Margin = new Thickness(0, 0, 8, 0) };
+                valueType.Items.Add(SLoc.GetValue("BDHEnhancedControls_FixedValue", "Fixed value"));
+                valueType.Items.Add(SLoc.GetValue("BDHEnhancedControls_ValueFormula", "Formula"));
+                valueType.SelectedIndex = (int)block.ReturnMode;
+                Grid.SetColumn(valueType, 0);
+                Grid.SetColumn(formulaArea, 1);
+                var leafRow = new Grid { Margin = new Thickness(28, 4, 8, 4) };
+                leafRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(140) });
+                leafRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 180 });
+                Grid.SetColumn(valueType, 0);
+                leafRow.Children.Add(valueType);
+
+                UIElement fixedEditor;
+                if (isBoolean)
+                {
+                    var check = new CheckBox
+                    {
+                        IsChecked = block.FixedBoolean,
+                        VerticalAlignment = VerticalAlignment.Center
+                    };
+                    check.Checked += (sender, args) => block.FixedBoolean = true;
+                    check.Unchecked += (sender, args) => block.FixedBoolean = false;
+                    fixedEditor = check;
+                }
+                else
+                {
+                    var numeric = new NumericUpDown
+                    {
+                        Value = block.FixedValue,
+                        Minimum = MinimumSetting,
+                        Maximum = MaximumSetting,
+                        Interval = AdjustmentStep,
+                        StringFormat = "F0",
+                        MinWidth = 180
+                    };
+                    numeric.ValueChanged += (sender, args) =>
+                    {
+                        if (args.NewValue.HasValue)
+                        {
+                            block.FixedValue = Clamp((int)Math.Round(args.NewValue.Value, MidpointRounding.AwayFromZero));
+                        }
+                    };
+                    fixedEditor = numeric;
+                }
+                Grid.SetColumn(fixedEditor, 1);
+                leafRow.Children.Add(fixedEditor);
+                Grid.SetColumn(formulaArea, 1);
+                leafRow.Children.Add(formulaArea);
+
+                Action updateMode = () =>
+                {
+                    bool fixedMode = block.ReturnMode == ReturnValueMode.Fixed;
+                    fixedEditor.Visibility = fixedMode ? Visibility.Visible : Visibility.Collapsed;
+                    formulaArea.Visibility = fixedMode ? Visibility.Collapsed : Visibility.Visible;
+                };
+                valueType.SelectionChanged += (sender, args) =>
+                {
+                    if (valueType.SelectedIndex >= 0)
+                    {
+                        block.ReturnMode = (ReturnValueMode)valueType.SelectedIndex;
+                        updateMode();
+                    }
+                };
+                DependencyPropertyDescriptor.FromProperty(FormulaPickerBase.ExpressionProperty, typeof(FormulaPicker))
+                    .AddValueChanged(formula, (sender, args) => block.ReturnFormula = formula.Expression);
+                updateMode();
+                root.Children.Add(leafRow);
+            }
+
+            card.PreviewMouseLeftButtonDown += (sender, args) =>
+            {
+                SelectConditionBlock(setting, siblings, parent, block, card);
+                args.Handled = true;
+            };
+            card.AllowDrop = true;
+            card.PreviewDragOver += (sender, args) =>
+            {
+                ConditionBlockDragPayload payload = ResolveConditionBlockPayload(args.Data);
+                if (payload == null || ReferenceEquals(payload.Block, block))
+                {
+                    args.Effects = DragDropEffects.None;
+                }
+                else
+                {
+                    bool into = block.Kind == ConditionBlockKind.Conditional && IsDropInside(card, args.GetPosition(card).Y);
+                    args.Effects = into && ContainsConditionBlock(payload.Block, block)
+                        ? DragDropEffects.None
+                        : DragDropEffects.Move;
+                }
+                args.Handled = true;
+            };
+            card.PreviewDrop += (sender, args) =>
+            {
+                ConditionBlockDragPayload payload = ResolveConditionBlockPayload(args.Data);
+                if (payload == null || ReferenceEquals(payload.Block, block))
+                {
+                    args.Effects = DragDropEffects.None;
+                }
+                else if (block.Kind == ConditionBlockKind.Conditional && IsDropInside(card, args.GetPosition(card).Y))
+                {
+                    Panel childrenPanel = _blockChildrenPanels[block];
+                    args.Effects = ContainsConditionBlock(payload.Block, block)
+                        ? DragDropEffects.None
+                        : MoveConditionBlock(payload, childrenPanel, block.Children, null, false)
+                            ? DragDropEffects.Move : DragDropEffects.None;
+                }
+                else
+                {
+                    bool after = args.GetPosition(card).Y >= card.ActualHeight / 2;
+                    args.Effects = MoveConditionBlock(payload, parent, siblings, card, after)
+                        ? DragDropEffects.Move : DragDropEffects.None;
+                }
+                args.Handled = true;
+            };
+
+            card.Child = root;
+            parent.Children.Add(card);
+        }
+
+        private static ComboBox CreateInterpreterPicker(Func<ExpressionValue> expressionProvider)
+        {
+            var picker = new ComboBox { Width = 120, Height = 30, Margin = new Thickness(8, 0, 0, 0) };
+            picker.Items.Add("NCalc");
+            picker.Items.Add("JavaScript");
+            ExpressionValue expression = expressionProvider();
+            picker.SelectedIndex = expression != null && expression.Interpreter == Interpreter.Javascript ? 1 : 0;
+            picker.SelectionChanged += (sender, args) =>
+            {
+                ExpressionValue currentExpression = expressionProvider();
+                if (currentExpression != null && picker.SelectedIndex >= 0)
+                {
+                    currentExpression.Interpreter = picker.SelectedIndex == 1 ? Interpreter.Javascript : Interpreter.NCalc;
+                }
+            };
+            return picker;
+        }
+
+        private static bool IsDropInside(FrameworkElement element, double y)
+        {
+            return y >= element.ActualHeight * 0.25 && y <= element.ActualHeight * 0.75;
+        }
+
+        private static bool ContainsConditionBlock(ConditionBlock ancestor, ConditionBlock candidate)
+        {
+            if (ancestor == null || candidate == null)
+            {
+                return false;
+            }
+            if (ReferenceEquals(ancestor, candidate))
+            {
+                return true;
+            }
+            return (ancestor.Children ?? new List<ConditionBlock>())
+                .Any(child => ContainsConditionBlock(child, candidate));
+        }
+
+        private static string RegisterConditionBlockPayload(ConditionBlockDragPayload payload)
+        {
+            string token = Guid.NewGuid().ToString("N");
+            lock (ConditionBlockDragLock)
+            {
+                ConditionBlockDragPayloads[token] = payload;
+            }
+            return token;
+        }
+
+        private static void ReleaseConditionBlockPayload(string token)
+        {
+            if (string.IsNullOrEmpty(token))
+            {
+                return;
+            }
+            lock (ConditionBlockDragLock)
+            {
+                ConditionBlockDragPayloads.Remove(token);
+            }
+        }
+
+        private static ConditionBlockDragPayload ResolveConditionBlockPayload(IDataObject data)
+        {
+            if (data == null || !data.GetDataPresent(DataFormats.StringFormat, false))
+            {
+                return null;
+            }
+            string token = data.GetData(DataFormats.StringFormat, false) as string;
+            if (string.IsNullOrEmpty(token))
+            {
+                return null;
+            }
+            lock (ConditionBlockDragLock)
+            {
+                return ConditionBlockDragPayloads.TryGetValue(token, out ConditionBlockDragPayload payload)
+                    ? payload : null;
+            }
+        }
+
+        private static void AttachConditionBlockPanelDrop(Panel panel, ConditionalValue setting,
+            List<ConditionBlock> siblings, ConditionBlock parentBlock = null)
+        {
+            panel.AllowDrop = true;
+            panel.Background = Brushes.Transparent;
+            panel.MinHeight = 24;
+            panel.DragOver += (sender, args) =>
+            {
+                ConditionBlockDragPayload payload = ResolveConditionBlockPayload(args.Data);
+                bool cycle = parentBlock != null && payload != null && ContainsConditionBlock(payload.Block, parentBlock);
+                args.Effects = payload != null && !cycle ? DragDropEffects.Move : DragDropEffects.None;
+                args.Handled = true;
+            };
+            panel.Drop += (sender, args) =>
+            {
+                ConditionBlockDragPayload payload = ResolveConditionBlockPayload(args.Data);
+                bool cycle = parentBlock != null && payload != null && ContainsConditionBlock(payload.Block, parentBlock);
+                args.Effects = payload != null && !cycle &&
+                    MoveConditionBlock(payload, panel, siblings, null, false)
+                    ? DragDropEffects.Move : DragDropEffects.None;
+                args.Handled = true;
+            };
+        }
+
+        private static bool MoveConditionBlock(ConditionBlockDragPayload payload, Panel targetPanel,
+            List<ConditionBlock> targetSiblings, Border target, bool afterTarget)
+        {
+            if (payload == null || payload.Block == null || payload.Border == null ||
+                payload.SourceSiblings == null || targetPanel == null || targetSiblings == null ||
+                !payload.SourceSiblings.Contains(payload.Block) || ReferenceEquals(payload.Block, target?.Tag))
+            {
+                return false;
+            }
+
+            int targetIndex = target == null ? targetSiblings.Count : targetSiblings.IndexOf(target.Tag as ConditionBlock);
+            if (targetIndex < 0)
+            {
+                targetIndex = targetSiblings.Count;
+            }
+            else if (afterTarget)
+            {
+                targetIndex++;
+            }
+            int oldIndex = payload.SourceSiblings.IndexOf(payload.Block);
+            bool sameSiblings = ReferenceEquals(payload.SourceSiblings, targetSiblings);
+            payload.SourceSiblings.Remove(payload.Block);
+            if (sameSiblings && oldIndex < targetIndex)
+            {
+                targetIndex--;
+            }
+            targetIndex = Math.Max(0, Math.Min(targetIndex, targetSiblings.Count));
+            targetSiblings.Insert(targetIndex, payload.Block);
+
+            Panel sourcePanel = payload.SourcePanel;
+            int visualIndex = target == null ? targetPanel.Children.Count : targetPanel.Children.IndexOf(target) + (afterTarget ? 1 : 0);
+            if (sourcePanel == targetPanel)
+            {
+                int sourceVisualIndex = targetPanel.Children.IndexOf(payload.Border);
+                if (sourceVisualIndex >= 0 && sourceVisualIndex < visualIndex)
+                {
+                    visualIndex--;
+                }
+            }
+            sourcePanel?.Children.Remove(payload.Border);
+            visualIndex = Math.Max(0, Math.Min(visualIndex, targetPanel.Children.Count));
+            targetPanel.Children.Insert(visualIndex, payload.Border);
+            return true;
         }
 
         private static Grid CreateConditionRow()
@@ -1437,48 +2133,6 @@ namespace User.BDHEnhancedControls
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2, GridUnitType.Star), MinWidth = 0 });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(40) });
             return row;
-        }
-
-        private static string RegisterDragPayload(object payload)
-        {
-            string token = Guid.NewGuid().ToString("N");
-            lock (DragPayloadLock)
-            {
-                DragPayloads[token] = payload;
-            }
-            return token;
-        }
-
-        private static T ResolveDragPayload<T>(IDataObject data) where T : class
-        {
-            if (data == null || !data.GetDataPresent(DataFormats.StringFormat, false))
-            {
-                return null;
-            }
-
-            string token = data.GetData(DataFormats.StringFormat, false) as string;
-            if (string.IsNullOrEmpty(token))
-            {
-                return null;
-            }
-
-            lock (DragPayloadLock)
-            {
-                return DragPayloads.TryGetValue(token, out object payload) ? payload as T : null;
-            }
-        }
-
-        private static void ReleaseDragPayload(string token)
-        {
-            if (string.IsNullOrEmpty(token))
-            {
-                return;
-            }
-
-            lock (DragPayloadLock)
-            {
-                DragPayloads.Remove(token);
-            }
         }
 
         private void AddConditionEditor(Panel parent, string settingName, ConditionalValue setting, Condition condition, bool isBoolean)
@@ -1521,17 +2175,7 @@ namespace User.BDHEnhancedControls
                 }
 
                 dragHandle.ReleaseMouseCapture();
-                string token = RegisterDragPayload(conditionRow);
-                var data = new DataObject();
-                data.SetData(DataFormats.StringFormat, token, false);
-                try
-                {
-                    DragDrop.DoDragDrop(dragHandle, data, DragDropEffects.Move);
-                }
-                finally
-                {
-                    ReleaseDragPayload(token);
-                }
+                DragDrop.DoDragDrop(dragHandle, new DataObject(ConditionDragFormat, conditionRow), DragDropEffects.Move);
                 args.Handled = true;
             };
             dragHandle.PreviewMouseLeftButtonUp += (sender, args) => dragHandle.ReleaseMouseCapture();
@@ -1548,7 +2192,7 @@ namespace User.BDHEnhancedControls
             Panel.SetZIndex(dropIndicator, 1);
             conditionRow.PreviewDragOver += (sender, args) =>
             {
-                var source = ResolveDragPayload<Grid>(args.Data);
+                var source = args.Data.GetData(ConditionDragFormat, false) as Grid;
                 if (source == null || !parent.Children.Contains(source))
                 {
                     dropIndicator.Visibility = Visibility.Collapsed;
@@ -1568,7 +2212,7 @@ namespace User.BDHEnhancedControls
             conditionRow.PreviewDrop += (sender, args) =>
             {
                 dropIndicator.Visibility = Visibility.Collapsed;
-                var source = ResolveDragPayload<Grid>(args.Data);
+                var source = args.Data.GetData(ConditionDragFormat, false) as Grid;
                 bool afterTarget = args.GetPosition(conditionRow).Y >= conditionRow.ActualHeight / 2;
                 lock (_hapticsLock)
                 {
@@ -1795,26 +2439,13 @@ namespace User.BDHEnhancedControls
             }
 
             setting.ActiveCondition = null;
-            foreach (var condition in setting.Conditions)
+            setting.ActiveBlock = null;
+            setting.MigrateLegacyConditions();
+            if (TryEvaluateBlocks(name, setting, setting.Blocks, false, out object result) &&
+                TryNumericValue(result, out double number))
             {
-                if (!condition.Enabled)
-                    continue;
-
-                if (EvaluateConditionTest(name, condition))
-                {
-                    object result = EvaluateFormula(name, condition.ValueFormula);
-                    if (TryNumericValue(result, out double number))
-                    {
-                        setting.ActiveCondition = condition;
-                        setting.ErrorReported = false;
-                        return (int)Math.Round(Math.Max(MinimumSetting, Math.Min(MaximumSetting, number)),
-                            MidpointRounding.AwayFromZero);
-                    }
-                    else
-                    {
-                        ReportFormulaError(name, condition, "value formula expected a finite number");
-                    }
-                }
+                setting.ErrorReported = false;
+                return Clamp((int)Math.Round(number, MidpointRounding.AwayFromZero));
             }
 
             return setting.DefaultValue;
@@ -1828,34 +2459,98 @@ namespace User.BDHEnhancedControls
             }
 
             setting.ActiveCondition = null;
-            foreach (var condition in setting.Conditions)
+            setting.ActiveBlock = null;
+            setting.MigrateLegacyConditions();
+            if (TryEvaluateBlocks(name, setting, setting.Blocks, true, out object result))
             {
-                if (!condition.Enabled)
-                    continue;
-
-                if (EvaluateConditionTest(name, condition))
+                if (result is bool boolean)
                 {
-                    object result = EvaluateFormula(name, condition.ValueFormula);
-                    if (result is bool boolean)
-                    {
-                        setting.ActiveCondition = condition;
-                        setting.ErrorReported = false;
-                        return boolean;
-                    }
-                    else if (TryNumericValue(result, out double number) && (number == 0 || number == 1))
-                    {
-                        setting.ActiveCondition = condition;
-                        setting.ErrorReported = false;
-                        return number == 1;
-                    }
-                    else
-                    {
-                        ReportFormulaError(name, condition, "value formula expected true, false, 1 or 0");
-                    }
+                    setting.ErrorReported = false;
+                    return boolean;
+                }
+                if (TryNumericValue(result, out double number) && (number == 0 || number == 1))
+                {
+                    setting.ErrorReported = false;
+                    return number == 1;
                 }
             }
 
             return setting.DefaultBoolean;
+        }
+
+        private bool TryEvaluateBlocks(string name, ConditionalValue setting,
+            IEnumerable<ConditionBlock> blocks, bool expectsBoolean, out object value)
+        {
+            value = null;
+            foreach (ConditionBlock block in blocks ?? Enumerable.Empty<ConditionBlock>())
+            {
+                if (block == null || !block.Enabled)
+                {
+                    continue;
+                }
+
+                if (block.Kind == ConditionBlockKind.Conditional)
+                {
+                    object predicate = EvaluateFormula(name, block.ConditionFormula);
+                    bool matches = predicate is bool predicateBoolean
+                        ? predicateBoolean
+                        : TryNumericValue(predicate, out double predicateNumber) && predicateNumber == 1;
+                    if (!matches)
+                    {
+                        continue;
+                    }
+
+                    if (TryEvaluateBlocks(name, setting, block.Children, expectsBoolean, out value))
+                    {
+                        return true;
+                    }
+                    continue;
+                }
+
+                if (expectsBoolean && block.ReturnMode == ReturnValueMode.Fixed)
+                {
+                    value = block.FixedBoolean;
+                    setting.ActiveBlock = block;
+                    return true;
+                }
+                if (!expectsBoolean && block.ReturnMode == ReturnValueMode.Fixed)
+                {
+                    value = Clamp(block.FixedValue);
+                    setting.ActiveBlock = block;
+                    return true;
+                }
+
+                object result = EvaluateFormula(name, block.ReturnFormula);
+                if (expectsBoolean)
+                {
+                    if (result is bool resultBoolean)
+                    {
+                        value = resultBoolean;
+                        setting.ActiveBlock = block;
+                        return true;
+                    }
+                    if (TryNumericValue(result, out double booleanNumber) &&
+                        (booleanNumber == 0 || booleanNumber == 1))
+                    {
+                        value = booleanNumber == 1;
+                        setting.ActiveBlock = block;
+                        return true;
+                    }
+                    ReportFormulaError(name, block, "return formula expected true, false, 1 or 0");
+                }
+                else if (TryNumericValue(result, out double numericValue))
+                {
+                    value = Clamp((int)Math.Round(numericValue, MidpointRounding.AwayFromZero));
+                    setting.ActiveBlock = block;
+                    return true;
+                }
+                else
+                {
+                    ReportFormulaError(name, block, "return formula expected a finite number");
+                }
+            }
+
+            return false;
         }
 
         private bool EvaluateConditionTest(string name, Condition condition)
@@ -1924,6 +2619,17 @@ namespace User.BDHEnhancedControls
             }
         }
 
+        private static void ReportFormulaError(string name, ConditionBlock block, string reason)
+        {
+            if (!block.ErrorReported)
+            {
+                SimHub.Logging.Current.Error(
+                    "BDH Active Shifter – Enhanced Controls: invalid block formula for " + name +
+                    " (" + block.Name + "): " + reason + ".");
+                block.ErrorReported = true;
+            }
+        }
+
         private static void ReportFormulaError(string name, DynamicValue setting, string reason)
         {
             if (!setting.ErrorReported)
@@ -1936,7 +2642,45 @@ namespace User.BDHEnhancedControls
 
         private static bool HasConditions(ConditionalValue setting)
         {
-            return setting.Conditions != null && setting.Conditions.Count > 0;
+            if (setting == null)
+            {
+                return false;
+            }
+            return (setting.Blocks != null && setting.Blocks.Any(HasReturnValue)) ||
+                (setting.Conditions != null && setting.Conditions.Count > 0);
+        }
+
+        private static bool HasReturnValue(ConditionBlock block)
+        {
+            if (block == null || !block.Enabled)
+            {
+                return false;
+            }
+            if (block.Kind == ConditionBlockKind.ReturnValue)
+            {
+                return true;
+            }
+            return block.Children != null && block.Children.Any(HasReturnValue);
+        }
+
+        private static List<ConditionBlock> CloneConditionBlocks(IEnumerable<ConditionBlock> blocks)
+        {
+            return (blocks ?? Enumerable.Empty<ConditionBlock>())
+                .Where(block => block != null)
+                .Select(block => new ConditionBlock
+                {
+                    Id = string.IsNullOrEmpty(block.Id) ? Guid.NewGuid().ToString("N") : block.Id,
+                    Kind = block.Kind,
+                    Name = block.Name,
+                    Enabled = block.Enabled,
+                    IsExpanded = block.IsExpanded,
+                    ConditionFormula = block.ConditionFormula,
+                    ReturnMode = block.ReturnMode,
+                    FixedValue = block.FixedValue,
+                    FixedBoolean = block.FixedBoolean,
+                    ReturnFormula = block.ReturnFormula,
+                    Children = CloneConditionBlocks(block.Children)
+                }).ToList();
         }
 
         private static string ProfilesDirectory =>
@@ -2148,6 +2892,8 @@ namespace User.BDHEnhancedControls
                     target.DefaultBoolean = source.DefaultBoolean;
                     target.Conditions = (source.Conditions ?? new List<Condition>())
                         .Where(condition => condition != null).ToList();
+                    target.Blocks = CloneConditionBlocks(source.Blocks);
+                    target.MigrateLegacyConditions();
                     target.ActiveCondition = null;
 
                     bool dynamic = source.AutoUpdateEnabled && HasConditions(target);
@@ -2616,6 +3362,7 @@ namespace User.BDHEnhancedControls
                 {
                     Values.Add(name, new ConditionalValue());
                 }
+                Values[name].MigrateLegacyConditions();
             }
         }
     }
@@ -2625,12 +3372,94 @@ namespace User.BDHEnhancedControls
         public int DefaultValue { get; set; } = 0;
         public bool DefaultBoolean { get; set; } = false;
         public List<Condition> Conditions { get; set; } = new List<Condition>();
+        public List<ConditionBlock> Blocks { get; set; } = new List<ConditionBlock>();
         public bool AutoUpdateEnabled { get; set; } = true;
         public bool IsExpanded { get; set; }
         public int? OverrideValue { get; set; }
         public bool? OverrideBoolean { get; set; }
         internal Condition ActiveCondition;
+        internal ConditionBlock ActiveBlock;
         internal bool ErrorReported;
+
+        public void MigrateLegacyConditions()
+        {
+            if (Blocks == null)
+            {
+                Blocks = new List<ConditionBlock>();
+            }
+            if (Blocks.Count > 0 || Conditions == null || Conditions.Count == 0)
+            {
+                return;
+            }
+
+            int index = 1;
+            foreach (Condition legacy in Conditions.Where(condition => condition != null))
+            {
+                var group = new ConditionBlock
+                {
+                    Kind = ConditionBlockKind.Conditional,
+                    Name = "Condition " + index++,
+                    Enabled = legacy.Enabled,
+                    ConditionFormula = legacy.ConditionFormula ?? new ExpressionValue("true", Interpreter.NCalc)
+                };
+                group.Children.Add(new ConditionBlock
+                {
+                    Kind = ConditionBlockKind.ReturnValue,
+                    Name = "Return value",
+                    ReturnMode = ReturnValueMode.Formula,
+                    ReturnFormula = legacy.ValueFormula ?? new ExpressionValue("true", Interpreter.NCalc)
+                });
+                Blocks.Add(group);
+            }
+        }
+
+    }
+
+    public enum ConditionBlockKind
+    {
+        Conditional,
+        ReturnValue
+    }
+
+    public enum ReturnValueMode
+    {
+        Fixed,
+        Formula
+    }
+
+    public sealed class ConditionBlock
+    {
+        public string Id { get; set; } = Guid.NewGuid().ToString("N");
+        public ConditionBlockKind Kind { get; set; }
+        public string Name { get; set; } = "Block";
+        public bool Enabled { get; set; } = true;
+        public bool IsExpanded { get; set; } = true;
+        public ExpressionValue ConditionFormula { get; set; } = new ExpressionValue("true", Interpreter.NCalc);
+        public ReturnValueMode ReturnMode { get; set; } = ReturnValueMode.Fixed;
+        public int FixedValue { get; set; }
+        public bool FixedBoolean { get; set; }
+        public ExpressionValue ReturnFormula { get; set; } = new ExpressionValue("true", Interpreter.NCalc);
+        public List<ConditionBlock> Children { get; set; } = new List<ConditionBlock>();
+        internal bool ErrorReported;
+    }
+
+    public sealed class ConditionBlockDragPayload
+    {
+        public ConditionBlockDragPayload(ConditionBlock block, List<ConditionBlock> sourceSiblings,
+            Panel sourcePanel, Border border, ConditionalValue setting)
+        {
+            Block = block;
+            SourceSiblings = sourceSiblings;
+            SourcePanel = sourcePanel;
+            Border = border;
+            Setting = setting;
+        }
+
+        public ConditionBlock Block { get; private set; }
+        public List<ConditionBlock> SourceSiblings { get; private set; }
+        public Panel SourcePanel { get; private set; }
+        public Border Border { get; private set; }
+        public ConditionalValue Setting { get; private set; }
     }
 
     public sealed class Condition

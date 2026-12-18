@@ -152,10 +152,16 @@ internal static class Program
             "The migrated profile was not initialized or marked for review.");
         Require(File.ReadAllText(legacyPath) == legacy, "Migration modified the legacy profile.");
         Require(state.Values["Spring Strength"].DefaultValue == 640, "Migrated values were not activated.");
+        var migratedBlocks = state.Values["Spring Strength"].Blocks;
         Require(state.Values["Spring Strength"].AutoUpdateEnabled &&
-            state.Values["Spring Strength"].Conditions.Count == 1 &&
-            state.Values["Spring Strength"].Conditions[0].ValueFormula.Expression == "450",
-            "Migration lost the conditional formula or dynamic mode.");
+            migratedBlocks.Count == 1 &&
+            migratedBlocks[0].Kind == ConditionBlockKind.Conditional &&
+            migratedBlocks[0].ConditionFormula.Expression == "true" &&
+            migratedBlocks[0].Children.Count == 1 &&
+            migratedBlocks[0].Children[0].Kind == ConditionBlockKind.ReturnValue &&
+            migratedBlocks[0].Children[0].ReturnFormula.Expression == "450" &&
+            state.Values["Spring Strength"].Conditions.Count == 1,
+            "Migration did not preserve the legacy rule as a conditional group containing a return-value leaf.");
         Require(state.Values["Spring Strength"].IsExpanded && state.BlockOrder[0] == "Spring Strength",
             "Migration changed the interface state.");
 
@@ -183,6 +189,74 @@ internal static class Program
         settings.CurrentProfile = first;
         var engine = typeof(BDHEnhancedControlsPlugin).GetField("_formulaEngine", flags);
         engine.SetValue(plugin, Activator.CreateInstance(engine.FieldType));
+
+        var evaluateNumeric = typeof(BDHEnhancedControlsPlugin).GetMethod("EvaluateConditionalNumeric", flags);
+        var nestedValue = new ConditionalValue { DefaultValue = 123, AutoUpdateEnabled = true };
+        var outerGroup = new ConditionBlock
+        {
+            Kind = ConditionBlockKind.Conditional,
+            ConditionFormula = new ExpressionValue("true", Interpreter.NCalc)
+        };
+        var innerGroup = new ConditionBlock
+        {
+            Kind = ConditionBlockKind.Conditional,
+            ConditionFormula = new ExpressionValue("true", Interpreter.NCalc)
+        };
+        innerGroup.Children.Add(new ConditionBlock
+        {
+            Kind = ConditionBlockKind.ReturnValue,
+            ReturnMode = ReturnValueMode.Fixed,
+            FixedValue = 321
+        });
+        outerGroup.Children.Add(innerGroup);
+        nestedValue.Blocks.Add(outerGroup);
+        Require((int)evaluateNumeric.Invoke(plugin, new object[] { "Spring Strength", nestedValue }) == 321,
+            "Nested conditional groups did not return a fixed numeric leaf.");
+
+        var formulaLeaf = new ConditionBlock
+        {
+            Kind = ConditionBlockKind.ReturnValue,
+            ReturnMode = ReturnValueMode.Formula,
+            ReturnFormula = new ExpressionValue("450", Interpreter.NCalc)
+        };
+        nestedValue.Blocks.Clear();
+        nestedValue.Blocks.Add(formulaLeaf);
+        Require((int)evaluateNumeric.Invoke(plugin, new object[] { "Spring Strength", nestedValue }) == 450,
+            "An NCalc return-value leaf did not evaluate.");
+        formulaLeaf.ReturnFormula = new ExpressionValue("return 525;", Interpreter.Javascript);
+        Require(formulaLeaf.ReturnFormula.Interpreter == Interpreter.Javascript,
+            "The JavaScript interpreter selection was not retained by the return-value model.");
+        formulaLeaf.ReturnFormula = new ExpressionValue("450", Interpreter.NCalc);
+        Require((int)evaluateNumeric.Invoke(plugin, new object[] { "Spring Strength", nestedValue }) == 450,
+            "Restoring NCalc did not restore numeric formula evaluation.");
+
+        var noMatch = new ConditionBlock
+        {
+            Kind = ConditionBlockKind.Conditional,
+            ConditionFormula = new ExpressionValue("false", Interpreter.NCalc)
+        };
+        nestedValue.Blocks.Clear();
+        nestedValue.Blocks.Add(noMatch);
+        Require((int)evaluateNumeric.Invoke(plugin, new object[] { "Spring Strength", nestedValue }) == 123,
+            "A non-matching group did not use the setting fallback.");
+
+        var evaluateBoolean = typeof(BDHEnhancedControlsPlugin).GetMethod("EvaluateConditionalBoolean", flags);
+        var booleanSetting = new ConditionalValue { DefaultBoolean = false, AutoUpdateEnabled = true };
+        var booleanGroup = new ConditionBlock
+        {
+            Kind = ConditionBlockKind.Conditional,
+            ConditionFormula = new ExpressionValue("true", Interpreter.NCalc)
+        };
+        booleanGroup.Children.Add(new ConditionBlock
+        {
+            Kind = ConditionBlockKind.ReturnValue,
+            ReturnMode = ReturnValueMode.Fixed,
+            FixedBoolean = true
+        });
+        booleanSetting.Blocks.Add(booleanGroup);
+        Require((bool)evaluateBoolean.Invoke(plugin, new object[] { "Haptics", booleanSetting }),
+            "A conditional group did not return a fixed boolean leaf.");
+
         deviceType.GetProperty("SpringStrength").SetValue(device, 700);
         typeof(BDHEnhancedControlsPlugin).GetMethod("UpdateDynamicSettings", flags).Invoke(plugin, new[] { device });
         Require((int)deviceType.GetProperty("SpringStrength").GetValue(device) == 450,

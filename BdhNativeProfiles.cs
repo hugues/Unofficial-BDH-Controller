@@ -22,13 +22,27 @@ namespace User.BDHEnhancedControls
                 _values = (JObject)value?.DeepClone();
                 if (_values != null)
                 {
-                    foreach (JProperty entry in _values.Properties())
-                    {
-                        if (entry.Value is JObject setting)
-                        {
-                            setting.Remove("IsExpanded");
-                        }
-                    }
+                    RemoveInterfaceState(_values);
+                }
+            }
+        }
+
+        private static void RemoveInterfaceState(JToken token)
+        {
+            if (token is JObject obj)
+            {
+                obj.Remove("IsExpanded");
+                obj.Remove("BlockOrder");
+                foreach (JProperty property in obj.Properties().ToList())
+                {
+                    RemoveInterfaceState(property.Value);
+                }
+            }
+            else if (token is JArray array)
+            {
+                foreach (JToken item in array)
+                {
+                    RemoveInterfaceState(item);
                 }
             }
         }

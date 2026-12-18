@@ -48,17 +48,20 @@ if ($null -ne $conditionBorder.Background -or
     throw 'Only the bindings section should have a background.'
 }
 $section = $conditionBorder.Child
+$toolbar = $section.Children[0]
 $list = $section.Children[1]
 $actions = $section.Children[2]
-$add = $actions.Children | Where-Object { $_.GetType().Name -eq 'SHButtonSecondary' }
+$addReturn = $toolbar.Children[0]
+$addConditional = $toolbar.Children[1]
 $fallback = $actions.Children | Where-Object { $_.GetType().Name -eq 'NumericUpDown' }
 $fallbackLabel = $actions.Children | Where-Object { $_ -is [System.Windows.Controls.TextBlock] }
-if ($list.GetType().Name -ne 'SHRoundedStackContainer' -or $add.GetType().Name -ne 'SHButtonSecondary') {
-    throw 'The condition list must use SimHub controls.'
+if ($list.GetType().Name -ne 'StackPanel' -or
+    $addReturn.GetType().Name -ne 'SHButtonSecondary' -or
+    $addConditional.GetType().Name -ne 'SHButtonSecondary') {
+    throw 'The block editor must use the shared panel and SimHub add buttons.'
 }
-if ($list.SeparatorThickness -ne 0 -or
-    $add.HorizontalAlignment -ne [System.Windows.HorizontalAlignment]::Left) {
-    throw 'The list separators must not cross rows and the add button must not fill the list.'
+if ($toolbar.HorizontalAlignment -ne [System.Windows.HorizontalAlignment]::Right) {
+    throw 'The Add buttons must be aligned on the right of the editor.'
 }
 function Assert-ActionLayout($row, $button, $label, $control) {
     if ($null -eq $button -or $null -eq $label -or $null -eq $control -or
@@ -83,20 +86,16 @@ function Assert-ActionLayout($row, $button, $label, $control) {
         }
     }
 }
-Assert-ActionLayout $actions $add $fallbackLabel $fallback
-$fallbackLabel.Text = 'Valeur de repli'
-Assert-ActionLayout $actions $add $fallbackLabel $fallback
 $hapticsParent = New-Object System.Windows.Controls.StackPanel
 $hapticsBindings = New-Object System.Windows.Controls.StackPanel
 $hapticsRefresh = [Activator]::CreateInstance($refreshType)
 $pluginType.GetMethod('AddDynamicEditor', $flags).Invoke($plugin, [object[]]@(
     $hapticsParent.PSObject.BaseObject, 'Haptics', 'Haptics', $true, $read, $true,
     $hapticsRefresh, $hapticsBindings.PSObject.BaseObject)) | Out-Null
-$hapticsActions = $hapticsParent.Children[0].Child.Children[1].Children[0].Children[0].Child.Children[2]
-$hapticsAdd = $hapticsActions.Children | Where-Object { $_.GetType().Name -eq 'SHButtonSecondary' }
+$hapticsSection = $hapticsParent.Children[0].Child.Children[1].Children[0].Children[0].Child
+$hapticsActions = $hapticsSection.Children[2]
 $hapticsLabel = $hapticsActions.Children | Where-Object { $_ -is [System.Windows.Controls.TextBlock] }
 $hapticsFallback = $hapticsActions.Children | Where-Object { $_ -is [System.Windows.Controls.CheckBox] }
-Assert-ActionLayout $hapticsActions $hapticsAdd $hapticsLabel $hapticsFallback
 $hapticsSetting = $pluginType.GetField('_dynamicSettings', $flags).GetValue($plugin).Values['Haptics']
 $hapticsFallback.IsChecked = $true
 if (-not $hapticsSetting.DefaultBoolean) { throw 'The haptics fallback checkbox did not update its setting.' }
@@ -105,59 +104,130 @@ if ($hapticsSetting.DefaultBoolean) { throw 'The haptics fallback checkbox did n
 function Click-Button($button) {
     $button.RaiseEvent((New-Object System.Windows.RoutedEventArgs([System.Windows.Controls.Button]::ClickEvent)))
 }
-Click-Button $add
-Click-Button $add
-if ($setting.Conditions.Count -ne 2 -or $list.Children.Count -ne 2) {
-    throw 'Adding conditions did not update both model and list.'
+
+$setting = $pluginType.GetField('_dynamicSettings', $flags).GetValue($plugin).Values['Grinding Strength']
+$addButtons = @($addReturn, $addConditional)
+$blockKind = $assembly.GetType('User.BDHEnhancedControls.ConditionBlockKind', $true)
+$returnMode = $assembly.GetType('User.BDHEnhancedControls.ReturnValueMode', $true)
+if ($addButtons.Count -ne 2 -or $addButtons[0].Content -notmatch 'return value' -or
+    $addButtons[1].Content -notmatch 'conditional block') {
+    throw 'The editor toolbar must expose one return-value button and one conditional-block button.'
 }
-$first = $list.Children[0]
-$second = $list.Children[1]
-$firstCondition = $setting.Conditions[0]
-$secondCondition = $setting.Conditions[1]
-$checkbox = $first.Children | Where-Object { $_.GetType().Name -eq 'SHToggleCheckbox' }
-$pickers = @($first.Children | Where-Object { $formulaType.IsInstanceOfType($_) })
-$delete = $first.Children | Where-Object { $_.GetType().Name -eq 'SHButtonChromeless' }
-if ($null -eq $checkbox -or $pickers.Count -ne 2 -or $null -eq $delete) {
-    throw 'Condition row is missing a native toggle, formula editor, or delete button.'
+
+Click-Button $addConditional
+if ($setting.Blocks.Count -ne 1 -or $list.Children.Count -ne 1 -or
+    $setting.Blocks[0].Kind -ne [Enum]::Parse($blockKind, 'Conditional')) {
+    throw 'Add conditional block did not create a conditional root node.'
 }
-$checkbox.IsChecked = $false
-if ($firstCondition.Enabled) { throw 'Disabling a condition did not update the model.' }
-$checkbox.IsChecked = $true
-if (-not $firstCondition.Enabled) { throw 'Enabling a condition did not update the model.' }
-$expression = [Activator]::CreateInstance($expressionType,
+$group = $setting.Blocks[0]
+$groupCard = $list.Children[0]
+$groupRoot = $groupCard.Child
+$groupTitle = $groupRoot.Children[0]
+$groupFormulaRow = $groupRoot.Children[1]
+$groupChildren = $groupRoot.Children[2]
+$groupFormula = $groupFormulaRow.Children | Where-Object { $formulaType.IsInstanceOfType($_) }
+$languagePicker = $groupFormulaRow.Children | Where-Object { $_ -is [System.Windows.Controls.ComboBox] }
+if ($group.ConditionFormula.Expression -ne 'true' -or $null -eq $groupFormula -or $null -eq $languagePicker) {
+    throw 'A conditional block must default to true and expose a SimHub formula editor with interpreter selection.'
+}
+$groupFormula.Expression = [Activator]::CreateInstance($expressionType,
     [object[]]@('[Gear] > 0', [Enum]::Parse($interpreterType, 'NCalc')))
-$pickers[0].Expression = $expression
-if ($firstCondition.ConditionFormula.Expression -ne '[Gear] > 0') {
-    throw 'Editing a condition formula did not update the model.'
+if ($group.ConditionFormula.Expression -ne '[Gear] > 0') {
+    throw 'Editing a group predicate did not update its model.'
 }
-$multiline = [Activator]::CreateInstance($expressionType,
-    [object[]]@("first line`r`nsecond line`r`nthird line", [Enum]::Parse($interpreterType, 'NCalc')))
-$pickers[1].Expression = $multiline
-$pickers[1].Measure((New-Object System.Windows.Size(400, [double]::PositiveInfinity)))
-if ($pickers[1].DesiredSize.Height -le 30) {
-    throw 'The SimHub formula editor did not grow to display multiline expressions.'
+$languagePicker.SelectedIndex = 1
+if ($group.ConditionFormula.Interpreter -ne [Enum]::Parse($interpreterType, 'Javascript')) {
+    throw "The group predicate interpreter did not switch to JavaScript (index=$($languagePicker.SelectedIndex), model=$($group.ConditionFormula.Interpreter))."
 }
-$activeField = $setting.GetType().GetField('ActiveCondition', $flags)
-$activeField.SetValue($setting, $firstCondition)
-$device = [Activator]::CreateInstance($deviceType)
-foreach ($action in $refresh) { $action.Invoke($device) }
-if ($null -eq $first.Background -or $null -ne $second.Background) {
-    throw 'The active condition was not highlighted.'
+$groupActions = $groupTitle.Children | Where-Object { $_ -is [System.Windows.Controls.StackPanel] }
+$mouseEnter = New-Object System.Windows.Input.MouseEventArgs([System.Windows.Input.Mouse]::PrimaryDevice, 0)
+$mouseEnter.RoutedEvent = [System.Windows.UIElement]::MouseEnterEvent
+$groupTitle.RaiseEvent($mouseEnter)
+if ($groupActions.Visibility -ne [System.Windows.Visibility]::Visible) {
+    throw 'Block title actions did not appear on hover.'
 }
-$moved = $pluginType.GetMethod('MoveCondition', [Reflection.BindingFlags]'Static,NonPublic').Invoke(
-    $null, [object[]]@($list, $setting, $first, $second, $true))
-if (-not $moved -or -not [object]::ReferenceEquals($setting.Conditions[0], $secondCondition) -or
-    -not [object]::ReferenceEquals($list.Children[1], $first) -or $null -ne $activeField.GetValue($setting)) {
-    throw 'Reordering did not preserve list/model order or clear the active condition.'
+
+$selectBlock = $pluginType.GetMethod('SelectConditionBlock', [Reflection.BindingFlags]'Instance,NonPublic')
+$selectBlock.Invoke($plugin, [object[]]@($setting, $setting.Blocks, $list.PSObject.BaseObject, $group, $groupCard.PSObject.BaseObject))
+Click-Button $addReturn
+if ($group.Children.Count -ne 1 -or $group.Children[0].Kind -ne [Enum]::Parse($blockKind, 'ReturnValue')) {
+    throw 'Adding a return value to the selected group did not create a leaf.'
 }
-Click-Button $delete
-if ($setting.Conditions.Count -ne 1 -or $list.Children.Count -ne 1 -or
-    -not [object]::ReferenceEquals($setting.Conditions[0], $secondCondition)) {
-    throw 'Deleting a reordered condition removed the wrong row.'
+$leaf = $group.Children[0]
+if ($leaf.Children.Count -ne 0 -or $leaf.ReturnMode -ne [Enum]::Parse($returnMode, 'Fixed')) {
+    throw 'Return-value blocks must be fixed by default and cannot contain children.'
 }
-$lastDelete = $second.Children | Where-Object { $_.GetType().Name -eq 'SHButtonChromeless' }
-Click-Button $lastDelete
-if ($setting.Conditions.Count -ne 0 -or $list.Children.Count -ne 0 -or $setting.AutoUpdateEnabled) {
-    throw 'Deleting the last condition must disable dynamic mode.'
+
+$leafCard = $groupChildren.Children | Where-Object { $_ -is [System.Windows.Controls.Border] } | Select-Object -First 1
+$leafRoot = $leafCard.Child
+$leafEditor = $leafRoot.Children[1]
+$leafType = $leafEditor.Children | Where-Object { $_ -is [System.Windows.Controls.ComboBox] }
+Click-Button $addReturn
+if ($group.Children.Count -ne 2) {
+    throw 'Add return value did not append another leaf to the selected group.'
 }
-Write-Output 'Condition editor tests passed.'
+
+$secondLeaf = $group.Children[1]
+$secondLeafCard = $groupChildren.Children | Where-Object {
+    $_ -is [System.Windows.Controls.Border] -and [object]::ReferenceEquals($_.Tag, $secondLeaf)
+} | Select-Object -First 1
+$secondLeafEditor = $secondLeafCard.Child.Children[1]
+$secondType = $secondLeafEditor.Children | Where-Object { $_ -is [System.Windows.Controls.ComboBox] }
+$secondType.SelectedIndex = [int]([Enum]::Parse($returnMode, 'Formula'))
+if ($secondLeaf.ReturnMode -ne [Enum]::Parse($returnMode, 'Formula')) {
+    throw 'Selecting formula mode did not update the return leaf.'
+}
+$secondFormula = $secondLeafEditor.Children | Where-Object { $_ -is [System.Windows.Controls.Grid] } |
+    ForEach-Object { $_.Children | Where-Object { $formulaType.IsInstanceOfType($_) } } | Select-Object -First 1
+$secondFormula.Expression = [Activator]::CreateInstance($expressionType,
+    [object[]]@('[Gear] * 100', [Enum]::Parse($interpreterType, 'NCalc')))
+if ($secondLeaf.ReturnFormula.Expression -ne '[Gear] * 100') {
+    throw 'Editing a return-value formula did not update the model.'
+}
+$secondFormulaArea = $secondLeafEditor.Children | Where-Object { $_ -is [System.Windows.Controls.Grid] }
+$secondInterpreter = $secondFormulaArea.Children | Where-Object { $_ -is [System.Windows.Controls.ComboBox] }
+$secondInterpreter.SelectedIndex = 1
+if ($secondLeaf.ReturnFormula.Interpreter -ne [Enum]::Parse($interpreterType, 'Javascript')) {
+    throw 'The return-value interpreter picker did not update the current formula object.'
+}
+
+$pluginType.GetMethod('ClearConditionBlockSelection', [Reflection.BindingFlags]'Instance,NonPublic').Invoke($plugin, @())
+Click-Button $addReturn
+if ($setting.Blocks.Count -ne 2 -or $setting.Blocks[1].Kind -ne [Enum]::Parse($blockKind, 'ReturnValue')) {
+    throw 'Without a selected group, Add return value should append a root leaf.'
+}
+
+$rootLeaf = $setting.Blocks[1]
+$rootLeafCard = $list.Children | Where-Object { [object]::ReferenceEquals($_.Tag, $rootLeaf) }
+$payloadType = $assembly.GetType('User.BDHEnhancedControls.ConditionBlockDragPayload', $true)
+$payload = [Activator]::CreateInstance($payloadType,
+    [object[]]@($rootLeaf, $setting.Blocks, $list.PSObject.BaseObject, $rootLeafCard.PSObject.BaseObject, $setting))
+$moveBlock = $pluginType.GetMethod('MoveConditionBlock', [Reflection.BindingFlags]'Static,NonPublic')
+$moved = $moveBlock.Invoke($null, [object[]]@($payload, $list, $setting.Blocks, $groupCard, $false))
+if (-not $moved -or -not [object]::ReferenceEquals($setting.Blocks[0], $rootLeaf) -or
+    -not [object]::ReferenceEquals($list.Children[0], $rootLeafCard)) {
+    throw 'Reordering sibling blocks did not keep the model and rendered order aligned.'
+}
+$moved = $moveBlock.Invoke($null, [object[]]@($payload, $groupChildren, $group.Children, $null, $false))
+if (-not $moved -or $setting.Blocks.Count -ne 1 -or $group.Children.Count -ne 3 -or
+    -not [object]::ReferenceEquals($group.Children[2], $rootLeaf) -or
+    -not [object]::ReferenceEquals($groupChildren.Children[2], $rootLeafCard)) {
+    throw 'Moving a sibling leaf into a conditional group did not update both model and UI.'
+}
+
+$selectBlock.Invoke($plugin, [object[]]@($setting, $setting.Blocks, $list, $group, $groupCard))
+Click-Button $addConditional
+if ($group.Children.Count -ne 4 -or
+    $group.Children[3].Kind -ne [Enum]::Parse($blockKind, 'Conditional')) {
+    throw 'Adding a conditional block to a selected group did not create a nested group.'
+}
+$nestedGroup = $group.Children[3]
+$nestedCard = $groupChildren.Children | Where-Object { [object]::ReferenceEquals($_.Tag, $nestedGroup) }
+$selectBlock.Invoke($plugin, [object[]]@($setting, $group.Children, $groupChildren, $nestedGroup, $nestedCard.PSObject.BaseObject))
+Click-Button $addReturn
+if ($nestedGroup.Children.Count -ne 1 -or
+    $nestedGroup.Children[0].Kind -ne [Enum]::Parse($blockKind, 'ReturnValue')) {
+    throw 'A nested conditional group could not receive its own return-value leaf.'
+}
+
+Write-Output 'Condition block editor tests passed.'
