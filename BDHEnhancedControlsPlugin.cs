@@ -39,12 +39,13 @@ namespace User.BDHEnhancedControls
         private const int MinimumSetting = 0;
         private const int MaximumSetting = 1000;
         private const int AdjustmentStep = 10;
-        private const string ConditionDragFormat = "BDHEnhancedControls.ConditionRow";
         private const string PluginVersion = "0.7.3";
         private const string CompatibleVersionPattern = "0.5";
         private const string GitHubApiUrl = "https://api.github.com/repos/hugues/bdh-activeshifter-enhancedcontrols";
         private const string GitHubRepoUrl = "https://github.com/hugues/bdh-activeshifter-enhancedcontrols";
         private const string OfficialBdhPluginName = "BDH H-Pattern Active Shifter";
+        private static readonly object DragPayloadLock = new object();
+        private static readonly Dictionary<string, object> DragPayloads = new Dictionary<string, object>();
         private static readonly Brush ActiveConditionBackground =
             new SolidColorBrush(Color.FromArgb(55, 30, 144, 255));
 
@@ -1438,6 +1439,48 @@ namespace User.BDHEnhancedControls
             return row;
         }
 
+        private static string RegisterDragPayload(object payload)
+        {
+            string token = Guid.NewGuid().ToString("N");
+            lock (DragPayloadLock)
+            {
+                DragPayloads[token] = payload;
+            }
+            return token;
+        }
+
+        private static T ResolveDragPayload<T>(IDataObject data) where T : class
+        {
+            if (data == null || !data.GetDataPresent(DataFormats.StringFormat, false))
+            {
+                return null;
+            }
+
+            string token = data.GetData(DataFormats.StringFormat, false) as string;
+            if (string.IsNullOrEmpty(token))
+            {
+                return null;
+            }
+
+            lock (DragPayloadLock)
+            {
+                return DragPayloads.TryGetValue(token, out object payload) ? payload as T : null;
+            }
+        }
+
+        private static void ReleaseDragPayload(string token)
+        {
+            if (string.IsNullOrEmpty(token))
+            {
+                return;
+            }
+
+            lock (DragPayloadLock)
+            {
+                DragPayloads.Remove(token);
+            }
+        }
+
         private void AddConditionEditor(Panel parent, string settingName, ConditionalValue setting, Condition condition, bool isBoolean)
         {
             var conditionRow = CreateConditionRow();
@@ -1478,7 +1521,17 @@ namespace User.BDHEnhancedControls
                 }
 
                 dragHandle.ReleaseMouseCapture();
-                DragDrop.DoDragDrop(dragHandle, new DataObject(ConditionDragFormat, conditionRow), DragDropEffects.Move);
+                string token = RegisterDragPayload(conditionRow);
+                var data = new DataObject();
+                data.SetData(DataFormats.StringFormat, token, false);
+                try
+                {
+                    DragDrop.DoDragDrop(dragHandle, data, DragDropEffects.Move);
+                }
+                finally
+                {
+                    ReleaseDragPayload(token);
+                }
                 args.Handled = true;
             };
             dragHandle.PreviewMouseLeftButtonUp += (sender, args) => dragHandle.ReleaseMouseCapture();
@@ -1495,7 +1548,7 @@ namespace User.BDHEnhancedControls
             Panel.SetZIndex(dropIndicator, 1);
             conditionRow.PreviewDragOver += (sender, args) =>
             {
-                var source = args.Data.GetData(ConditionDragFormat, false) as Grid;
+                var source = ResolveDragPayload<Grid>(args.Data);
                 if (source == null || !parent.Children.Contains(source))
                 {
                     dropIndicator.Visibility = Visibility.Collapsed;
@@ -1515,7 +1568,7 @@ namespace User.BDHEnhancedControls
             conditionRow.PreviewDrop += (sender, args) =>
             {
                 dropIndicator.Visibility = Visibility.Collapsed;
-                var source = args.Data.GetData(ConditionDragFormat, false) as Grid;
+                var source = ResolveDragPayload<Grid>(args.Data);
                 bool afterTarget = args.GetPosition(conditionRow).Y >= conditionRow.ActualHeight / 2;
                 lock (_hapticsLock)
                 {
