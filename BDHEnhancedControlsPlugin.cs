@@ -1467,6 +1467,7 @@ namespace User.BDHEnhancedControls
             var rootBlocksPanel = new StackPanel
             {
                 Background = Brushes.Transparent,
+                MinHeight = 24,
                 Margin = new Thickness(0, 0, 0, 8)
             };
             if (setting.BlockOrder == null) { setting.BlockOrder = new List<string>(); }
@@ -1979,9 +1980,55 @@ namespace User.BDHEnhancedControls
             var nestedBlocksPanel = new StackPanel
             {
                 Background = Brushes.Transparent,
+                MinHeight = 36,
                 Margin = new Thickness(20, 8, 0, 0)
             };
             details.Children.Add(nestedBlocksPanel);
+
+            var nestedDropZone = new Border
+            {
+                Height = 18,
+                Background = Brushes.Transparent,
+                IsHitTestVisible = true,
+                AllowDrop = true,
+                ToolTip = SLoc.GetValue("BDHEnhancedControls_DropIntoGroup", "Drop here to add inside this group")
+            };
+            nestedDropZone.DragOver += (sender, args) =>
+            {
+                bool supported = args.Data.GetDataPresent(ValueBlockDragFormat) ||
+                    args.Data.GetDataPresent(ConditionGroupDragFormat);
+                args.Effects = supported ? DragDropEffects.Move : DragDropEffects.None;
+                nestedDropZone.Background = supported ? CreateAccentTintBrush() : Brushes.Transparent;
+                args.Handled = true;
+            };
+            nestedDropZone.DragLeave += (sender, args) => nestedDropZone.Background = Brushes.Transparent;
+            nestedDropZone.Drop += (sender, args) =>
+            {
+                if (args.Data.GetDataPresent(ValueBlockDragFormat))
+                {
+                    var payload = args.Data.GetData(ValueBlockDragFormat, false) as ValueBlockDragPayload;
+                    args.Effects = MoveValueBlock(payload, nestedBlocksPanel, group.Values,
+                        group.Groups, group.BlockOrder, null, false)
+                        ? DragDropEffects.Move
+                        : DragDropEffects.None;
+                }
+                else if (args.Data.GetDataPresent(ConditionGroupDragFormat))
+                {
+                    var payload = args.Data.GetData(ConditionGroupDragFormat, false) as ConditionGroupDragPayload;
+                    args.Effects = !ContainsConditionGroup(payload == null ? null : payload.Group, group) &&
+                        MoveConditionGroup(payload, nestedBlocksPanel, group.Values, group.Groups,
+                            group.BlockOrder, null, false)
+                        ? DragDropEffects.Move
+                        : DragDropEffects.None;
+                }
+                else
+                {
+                    args.Effects = DragDropEffects.None;
+                }
+                nestedDropZone.Background = Brushes.Transparent;
+                args.Handled = true;
+            };
+            nestedBlocksPanel.Children.Add(nestedDropZone);
 
             var valuePanel = nestedBlocksPanel;
             _valueBlockPanels[group] = valuePanel;
@@ -2001,16 +2048,12 @@ namespace User.BDHEnhancedControls
             border.AllowDrop = true;
             border.DragOver += (sender, args) =>
             {
+                double dropY = args.GetPosition(border).Y;
+                bool intoGroup = dropY >= border.ActualHeight * 0.2 &&
+                    dropY <= border.ActualHeight * 0.8;
                 if (args.Data.GetDataPresent(ConditionGroupDragFormat))
                 {
                     var payload = args.Data.GetData(ConditionGroupDragFormat, false) as ConditionGroupDragPayload;
-                    args.Effects = payload != null && payload.Border != border
-                        ? DragDropEffects.Move
-                        : DragDropEffects.None;
-                }
-                else if (args.Data.GetDataPresent(ValueBlockDragFormat))
-                {
-                    var payload = args.Data.GetData(ValueBlockDragFormat, false) as ValueBlockDragPayload;
                     args.Effects = payload != null && payload.Border != border
                         ? DragDropEffects.Move
                         : DragDropEffects.None;
@@ -2030,10 +2073,15 @@ namespace User.BDHEnhancedControls
                 {
                     args.Effects = DragDropEffects.None;
                 }
-                border.BorderThickness = args.Effects == DragDropEffects.Move
-                    ? new Thickness(1, args.GetPosition(border).Y < border.ActualHeight / 2 ? 3 : 1,
-                        1, args.GetPosition(border).Y >= border.ActualHeight / 2 ? 3 : 1)
-                    : new Thickness(1);
+                if (args.Effects == DragDropEffects.Move && !intoGroup)
+                {
+                    border.BorderThickness = new Thickness(1, dropY < border.ActualHeight / 2 ? 3 : 1,
+                        1, dropY >= border.ActualHeight / 2 ? 3 : 1);
+                }
+                else
+                {
+                    border.BorderThickness = new Thickness(2);
+                }
                 args.Handled = true;
             };
             border.DragLeave += (sender, args) =>
@@ -2044,25 +2092,33 @@ namespace User.BDHEnhancedControls
                 if (args.Data.GetDataPresent(ConditionGroupDragFormat))
                 {
                     var payload = args.Data.GetData(ConditionGroupDragFormat, false) as ConditionGroupDragPayload;
-                    bool afterTarget = args.GetPosition(border).Y >= border.ActualHeight / 2;
-                    args.Effects = MoveConditionGroup(payload, parent, siblingValues, groups, blockOrder, border, afterTarget)
+                    double dropY = args.GetPosition(border).Y;
+                    bool intoGroup = dropY >= border.ActualHeight * 0.2 &&
+                        dropY <= border.ActualHeight * 0.8;
+                    bool moved = intoGroup
+                        ? !ContainsConditionGroup(payload == null ? null : payload.Group, group) &&
+                            MoveConditionGroup(payload, _conditionGroupPanelsForChildren[group],
+                                group.Values, group.Groups, group.BlockOrder, null, false)
+                        : MoveConditionGroup(payload, parent, siblingValues, groups, blockOrder, border,
+                            dropY >= border.ActualHeight / 2);
+                    args.Effects = moved
                         ? DragDropEffects.Move
                         : DragDropEffects.None;
                 }
                 else if (args.Data.GetDataPresent(ValueBlockDragFormat))
                 {
                     var payload = args.Data.GetData(ValueBlockDragFormat, false) as ValueBlockDragPayload;
-                    bool afterTarget = args.GetPosition(border).Y >= border.ActualHeight / 2;
-                    args.Effects = MoveValueBlock(payload, parent, siblingValues, groups, blockOrder, border, afterTarget)
+                    double dropY = args.GetPosition(border).Y;
+                    bool intoGroup = dropY >= border.ActualHeight * 0.2 &&
+                        dropY <= border.ActualHeight * 0.8;
+                    bool moved = intoGroup
+                        ? MoveValueBlock(payload, _valueBlockPanels[group], group.Values,
+                            group.Groups, group.BlockOrder, null, false)
+                        : MoveValueBlock(payload, parent, siblingValues, groups, blockOrder, border,
+                            dropY >= border.ActualHeight / 2);
+                    args.Effects = moved
                         ? DragDropEffects.Move
                         : DragDropEffects.None;
-                }
-                else if (args.Data.GetDataPresent(ValueBlockDragFormat))
-                {
-                    var payload = args.Data.GetData(ValueBlockDragFormat, false) as ValueBlockDragPayload;
-                    bool afterTarget = args.GetPosition(border).Y >= border.ActualHeight / 2;
-                    args.Effects = MoveValueBlock(payload, parent, siblingValues, groups, blockOrder,
-                        border, afterTarget) ? DragDropEffects.Move : DragDropEffects.None;
                 }
                 else if (args.Data.GetDataPresent(ConditionDragFormat))
                 {
@@ -2467,14 +2523,22 @@ namespace User.BDHEnhancedControls
                 if (args.Data.GetDataPresent(ValueBlockDragFormat))
                 {
                     var payload = args.Data.GetData(ValueBlockDragFormat, false) as ValueBlockDragPayload;
-                    MoveValueBlock(payload, parent, values, siblingGroups, blockOrder, border,
-                        args.GetPosition(border).Y >= border.ActualHeight / 2);
+                    args.Effects = MoveValueBlock(payload, parent, values, siblingGroups, blockOrder, border,
+                        args.GetPosition(border).Y >= border.ActualHeight / 2)
+                        ? DragDropEffects.Move
+                        : DragDropEffects.None;
                 }
                 else if (args.Data.GetDataPresent(ConditionGroupDragFormat))
                 {
                     var payload = args.Data.GetData(ConditionGroupDragFormat, false) as ConditionGroupDragPayload;
-                    MoveConditionGroup(payload, parent, values, siblingGroups, blockOrder, border,
-                        args.GetPosition(border).Y >= border.ActualHeight / 2);
+                    args.Effects = MoveConditionGroup(payload, parent, values, siblingGroups, blockOrder, border,
+                        args.GetPosition(border).Y >= border.ActualHeight / 2)
+                        ? DragDropEffects.Move
+                        : DragDropEffects.None;
+                }
+                else
+                {
+                    args.Effects = DragDropEffects.None;
                 }
                 args.Handled = true;
             };
@@ -2706,6 +2770,20 @@ namespace User.BDHEnhancedControls
             return MoveMixedBlock(payload.Border, payload.Value.Id, payload.SourceValues,
                 payload.SourceGroups, payload.SourceOrder, targetPanel, targetValues,
                 targetGroups, targetOrder, target, afterTarget, payload.Value);
+        }
+
+        private static bool ContainsConditionGroup(ConditionGroup ancestor, ConditionGroup candidate)
+        {
+            if (ancestor == null || candidate == null)
+            {
+                return false;
+            }
+            if (ReferenceEquals(ancestor, candidate))
+            {
+                return true;
+            }
+            return (ancestor.Groups ?? new List<ConditionGroup>())
+                .Any(child => ContainsConditionGroup(child, candidate));
         }
 
         private static bool MoveConditionGroup(ConditionGroupDragPayload payload, Panel targetPanel,

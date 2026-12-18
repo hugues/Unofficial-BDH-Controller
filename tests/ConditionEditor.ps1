@@ -217,6 +217,33 @@ if ($group.Values.Count -ne 2 -or
     $group.BlockOrder.IndexOf($group.Values[1].Id) -ne $group.BlockOrder.IndexOf($group.Values[0].Id) + 1) {
     throw 'Add value did not insert after the selected value in the current group.'
 }
+$secondNestedBorder = $null
+foreach ($candidate in $nestedPanel.Children) {
+    if ($candidate -is [System.Windows.Controls.Border] -and
+        $candidate.Tag -is $assembly.GetType('User.BDHEnhancedControls.ValueBlock', $true) -and
+        $candidate.Tag.Id -eq $group.Values[1].Id) {
+        $secondNestedBorder = $candidate
+    }
+}
+if ($null -eq $secondNestedBorder) {
+    throw 'Could not find the second value block in its parent panel.'
+}
+$secondNestedValue = $secondNestedBorder.Tag
+$firstNestedValue = $rootValue.Tag
+$reorderPayload = [Activator]::CreateInstance($valuePayloadType,
+    [object[]]@($secondNestedValue, $group.Values, $group.Groups, $group.BlockOrder,
+        $secondNestedBorder.PSObject.BaseObject))
+$reordered = $moveValueMethod.Invoke($null, [object[]]@(
+    $reorderPayload, $nestedPanel.PSObject.BaseObject, $group.Values, $group.Groups,
+    $group.BlockOrder, $rootValue.PSObject.BaseObject, $false))
+if (-not $reordered -or
+    -not [object]::ReferenceEquals($group.Values[0], $secondNestedValue) -or
+    -not [object]::ReferenceEquals($group.Values[1], $firstNestedValue) -or
+    $group.BlockOrder.IndexOf($secondNestedValue.Id) -ge $group.BlockOrder.IndexOf($firstNestedValue.Id) -or
+    $nestedPanel.Children.IndexOf($secondNestedBorder.PSObject.BaseObject) -ge
+        $nestedPanel.Children.IndexOf($rootValue.PSObject.BaseObject)) {
+    throw 'Reordering two value blocks at the same level did not update model and view.'
+}
 
 if ($groupLayout.ColumnDefinitions[0].Width.Value -ne 28 -or
     $rootValue.Child.Children[0].ColumnDefinitions[0].Width.Value -ne 28) {
