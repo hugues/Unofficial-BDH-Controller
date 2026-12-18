@@ -160,6 +160,49 @@ $groupTitle.RaiseEvent($mouseEnter)
 if ($groupActions.Visibility -ne [System.Windows.Visibility]::Visible) {
     throw 'Block title actions did not appear on hover.'
 }
+$titleText = $groupTitle.Children | Where-Object {
+    $_ -is [System.Windows.Controls.TextBlock] -and [System.Windows.Controls.Grid]::GetColumn($_) -eq 1
+}
+$nameEditor = $groupTitle.Children | Where-Object { $_ -is [System.Windows.Controls.TextBox] }
+$sourceParameters = New-Object System.Windows.Interop.HwndSourceParameters('ConditionEditorRenameTests')
+$sourceParameters.Width = 800
+$sourceParameters.Height = 600
+$presentationSource = New-Object System.Windows.Interop.HwndSource($sourceParameters)
+$presentationSource.RootVisual = $parent
+try {
+    $doubleClick = New-Object System.Windows.Input.MouseButtonEventArgs(
+        [System.Windows.Input.Mouse]::PrimaryDevice, 0, [System.Windows.Input.MouseButton]::Left)
+    [System.Windows.Input.MouseButtonEventArgs].GetProperty('ClickCount').GetSetMethod($true).Invoke(
+        $doubleClick, [object[]]@(2)) | Out-Null
+    $doubleClick.RoutedEvent = [System.Windows.UIElement]::MouseLeftButtonDownEvent
+    $titleText.RaiseEvent($doubleClick)
+    if ($nameEditor.Visibility -ne [System.Windows.Visibility]::Visible) {
+        throw 'Double-clicking a block title must start renaming.'
+    }
+    $nameEditor.Text = 'Renamed group'
+    $enter = New-Object System.Windows.Input.KeyEventArgs(
+        [System.Windows.Input.Keyboard]::PrimaryDevice, $presentationSource, 0, [System.Windows.Input.Key]::Enter)
+    $enter.RoutedEvent = [System.Windows.Input.Keyboard]::PreviewKeyDownEvent
+    $nameEditor.RaiseEvent($enter)
+    if ($group.Name -ne 'Renamed group' -or $titleText.Text -ne 'Renamed group' -or
+        $nameEditor.Visibility -ne [System.Windows.Visibility]::Collapsed) {
+        throw 'Enter must commit the edited name and exit rename mode.'
+    }
+    Click-Button $groupActions.Children[0]
+    $nameEditor.Text = 'Cancelled rename'
+    $escape = New-Object System.Windows.Input.KeyEventArgs(
+        [System.Windows.Input.Keyboard]::PrimaryDevice, $presentationSource, 0, [System.Windows.Input.Key]::Escape)
+    $escape.RoutedEvent = [System.Windows.Input.Keyboard]::PreviewKeyDownEvent
+    $nameEditor.RaiseEvent($escape)
+    if ($group.Name -ne 'Renamed group' -or $titleText.Text -ne 'Renamed group' -or
+        $nameEditor.Visibility -ne [System.Windows.Visibility]::Collapsed) {
+        throw 'Escape must restore the original name and exit rename mode.'
+    }
+}
+finally {
+    $presentationSource.RootVisual = $null
+    $presentationSource.Dispose()
+}
 
 $selectBlock = $pluginType.GetMethod('SelectConditionBlock', [Reflection.BindingFlags]'Instance,NonPublic')
 $selectBlock.Invoke($plugin, [object[]]@($setting, $setting.Blocks, $list.PSObject.BaseObject, $group, $groupCard.PSObject.BaseObject))

@@ -1783,10 +1783,39 @@ namespace User.BDHEnhancedControls
             titleText.Margin = new Thickness(2, 0, 4, 0);
             nameEditor.FontSize = 12;
             nameEditor.Height = 24;
-            nameEditor.TextChanged += (sender, args) =>
+            Action beginRename = () =>
             {
-                block.Name = nameEditor.Text;
-                titleText.Text = nameEditor.Text;
+                nameEditor.Text = block.Name;
+                titleText.Visibility = Visibility.Collapsed;
+                nameEditor.Visibility = Visibility.Visible;
+                nameEditor.Focus();
+                nameEditor.SelectAll();
+            };
+            Action<bool> endRename = accept =>
+            {
+                if (nameEditor.Visibility != Visibility.Visible)
+                {
+                    return;
+                }
+                if (accept)
+                {
+                    block.Name = nameEditor.Text;
+                    titleText.Text = block.Name;
+                }
+                else
+                {
+                    nameEditor.Text = block.Name;
+                }
+                nameEditor.Visibility = Visibility.Collapsed;
+                titleText.Visibility = Visibility.Visible;
+            };
+            titleText.MouseLeftButtonDown += (sender, args) =>
+            {
+                if (args.ClickCount == 2)
+                {
+                    beginRename();
+                    args.Handled = true;
+                }
             };
             Grid.SetColumn(titleText, 1);
             Grid.SetColumn(nameEditor, 1);
@@ -1804,18 +1833,16 @@ namespace User.BDHEnhancedControls
                 Content = new SHMaterialIconContentControl { Kind = PackIconMaterialKind.PencilOutline, IconSize = 14 },
                 ToolTip = SLoc.GetValue("BDHEnhancedControls_Rename", "Rename")
             };
-            rename.Click += (sender, args) =>
+            rename.Click += (sender, args) => beginRename();
+            nameEditor.PreviewKeyDown += (sender, args) =>
             {
-                titleText.Visibility = Visibility.Collapsed;
-                nameEditor.Visibility = Visibility.Visible;
-                nameEditor.Focus();
-                nameEditor.SelectAll();
+                if (args.Key == Key.Enter || args.Key == Key.Escape)
+                {
+                    endRename(args.Key == Key.Enter);
+                    args.Handled = true;
+                }
             };
-            nameEditor.LostKeyboardFocus += (sender, args) =>
-            {
-                nameEditor.Visibility = Visibility.Collapsed;
-                titleText.Visibility = Visibility.Visible;
-            };
+            nameEditor.LostKeyboardFocus += (sender, args) => endRename(true);
 
             var duplicate = new SHButtonChromeless
             {
