@@ -380,7 +380,7 @@ namespace User.BDHEnhancedControls
         [MethodImpl(MethodImplOptions.NoInlining)]
         private Control CreateSettingsControl(PluginManager pluginManager)
         {
-            var content = new StackPanel { Margin = new Thickness(24), MinWidth = 760 };
+            var content = new StackPanel { Margin = new Thickness(24), MinWidth = 600 };
             var refreshValues = new List<Action<DeviceSettings>>();
             var settingsRefresh = new List<Action<DeviceSettings>>();
             int seenProfileVersion = _profileVersion;
@@ -3248,26 +3248,29 @@ namespace User.BDHEnhancedControls
                 DevicePlugin plugin = PluginManager.GetPlugin<DevicePlugin>();
                 if (plugin?.Settings != null && plugin.DeviceController != null)
                 {
-                    switch (name)
+                    lock (_hapticsLock)
                     {
-                        case "Clutch Biting Point":
-                            plugin.Settings.ClutchBitingPoint = value;
-                            break;
-                        case "Grinding Strength":
-                            plugin.Settings.GrindingStrength = value;
-                            break;
-                        case "Retention Strength":
-                            plugin.Settings.RetentionStrength = value;
-                            break;
-                        case "Unengaged RPM Strength":
-                            plugin.Settings.UnengagedRevolutionsStrength = value;
-                            break;
-                        case "Engaged RPM Strength":
-                            plugin.Settings.EngagedRevolutionsStrength = value;
-                            break;
-                        case "Spring Strength":
-                            plugin.Settings.SpringStrength = value;
-                            break;
+                        switch (name)
+                        {
+                            case "Clutch Biting Point":
+                                plugin.Settings.ClutchBitingPoint = value;
+                                break;
+                            case "Grinding Strength":
+                                plugin.Settings.GrindingStrength = value;
+                                break;
+                            case "Retention Strength":
+                                plugin.Settings.RetentionStrength = value;
+                                break;
+                            case "Unengaged RPM Strength":
+                                plugin.Settings.UnengagedRevolutionsStrength = value;
+                                break;
+                            case "Engaged RPM Strength":
+                                plugin.Settings.EngagedRevolutionsStrength = value;
+                                break;
+                            case "Spring Strength":
+                                plugin.Settings.SpringStrength = value;
+                                break;
+                        }
                     }
                     SendSettings(plugin, $"manual override {name}");
                 }
