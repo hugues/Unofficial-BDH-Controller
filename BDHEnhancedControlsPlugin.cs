@@ -45,7 +45,7 @@ namespace User.BDHEnhancedControls
         private static readonly object ConditionAddButtonTag = new object();
         private static readonly Dictionary<string, ConditionBlockDragPayload> ConditionBlockDragPayloads =
             new Dictionary<string, ConditionBlockDragPayload>();
-        private const string PluginVersion = "0.7.3";
+        private const string PluginVersion = "0.8.0";
         private const string CompatibleVersionPattern = "0.5";
         private const string GitHubApiUrl = "https://api.github.com/repos/hugues/bdh-activeshifter-enhancedcontrols";
         private const string GitHubRepoUrl = "https://github.com/hugues/bdh-activeshifter-enhancedcontrols";
