@@ -363,4 +363,87 @@ if (-not $movedOut -or $group.Children.Count -ne 4 -or $setting.Blocks.Count -ne
     throw 'Dragging a nested group to the root did not update its model, UI and selected context.'
 }
 
+$nestedContext = $nestedCard.DataContext
+if (-not [object]::ReferenceEquals($nestedContext.SourcePanel, $list) -or
+    -not [object]::ReferenceEquals($nestedContext.SourceSiblings, $setting.Blocks)) {
+    throw 'The moved conditional card retained its original drag source.'
+}
+$movedBack = $moveTo.Invoke($plugin, [object[]]@($nestedContext, $setting, $groupChildren,
+    $group.Children, $groupChildren.Children[0], $false, $group))
+if (-not $movedBack -or -not [object]::ReferenceEquals($group.Children[0], $nestedGroup) -or
+    -not [object]::ReferenceEquals($nestedContext.SourcePanel, $groupChildren)) {
+    throw 'The same conditional block could not be moved a second time to the first child position.'
+}
+
+$rootLeafContext = $rootLeafCard.DataContext
+if (-not [object]::ReferenceEquals($rootLeafContext.SourcePanel, $groupChildren) -or
+    -not [object]::ReferenceEquals($rootLeafContext.SourceSiblings, $group.Children)) {
+    throw 'The moved return-value card retained its original drag source.'
+}
+$reorderedChild = $moveTo.Invoke($plugin, [object[]]@($rootLeafContext, $setting, $groupChildren,
+    $group.Children, $nestedCard.PSObject.BaseObject, $false, $group))
+if (-not $reorderedChild -or -not [object]::ReferenceEquals($group.Children[0], $rootLeaf) -or
+    -not [object]::ReferenceEquals($groupChildren.Children[0], $rootLeafCard)) {
+    throw 'An existing child could not be moved before another child.'
+}
+$movedOutAgain = $moveTo.Invoke($plugin, [object[]]@($rootLeafContext, $setting, $list,
+    $setting.Blocks, $groupCard, $false, $null))
+if (-not $movedOutAgain -or -not [object]::ReferenceEquals($setting.Blocks[0], $rootLeaf) -or
+    -not [object]::ReferenceEquals($rootLeafContext.SourcePanel, $list)) {
+    throw 'A return-value block could not be moved again from a child panel to the root.'
+}
+
+$insideChildren = $pluginType.GetMethod('IsConditionDropInsideChildren', [Reflection.BindingFlags]'Instance,NonPublic')
+if (-not $insideChildren.Invoke($plugin, [object[]]@($nestedCard.PSObject.BaseObject, $group)) -or
+    $insideChildren.Invoke($plugin, [object[]]@($groupCard.PSObject.BaseObject, $group))) {
+    throw 'A parent group did not distinguish its child targets from its own drop area.'
+}
+$targetChildCard = $groupChildren.Children[1]
+$sourceChildCard = $groupChildren.Children[$groupChildren.Children.Count - 1]
+$registerPayload = $pluginType.GetMethod('RegisterConditionBlockPayload', [Reflection.BindingFlags]'Static,NonPublic')
+$releasePayload = $pluginType.GetMethod('ReleaseConditionBlockPayload', [Reflection.BindingFlags]'Static,NonPublic')
+$token = $registerPayload.Invoke($null, [object[]]@($sourceChildCard.DataContext))
+try {
+    $dragData = New-Object System.Windows.DataObject
+    $dragData.SetData([System.Windows.DataFormats]::StringFormat, $token, $false)
+    $dragConstructor = [System.Windows.DragEventArgs].GetConstructors(
+        [Reflection.BindingFlags]'Instance,NonPublic') | Select-Object -First 1
+    $dragPoint = New-Object System.Windows.Point(2, 0)
+    $dragArgs = $dragConstructor.Invoke([object[]]@($dragData.PSObject.BaseObject,
+        [System.Windows.DragDropKeyStates]::LeftMouseButton, [System.Windows.DragDropEffects]::Move,
+        $targetChildCard.PSObject.BaseObject, $dragPoint.PSObject.BaseObject))
+    $dragArgs.RoutedEvent = [System.Windows.DragDrop]::PreviewDragOverEvent
+    $targetChildCard.RaiseEvent($dragArgs)
+    $markerPanel = $pluginType.GetField('_conditionInsertionPanel', $flags).GetValue($plugin)
+    if ($dragArgs.Effects -ne [System.Windows.DragDropEffects]::Move -or
+        -not [object]::ReferenceEquals($markerPanel, $groupChildren)) {
+        throw 'A routed drag over a child was intercepted by its parent group.'
+    }
+    $sourceChild = $sourceChildCard.Tag
+    $targetChild = $targetChildCard.Tag
+    $previousIndex = $group.Children.IndexOf($sourceChild)
+    $dropArgs = $dragConstructor.Invoke([object[]]@($dragData.PSObject.BaseObject,
+        [System.Windows.DragDropKeyStates]::LeftMouseButton, [System.Windows.DragDropEffects]::Move,
+        $targetChildCard.PSObject.BaseObject, $dragPoint.PSObject.BaseObject))
+    $dropArgs.RoutedEvent = [System.Windows.DragDrop]::PreviewDropEvent
+    $targetChildCard.RaiseEvent($dropArgs)
+    $newIndex = $group.Children.IndexOf($sourceChild)
+    if ($dropArgs.Effects -ne [System.Windows.DragDropEffects]::Move -or
+        $newIndex -eq $previousIndex -or
+        [Math]::Abs($newIndex - $group.Children.IndexOf($targetChild)) -ne 1 -or
+        -not [object]::ReferenceEquals($groupChildren.Children[$newIndex], $sourceChildCard)) {
+        throw 'A routed drop failed to reorder child cards and their model together.'
+    }
+}
+finally {
+    $clearDropMarker.Invoke($plugin, @())
+    $releasePayload.Invoke($null, [object[]]@($token))
+}
+foreach ($dropPanel in @($list, $groupChildren)) {
+    $background = $dropPanel.Background
+    if ($null -eq $background -or $background.Color.R -gt 40 -or $background.Color.A -ne 255) {
+        throw 'Root and nested drop zones must have a visible dark background.'
+    }
+}
+
 Write-Output 'Condition block editor tests passed.'

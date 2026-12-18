@@ -1688,6 +1688,8 @@ namespace User.BDHEnhancedControls
                 Tag = block,
                 AllowDrop = true
             };
+            var dragContext = new ConditionBlockDragPayload(block, siblings, parent, card, setting);
+            card.DataContext = dragContext;
 
             var root = new StackPanel();
             var title = new Grid { MinHeight = 28 };
@@ -1726,8 +1728,7 @@ namespace User.BDHEnhancedControls
                     return;
                 }
                 handle.ReleaseMouseCapture();
-                string token = RegisterConditionBlockPayload(
-                    new ConditionBlockDragPayload(block, siblings, parent, card, setting));
+                string token = RegisterConditionBlockPayload(dragContext);
                 var data = new DataObject();
                 data.SetData(DataFormats.StringFormat, token, false);
                 try
@@ -1737,6 +1738,7 @@ namespace User.BDHEnhancedControls
                 finally
                 {
                     ReleaseConditionBlockPayload(token);
+                    ClearConditionDropMarker();
                 }
                 args.Handled = true;
             };
@@ -1754,12 +1756,12 @@ namespace User.BDHEnhancedControls
             enabled.Checked += (sender, args) =>
             {
                 block.Enabled = true;
-                RefreshConditionBlockStates(parent, siblings);
+                RefreshConditionBlockStates(dragContext.SourcePanel, dragContext.SourceSiblings);
             };
             enabled.Unchecked += (sender, args) =>
             {
                 block.Enabled = false;
-                RefreshConditionBlockStates(parent, siblings);
+                RefreshConditionBlockStates(dragContext.SourcePanel, dragContext.SourceSiblings);
             };
             Grid.SetColumn(enabled, 4);
             title.Children.Add(enabled);
@@ -1822,13 +1824,15 @@ namespace User.BDHEnhancedControls
             };
             duplicate.Click += (sender, args) =>
             {
+                Panel currentPanel = dragContext.SourcePanel;
+                List<ConditionBlock> currentSiblings = dragContext.SourceSiblings;
                 var copy = CloneConditionBlock(block);
                 copy.Name = block.Name + " copy";
-                int index = siblings.IndexOf(block);
-                siblings.Insert(index < 0 ? siblings.Count : index + 1, copy);
-                AddConditionBlockEditor(parent, settingName, setting, siblings, copy, isBoolean);
-                MoveLastVisualChildAfter(parent, card);
-                RefreshConditionBlockStates(parent, siblings);
+                int index = currentSiblings.IndexOf(block);
+                currentSiblings.Insert(index < 0 ? currentSiblings.Count : index + 1, copy);
+                AddConditionBlockEditor(currentPanel, settingName, setting, currentSiblings, copy, isBoolean);
+                MoveLastVisualChildAfter(currentPanel, card);
+                RefreshConditionBlockStates(currentPanel, currentSiblings);
             };
 
             var delete = new SHButtonChromeless
@@ -1838,10 +1842,12 @@ namespace User.BDHEnhancedControls
             };
             delete.Click += (sender, args) =>
             {
-                siblings.Remove(block);
+                Panel currentPanel = dragContext.SourcePanel;
+                List<ConditionBlock> currentSiblings = dragContext.SourceSiblings;
+                currentSiblings.Remove(block);
                 _blockChildrenPanels.Remove(block);
-                parent.Children.Remove(card);
-                RefreshConditionBlockStates(parent, siblings);
+                currentPanel.Children.Remove(card);
+                RefreshConditionBlockStates(currentPanel, currentSiblings);
                 if (ReferenceEquals(_selectedBlock, block))
                 {
                     ClearConditionBlockSelection();
@@ -1994,11 +2000,16 @@ namespace User.BDHEnhancedControls
 
             card.PreviewMouseLeftButtonDown += (sender, args) =>
             {
-                SelectConditionBlock(setting, siblings, parent, block, card);
+                SelectConditionBlock(setting, dragContext.SourceSiblings, dragContext.SourcePanel, block, card);
             };
             card.AllowDrop = true;
             card.PreviewDragOver += (sender, args) =>
             {
+                if (block.Kind == ConditionBlockKind.Conditional &&
+                    IsConditionDropInsideChildren(args.OriginalSource as DependencyObject, block))
+                {
+                    return;
+                }
                 ConditionBlockDragPayload payload = ResolveConditionBlockPayload(args.Data);
                 if (!IsConditionBlockDropValid(payload, setting, block))
                 {
@@ -2015,13 +2026,18 @@ namespace User.BDHEnhancedControls
                     }
                     else
                     {
-                        ShowConditionDropMarker(parent, card, args.GetPosition(card).Y >= card.ActualHeight / 2);
+                        ShowConditionDropMarker(dragContext.SourcePanel, card, args.GetPosition(card).Y >= card.ActualHeight / 2);
                     }
                 }
                 args.Handled = true;
             };
             card.PreviewDrop += (sender, args) =>
             {
+                if (block.Kind == ConditionBlockKind.Conditional &&
+                    IsConditionDropInsideChildren(args.OriginalSource as DependencyObject, block))
+                {
+                    return;
+                }
                 ClearConditionDropMarker();
                 ConditionBlockDragPayload payload = ResolveConditionBlockPayload(args.Data);
                 if (!IsConditionBlockDropValid(payload, setting, block))
@@ -2037,7 +2053,7 @@ namespace User.BDHEnhancedControls
                 else
                 {
                     bool after = args.GetPosition(card).Y >= card.ActualHeight / 2;
-                    args.Effects = MoveConditionBlockTo(payload, setting, parent, siblings, card, after)
+                    args.Effects = MoveConditionBlockTo(payload, setting, dragContext.SourcePanel, dragContext.SourceSiblings, card, after)
                         ? DragDropEffects.Move : DragDropEffects.None;
                 }
                 args.Handled = true;
@@ -2051,6 +2067,34 @@ namespace User.BDHEnhancedControls
         private static bool IsDropInside(FrameworkElement element, double y)
         {
             return y >= element.ActualHeight * 0.25 && y <= element.ActualHeight * 0.75;
+        }
+
+        private bool IsConditionDropInsideChildren(DependencyObject source, ConditionBlock block)
+        {
+            if (!_blockChildrenPanels.TryGetValue(block, out Panel childrenPanel))
+            {
+                return false;
+            }
+            while (source != null)
+            {
+                if (ReferenceEquals(source, childrenPanel))
+                {
+                    return true;
+                }
+                if (source is System.Windows.Media.Visual || source is System.Windows.Media.Media3D.Visual3D)
+                {
+                    source = VisualTreeHelper.GetParent(source);
+                }
+                else if (source is FrameworkContentElement content)
+                {
+                    source = content.Parent;
+                }
+                else
+                {
+                    break;
+                }
+            }
+            return false;
         }
 
         private void ShowConditionDropMarker(Panel targetPanel, Border target, bool afterTarget)
@@ -2153,16 +2197,16 @@ namespace User.BDHEnhancedControls
             List<ConditionBlock> siblings, ConditionBlock parentBlock = null)
         {
             panel.AllowDrop = true;
-            panel.Background = Brushes.Transparent;
+            var normalBackground = new SolidColorBrush(Color.FromRgb(29, 29, 29));
+            var activeBackground = new SolidColorBrush(Color.FromRgb(38, 45, 50));
+            panel.Background = normalBackground;
             panel.MinHeight = 24;
             panel.DragOver += (sender, args) =>
             {
                 ConditionBlockDragPayload payload = ResolveConditionBlockPayload(args.Data);
                 bool valid = IsConditionBlockDropValid(payload, setting, parentBlock);
                 args.Effects = valid ? DragDropEffects.Move : DragDropEffects.None;
-                panel.Background = valid
-                    ? new SolidColorBrush(Color.FromArgb(24, 30, 144, 255))
-                    : Brushes.Transparent;
+                panel.Background = valid ? activeBackground : normalBackground;
                 if (valid)
                 {
                     ShowConditionDropMarker(panel, null, false);
@@ -2175,7 +2219,7 @@ namespace User.BDHEnhancedControls
             };
             panel.DragLeave += (sender, args) =>
             {
-                panel.Background = Brushes.Transparent;
+                panel.Background = normalBackground;
                 if (ReferenceEquals(_conditionInsertionPanel, panel))
                 {
                     ClearConditionDropMarker();
@@ -2183,7 +2227,7 @@ namespace User.BDHEnhancedControls
             };
             panel.Drop += (sender, args) =>
             {
-                panel.Background = Brushes.Transparent;
+                panel.Background = normalBackground;
                 ClearConditionDropMarker();
                 ConditionBlockDragPayload payload = ResolveConditionBlockPayload(args.Data);
                 args.Effects = IsConditionBlockDropValid(payload, setting, parentBlock) &&
@@ -2210,6 +2254,10 @@ namespace User.BDHEnhancedControls
             if (!ReferenceEquals(payload.SourcePanel, targetPanel))
             {
                 RefreshConditionBlockStates(targetPanel, targetSiblings);
+            }
+            if (payload.Border.DataContext is ConditionBlockDragPayload cardContext)
+            {
+                cardContext.UpdateSource(targetPanel, targetSiblings);
             }
             return true;
         }
@@ -3632,6 +3680,12 @@ namespace User.BDHEnhancedControls
         public Panel SourcePanel { get; private set; }
         public Border Border { get; private set; }
         public ConditionalValue Setting { get; private set; }
+
+        internal void UpdateSource(Panel panel, List<ConditionBlock> siblings)
+        {
+            SourcePanel = panel;
+            SourceSiblings = siblings;
+        }
     }
 
     public sealed class Condition
