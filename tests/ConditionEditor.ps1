@@ -184,6 +184,19 @@ $moveValueMethod = $pluginType.GetMethods([Reflection.BindingFlags]'Static,NonPu
     Where-Object { $_.Name -eq 'MoveValueBlock' -and $_.GetParameters().Count -eq 7 }
 $valuePayload = [Activator]::CreateInstance($valuePayloadType,
     [object[]]@($setting.Values[0], $setting.Values, $setting.Groups, $setting.BlockOrder, $rootValue.PSObject.BaseObject))
+$registerPayload = $pluginType.GetMethod('RegisterDragPayload', [Reflection.BindingFlags]'Static,NonPublic')
+$resolvePayload = $pluginType.GetMethods([Reflection.BindingFlags]'Static,NonPublic') |
+    Where-Object { $_.Name -eq 'ResolveDragPayload' -and $_.IsGenericMethodDefinition }
+$releasePayload = $pluginType.GetMethod('ReleaseDragPayload', [Reflection.BindingFlags]'Static,NonPublic')
+$dragToken = $registerPayload.Invoke($null, [object[]]@($valuePayload))
+$dragData = New-Object System.Windows.DataObject
+$dragData.SetData('BDHEnhancedControls.ValueBlock', $dragToken, $false)
+$resolvedPayload = $resolvePayload.MakeGenericMethod($valuePayloadType).Invoke(
+    $null, [object[]]@($dragData.PSObject.BaseObject, 'BDHEnhancedControls.ValueBlock'))
+if (-not [object]::ReferenceEquals($resolvedPayload, $valuePayload)) {
+    throw 'The value drag payload was not restored from the native DataObject token.'
+}
+$releasePayload.Invoke($null, [object[]]@($dragToken)) | Out-Null
 $movedValue = $moveValueMethod.Invoke(
     $null, [object[]]@($valuePayload, $rootBlocks.PSObject.BaseObject, $setting.Values,
         $setting.Groups, $setting.BlockOrder, $groupBorder.PSObject.BaseObject, $true))
