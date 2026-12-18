@@ -1498,7 +1498,9 @@ namespace User.BDHEnhancedControls
             _selectedBlockBackground = border.Background;
             Brush accent = GetSimHubAccentBrush();
             border.BorderBrush = accent;
-            border.Background = accent;
+            Brush selectedBackground = accent.CloneCurrentValue();
+            selectedBackground.Opacity = 0.5;
+            border.Background = selectedBackground;
         }
 
         private void ClearConditionBlockSelection()

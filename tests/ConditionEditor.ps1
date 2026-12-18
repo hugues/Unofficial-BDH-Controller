@@ -228,11 +228,14 @@ finally {
 
 $selectBlock = $pluginType.GetMethod('SelectConditionBlock', [Reflection.BindingFlags]'Instance,NonPublic')
 $getAccent = $pluginType.GetMethod('GetSimHubAccentBrush', [Reflection.BindingFlags]'Static,NonPublic')
-$expectedAccent = $getAccent.Invoke($null, @()).ToString()
+$resolvedAccent = $getAccent.Invoke($null, @())
+$expectedAccent = $resolvedAccent.ToString()
+$expectedAccentOpacity = $resolvedAccent.Opacity
 $defaultGroupBackground = $groupCard.Background
 $selectBlock.Invoke($plugin, [object[]]@($setting, $setting.Blocks, $list.PSObject.BaseObject, $group, $groupCard.PSObject.BaseObject))
-if ($groupCard.Background.ToString() -ne $expectedAccent) {
-    throw 'The selected block must use the SimHub accent brush as its background.'
+if ($groupCard.Background.ToString() -ne $expectedAccent -or $groupCard.Background.Opacity -ne 0.5 -or
+    $groupCard.BorderBrush.Opacity -ne $expectedAccentOpacity -or $resolvedAccent.Opacity -ne $expectedAccentOpacity) {
+    throw 'The selected block must use the SimHub accent background at 50% opacity without changing the shared accent.'
 }
 foreach ($addButton in @($addReturn, $addConditional)) {
     $addMouseDown = New-Object System.Windows.Input.MouseButtonEventArgs(
@@ -257,7 +260,7 @@ $blockMouseDown = New-Object System.Windows.Input.MouseButtonEventArgs(
 $blockMouseDown.RoutedEvent = [System.Windows.Input.Mouse]::PreviewMouseDownEvent
 $groupCard.RaiseEvent($blockMouseDown)
 if (-not [object]::ReferenceEquals($pluginType.GetField('_selectedBlock', $flags).GetValue($plugin), $group) -or
-    $groupCard.Background.ToString() -ne $expectedAccent) {
+    $groupCard.Background.ToString() -ne $expectedAccent -or $groupCard.Background.Opacity -ne 0.5) {
     throw 'Clicking a block must select it and show the accent background.'
 }
 $blockToggle = $groupTitle.Children | Where-Object { $_.GetType().Name -eq 'SHToggleCheckbox' }
@@ -326,7 +329,7 @@ $leafMouseDown = New-Object System.Windows.Input.MouseButtonEventArgs(
 $leafMouseDown.RoutedEvent = [System.Windows.Input.Mouse]::PreviewMouseDownEvent
 $leafCard.RaiseEvent($leafMouseDown)
 if (-not [object]::ReferenceEquals($pluginType.GetField('_selectedBlock', $flags).GetValue($plugin), $leaf) -or
-    $leafCard.Background.ToString() -ne $expectedAccent -or
+    $leafCard.Background.ToString() -ne $expectedAccent -or $leafCard.Background.Opacity -ne 0.5 -or
     -not [object]::ReferenceEquals($groupCard.Background, $defaultGroupBackground)) {
     throw 'Selecting a child must highlight it and restore its parent background.'
 }
