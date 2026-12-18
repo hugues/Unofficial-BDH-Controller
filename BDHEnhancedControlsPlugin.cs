@@ -1467,7 +1467,7 @@ namespace User.BDHEnhancedControls
                 {
                     Kind = ConditionBlockKind.Conditional,
                     Name = SLoc.GetValue("BDHEnhancedControls_ConditionalBlock", "Conditional block"),
-                    ConditionFormula = new ExpressionValue("true", Interpreter.NCalc)
+                    ConditionFormula = new ExpressionValue("", Interpreter.NCalc)
                 };
                 AddBlockAtSelection(setting, name, isBoolean, blocksPanel, group);
             };
@@ -2698,10 +2698,14 @@ namespace User.BDHEnhancedControls
 
                 if (block.Kind == ConditionBlockKind.Conditional)
                 {
-                    object predicate = EvaluateFormula(name, block.ConditionFormula);
-                    bool matches = predicate is bool predicateBoolean
-                        ? predicateBoolean
-                        : TryNumericValue(predicate, out double predicateNumber) && predicateNumber == 1;
+                    bool matches = block.ConditionFormula == null || block.ConditionFormula.ExpressionIsNullOrWhiteSpace;
+                    if (!matches)
+                    {
+                        object predicate = EvaluateFormula(name, block.ConditionFormula);
+                        matches = predicate is bool predicateBoolean
+                            ? predicateBoolean
+                            : TryNumericValue(predicate, out double predicateNumber) && predicateNumber == 1;
+                    }
                     if (!matches)
                     {
                         continue;
@@ -3620,7 +3624,7 @@ namespace User.BDHEnhancedControls
                     Kind = ConditionBlockKind.Conditional,
                     Name = "Condition " + index++,
                     Enabled = legacy.Enabled,
-                    ConditionFormula = legacy.ConditionFormula ?? new ExpressionValue("true", Interpreter.NCalc)
+                    ConditionFormula = legacy.ConditionFormula ?? new ExpressionValue("", Interpreter.NCalc)
                 };
                 group.Children.Add(new ConditionBlock
                 {
@@ -3654,7 +3658,7 @@ namespace User.BDHEnhancedControls
         public string Name { get; set; } = "Block";
         public bool Enabled { get; set; } = true;
         public bool IsExpanded { get; set; } = true;
-        public ExpressionValue ConditionFormula { get; set; } = new ExpressionValue("true", Interpreter.NCalc);
+        public ExpressionValue ConditionFormula { get; set; } = new ExpressionValue("", Interpreter.NCalc);
         public ReturnValueMode ReturnMode { get; set; } = ReturnValueMode.Fixed;
         public int FixedValue { get; set; }
         public bool FixedBoolean { get; set; }

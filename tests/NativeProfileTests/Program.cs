@@ -212,6 +212,15 @@ internal static class Program
         nestedValue.Blocks.Add(outerGroup);
         Require((int)evaluateNumeric.Invoke(plugin, new object[] { "Spring Strength", nestedValue }) == 321,
             "Nested conditional groups did not return a fixed numeric leaf.");
+        foreach (string expression in new[] { "", "  " })
+        {
+            outerGroup.ConditionFormula = new ExpressionValue(expression, Interpreter.NCalc);
+            Require((int)evaluateNumeric.Invoke(plugin, new object[] { "Spring Strength", nestedValue }) == 321,
+                "A blank conditional expression did not evaluate as true.");
+        }
+        outerGroup.ConditionFormula = null;
+        Require((int)evaluateNumeric.Invoke(plugin, new object[] { "Spring Strength", nestedValue }) == 321,
+            "A missing conditional expression did not evaluate as true.");
 
         var formulaLeaf = new ConditionBlock
         {

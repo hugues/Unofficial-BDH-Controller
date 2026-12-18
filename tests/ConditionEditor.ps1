@@ -140,7 +140,7 @@ $groupTitle = $groupRoot.Children[0]
 $groupFormulaRow = $groupRoot.Children[1]
 $groupChildren = $groupRoot.Children[2]
 $groupFormula = $groupFormulaRow.Children | Where-Object { $formulaType.IsInstanceOfType($_) }
-if ($group.ConditionFormula.Expression -ne 'true' -or $null -eq $groupFormula -or
+if ($group.ConditionFormula.Expression -ne '' -or $null -eq $groupFormula -or
     $groupFormulaRow.Children.Count -ne 1) {
     throw "A conditional block must use one SimHub formula editor without an interpreter selector (children=$($groupFormulaRow.Children.Count))."
 }
