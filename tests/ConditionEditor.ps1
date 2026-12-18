@@ -67,8 +67,6 @@ $list = $section.Children[1]
 $actions = $section.Children[2]
 $addReturn = $toolbar.Children[0]
 $addConditional = $toolbar.Children[1]
-$fallback = $actions.Children | Where-Object { $_.GetType().Name -eq 'NumericUpDown' }
-$fallbackLabel = $actions.Children | Where-Object { $_ -is [System.Windows.Controls.TextBlock] }
 if ($list.GetType().Name -ne 'StackPanel' -or
     $addReturn.GetType().Name -ne 'SHButtonSecondary' -or
     $addConditional.GetType().Name -ne 'SHButtonSecondary') {
@@ -111,7 +109,6 @@ $pluginType.GetMethod('AddDynamicEditor', $flags).Invoke($plugin, [object[]]@(
     $hapticsRefresh, $hapticsBindings.PSObject.BaseObject)) | Out-Null
 $hapticsSection = $hapticsParent.Children[0].Child.Children[1].Children[0].Children[0].Child
 $hapticsActions = $hapticsSection.Children[2]
-$hapticsLabel = $hapticsActions.Children | Where-Object { $_ -is [System.Windows.Controls.TextBlock] }
 $hapticsFallback = $hapticsActions.Children | Where-Object { $_ -is [System.Windows.Controls.CheckBox] }
 $hapticsSetting = $pluginType.GetField('_dynamicSettings', $flags).GetValue($plugin).Values['Haptics']
 $hapticsFallback.IsChecked = $true
@@ -138,7 +135,7 @@ if ($setting.Blocks.Count -ne 1 -or $list.Children.Count -ne 1 -or
 }
 $group = $setting.Blocks[0]
 $groupCard = $list.Children[0]
-$groupRoot = $groupCard.Child.Children[0]
+$groupRoot = $groupCard.Child
 $groupTitle = $groupRoot.Children[0]
 $groupFormulaRow = $groupRoot.Children[1]
 $groupChildren = $groupRoot.Children[2]
@@ -196,7 +193,7 @@ if ($leaf.Children.Count -ne 0 -or $leaf.ReturnMode -ne [Enum]::Parse($returnMod
 }
 
 $leafCard = $groupChildren.Children | Where-Object { $_ -is [System.Windows.Controls.Border] } | Select-Object -First 1
-$leafRoot = $leafCard.Child.Children[0]
+$leafRoot = $leafCard.Child
 $leafEditor = $leafRoot.Children[1]
 $leafType = $leafEditor.Children | Where-Object { $_ -is [System.Windows.Controls.ComboBox] }
 if ([System.Windows.Controls.Grid]::GetColumn($leafType) -ne 1) {
@@ -211,7 +208,7 @@ $secondLeaf = $group.Children[1]
 $secondLeafCard = $groupChildren.Children | Where-Object {
     $_ -is [System.Windows.Controls.Border] -and [object]::ReferenceEquals($_.Tag, $secondLeaf)
 } | Select-Object -First 1
-$secondLeafEditor = $secondLeafCard.Child.Children[0].Children[1]
+$secondLeafEditor = $secondLeafCard.Child.Children[1]
 $secondType = $secondLeafEditor.Children | Where-Object { $_ -is [System.Windows.Controls.ComboBox] }
 $secondType.SelectedIndex = [int]([Enum]::Parse($returnMode, 'Formula'))
 if ($secondLeaf.ReturnMode -ne [Enum]::Parse($returnMode, 'Formula')) {
@@ -223,6 +220,19 @@ $secondFormula.Expression = [Activator]::CreateInstance($expressionType,
     [object[]]@('[Gear] * 100', [Enum]::Parse($interpreterType, 'NCalc')))
 if ($secondLeaf.ReturnFormula.Expression -ne '[Gear] * 100') {
     throw 'Editing a return-value formula did not update the model.'
+}
+$leafTitle = $leafRoot.Children[0]
+$leafToggle = $leafTitle.Children | Where-Object { $_.GetType().Name -eq 'SHToggleCheckbox' }
+if ($leafCard.Opacity -ne 1 -or $secondLeafCard.Opacity -ge 1) {
+    throw 'An enabled return-value block must gray all following siblings.'
+}
+$leafToggle.IsChecked = $false
+if ($leafCard.Opacity -ge 1 -or $secondLeafCard.Opacity -ne 1) {
+    throw 'Disabling a return-value block must restore following siblings.'
+}
+$leafToggle.IsChecked = $true
+if ($secondLeafCard.Opacity -ge 1) {
+    throw 'Re-enabling a return-value block must gray following siblings again.'
 }
 if (@($secondLeafEditor.Children | Where-Object { $_ -is [System.Windows.Controls.ComboBox] }).Count -ne 1) {
     throw 'Return-value formulas must not show a NCalc/JavaScript selector.'
@@ -239,20 +249,39 @@ $rootLeafCard = $list.Children | Where-Object { [object]::ReferenceEquals($_.Tag
 $payloadType = $assembly.GetType('User.BDHEnhancedControls.ConditionBlockDragPayload', $true)
 $payload = [Activator]::CreateInstance($payloadType,
     [object[]]@($rootLeaf, $setting.Blocks, $list.PSObject.BaseObject, $rootLeafCard.PSObject.BaseObject, $setting))
-$dropMarker = $groupCard.Child.Children[1]
-$renderDropMarker = $pluginType.GetMethod('SetConditionDropMarker', [Reflection.BindingFlags]'Static,NonPublic')
-$renderDropMarker.Invoke($null, [object[]]@($dropMarker, $true, $false, $true))
-if ($dropMarker.BorderThickness.Bottom -ne 3 -or $dropMarker.Background -ne [System.Windows.Media.Brushes]::Transparent) {
-    throw 'Dragging after a block did not display a visible insertion marker.'
+$showDropMarker = $pluginType.GetMethod('ShowConditionDropMarker', [Reflection.BindingFlags]'Instance,NonPublic')
+$clearDropMarker = $pluginType.GetMethod('ClearConditionDropMarker', [Reflection.BindingFlags]'Instance,NonPublic')
+$showDropMarker.Invoke($plugin, [object[]]@($list, $groupCard, $false))
+$firstPositionMarker = $list.Children | Where-Object {
+    $_ -is [System.Windows.Controls.Border] -and $null -eq $_.Tag
+} | Select-Object -First 1
+if ($null -eq $firstPositionMarker -or $list.Children.IndexOf($firstPositionMarker) -ne 0 -or
+    $list.Children.IndexOf($groupCard) -ne 1) {
+    throw 'The target before the first block must be visible at sibling index zero.'
 }
-$renderDropMarker.Invoke($null, [object[]]@($dropMarker, $true, $true, $false))
-if ($dropMarker.BorderThickness.Left -ne 1 -or $dropMarker.Background -eq [System.Windows.Media.Brushes]::Transparent) {
-    throw 'Dragging into a group did not display a highlighted drop target.'
+$clearDropMarker.Invoke($plugin, @())
+$showDropMarker.Invoke($plugin, [object[]]@($list, $groupCard, $true))
+$rootDropMarker = $list.Children | Where-Object { $_ -is [System.Windows.Controls.Border] -and $null -eq $_.Tag } | Select-Object -First 1
+if ($null -eq $rootDropMarker -or $list.Children.IndexOf($rootDropMarker) -ne $list.Children.IndexOf($groupCard) + 1) {
+    throw 'Dragging after a block did not display a sibling insertion marker outside its target.'
 }
-$renderDropMarker.Invoke($null, [object[]]@($dropMarker, $false, $false, $false))
-if ($dropMarker.BorderThickness.Left -ne 0 -or $dropMarker.Background -ne [System.Windows.Media.Brushes]::Transparent) {
-    throw 'Leaving a drop target did not clear its visual marker.'
+$showDropMarker.Invoke($plugin, [object[]]@($groupChildren, $null, $false))
+$nestedDropMarker = $groupChildren.Children | Where-Object { $_ -is [System.Windows.Controls.Border] -and $null -eq $_.Tag } | Select-Object -Last 1
+if ($null -eq $nestedDropMarker -or $groupChildren.Children.IndexOf($nestedDropMarker) -ne $groupChildren.Children.Count - 1) {
+    throw 'Dragging into a group did not display the same insertion marker at the end of its child panel.'
 }
+$clearDropMarker.Invoke($plugin, @())
+if (@($list.Children | Where-Object { $_ -is [System.Windows.Controls.Border] -and $null -eq $_.Tag }).Count -ne 0 -or
+    @($groupChildren.Children | Where-Object { $_ -is [System.Windows.Controls.Border] -and $null -eq $_.Tag }).Count -ne 0) {
+    throw 'Leaving a drop target did not remove the sibling marker.'
+}
+$emptyNestedPanel = New-Object System.Windows.Controls.StackPanel
+$showDropMarker.Invoke($plugin, [object[]]@($emptyNestedPanel.PSObject.BaseObject, $null, $false))
+if ($emptyNestedPanel.Children.Count -ne 1 -or
+    $emptyNestedPanel.Children[0].Height -ne 3) {
+    throw 'An empty conditional group must expose a visible insertion target.'
+}
+$clearDropMarker.Invoke($plugin, @())
 $moveBlock = $pluginType.GetMethod('MoveConditionBlock', [Reflection.BindingFlags]'Static,NonPublic')
 $moved = $moveBlock.Invoke($null, [object[]]@($payload, $list, $setting.Blocks, $groupCard, $false))
 if (-not $moved -or -not [object]::ReferenceEquals($setting.Blocks[0], $rootLeaf) -or
@@ -292,11 +321,21 @@ if ($group.Children.Count -ne 5 -or
 }
 $nestedGroup = $group.Children[4]
 $nestedCard = $groupChildren.Children | Where-Object { [object]::ReferenceEquals($_.Tag, $nestedGroup) }
+if ($nestedCard.Opacity -ge 1) {
+    throw 'A conditional sibling after a return-value block must be grayed.'
+}
 $selectBlock.Invoke($plugin, [object[]]@($setting, $group.Children, $groupChildren, $nestedGroup, $nestedCard.PSObject.BaseObject))
 Click-Button $addReturn
 if ($nestedGroup.Children.Count -ne 1 -or
     $nestedGroup.Children[0].Kind -ne [Enum]::Parse($blockKind, 'ReturnValue')) {
     throw 'A nested conditional group could not receive its own return-value leaf.'
+}
+$nestedLeafCard = $nestedGroup.Children[0]
+$nestedLeafVisual = $nestedCard.Child.Children[2].Children | Where-Object {
+    $_ -is [System.Windows.Controls.Border] -and [object]::ReferenceEquals($_.Tag, $nestedLeafCard)
+} | Select-Object -First 1
+if ($null -eq $nestedLeafVisual -or $nestedCard.Opacity * $nestedLeafVisual.Opacity -ge 1) {
+    throw 'Descendants of a grayed conditional sibling must also appear grayed.'
 }
 $groupPayload = [Activator]::CreateInstance($payloadType,
     [object[]]@($group, $setting.Blocks, $list.PSObject.BaseObject, $groupCard.PSObject.BaseObject, $setting))
