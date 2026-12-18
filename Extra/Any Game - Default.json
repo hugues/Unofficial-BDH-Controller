@@ -15,14 +15,7 @@
       "Conditions": [
         {
           "Enabled": true,
-          // Whenever a gear is set by the Game, disable grinding strength.
-          // Very useful on games where player controls are disabled at certain moments,
-          // like during cutscenes or race start sequences.
-          // BEWARE : the Active Shifter can still recognize a gear engagements,
-          //          and apply the Grind effect when Gear mismatch the shifter position,
-          //          even when the strength is set to 0.
-          //          This CAN LEAD the Active Shifter to switch into Secure Mode,
-          //          therefore is NOT SUITABLE FOR TRUCK SIMS.
+          "Comment" : "Whenever a gear is set by the Game, disable grinding strength. Very useful on games where player controls are disabled at certain moments, like during cutscenes or race start sequences. BEWARE : the Active Shifter can still recognize a gear engagements, and apply the Grind effect when Gear mismatch the shifter position, even when the strength is set to 0. This CAN LEAD the Active Shifter to switch into Secure Mode, therefore is NOT SUITABLE FOR TRUCK SIMS.",
           "ConditionFormula": {
             "Expression": "[Gear] != 'N'"
           },
@@ -33,7 +26,7 @@
         {
           "Enabled": true,
           "ConditionFormula": {
-            // Specific to DiRT Rally 2.0 ...
+            "Comment": " Specific to DiRT Rally 2.0 ...",
             "Expression": "floor([Rpms]) == 0"
           },
           "ValueFormula": {
@@ -41,7 +34,7 @@
           }
         },
         {
-          // Sets Grinding strength depending on current car RPMS, with an arbtitrary min value (400 out of 1000).
+          "Comment": " Sets Grinding strength depending on current car RPMS, with an arbtitrary min value (400 out of 1000).",
           "Enabled": true,
           "ConditionFormula": {
             "Expression": "True"
@@ -60,11 +53,10 @@
       "DefaultBoolean": false,
       "Conditions": [
         {
-          // Cuts the retention effect when the RPMS are 0
-          )
+          "Comment": " Cuts the retention effect when the RPMS are 0",
           "Enabled": true,
           "ConditionFormula": {
-            // DiRT Rally 2.0 can have floating point RPMS even when the engine is OFF..
+            "Comment": "DiRT Rally 2.0 can have floating point RPMS even when the engine is OFF..",
             "Expression": "floor([Rpms])"
           },
           "ValueFormula": {
@@ -72,9 +64,7 @@
           }
         },
         {
-          // Sets the Retention effect depending on the current engine torque
-          // Not all games provide Torque information (rFactor2 does. Assetto Corsa does not).
-          // Note to BDH : this is REALLY one of the coolest features so far ;-)
+          "Comment": " Sets the Retention effect depending on the current engine torque Not all games provide Torque information (rFactor2 does. Assetto Corsa does not). Note to BDH : this is REALLY one of the coolest features so far ;-)",
           "Enabled": true,
           "ConditionFormula": {
             "Expression": "[MaxEngineTorque] > 0"
@@ -84,8 +74,7 @@
           }
         },
         {
-          // Sets the Retention effect depending on the current engine RPM
-          // This is a fallback for when engine torque information is not available.
+          "Comment": " Sets the Retention effect depending on the current engine RPM This is a fallback for when engine torque information is not available.",
           "Enabled": true,
           "ConditionFormula": {
             "Expression": "[Rpms] > 0"
@@ -104,10 +93,7 @@
       "DefaultBoolean": false,
       "Conditions": [
         {
-          // Gear is engaged ? No vibration, please.
-          // When NOT using the shifter (cars with automatic or semi-automatic transmissions,
-          // using paddle shifters, etc..), the Active Shifter can still provide vibration feedback.
-          // This cuts these engine vibrations without touching the Haptics configuration.
+          "Comment": " Gear is engaged ? No vibration, please. When NOT using the shifter (cars with automatic or semi-automatic transmissions, using paddle shifters, etc..), the Active Shifter can still provide vibration feedback. This cuts these engine vibrations without touching the Haptics configuration.",
           "Enabled": true,
           "ConditionFormula": {
             "Expression": "[Gear] != 'N'"
@@ -126,8 +112,7 @@
       "DefaultBoolean": false,
       "Conditions": [
         {
-          // Over-revving the engine? Maximum vibration to alert the driver !!!
-          // (Another one of my favourites ;-D)
+          "Comment": " Over-revving the engine? Maximum vibration to alert the driver !!! (Another one of my favourites ;-D)",
           "Enabled": true,
           "ConditionFormula": {
             "Expression": "[Rpms] > [MaxRpm]"
@@ -137,9 +122,7 @@
           }
         },
         {
-          // Decreasing vibration effects as the engine RPMS goes higher
-          // This provides this horrific feedback when engine is about to stall because of very low RPMs,
-          // hence still providing comfortable engine feedback at higher RPMs.
+          "Comment": " Decreasing vibration effects as the engine RPMS goes higher This provides this horrific feedback when engine is about to stall because of very low RPMs, hence still providing comfortable engine feedback at higher RPMs.",
           "Enabled": true,
           "ConditionFormula": {
             "Expression": "floor([Rpms])"
@@ -154,7 +137,7 @@
       "OverrideBoolean": null
     },
     "Spring Strength": {
-      // No automagic values so far. I'm not using the sequential shifter enough to have figured out good defaults.
+      "Comment": " No automagic values so far. I'm not using the sequential shifter enough to have figured out good defaults.",
       "DefaultValue": 0,
       "DefaultBoolean": false,
       "Conditions": [],
@@ -167,8 +150,7 @@
       "DefaultBoolean": true,
       "Conditions": [
         {
-          // Shuts off haptics when game is not running, or paused
-          // This is a KILLING feature... It avoids accidental GRINDING effect when manipulating the shifter...
+          "Comment": " Shuts off haptics when game is not running, or paused This is a KILLING feature... It avoids accidental GRINDING effect when manipulating the shifter...",
           "Enabled": true,
           "ConditionFormula": {
             "Expression": "![DataCorePlugin.GameRunning] || [DataCorePlugin.GamePaused]"
@@ -178,23 +160,7 @@
           }
         },
         {
-          // Shuts off haptics when the clutch is disengaged (Based on Control Mapper specific `ClutchDisengaged` input)
-          // This input has to be setup independently in the Control Mapper plugin for it to work correctly.
-          // I’m using an axis-to-button with delayed (~1000ms) response, mapped at 99.9% of my clutch pedal for this.
-          // With that, I'm able to engage gears on VEERRRRRYY slow gearboxes (rFactor2 / Brabham BT20).
-          // Without :
-          //     - Press the clutch pedal
-          //     - Put the Shifter to Reverse
-          //     - ActiveShifter rejects the engagement too early, then cancels the "Reverse" button press.
-          //     - The game goes back into neutral.
-          //     - Cannot reverse :-(
-          // With :
-          //     - Press the clutch pedal for ~1000ms
-          //     - the haptics go OFF
-          //     - Put the Shifter to Reverse
-          //     - Ensure the Reverse gear is acknowledged
-          //     - Depress the clutch, Haptics go ON again, and everything works as a charm.
-          //     - You are now in reverse gear with a Brabham BT20. YEEPEE !
+          "Comment": " Shuts off haptics when the clutch is disengaged (Based on Control Mapper specific `ClutchDisengaged` input) This input has to be setup independently in the Control Mapper plugin for it to work correctly. I’m using an axis-to-button with delayed (~1000ms) response, mapped at 99.9% of my clutch pedal for this. With that, I'm able to engage gears on VEERRRRRYY slow gearboxes (rFactor2 / Brabham BT20). Without : - Press the clutch pedal - Put the Shifter to Reverse - ActiveShifter rejects the engagement too early, then cancels the \"Reverse\" button press. - The game goes back into neutral. - Cannot reverse :-( With : - Press the clutch pedal for ~1000ms - the haptics go OFF - Put the Shifter to Reverse - Ensure the Reverse gear is acknowledged - Depress the clutch, Haptics go ON again, and everything works as a charm. - You are now in reverse gear with a Brabham BT20. YEEPEE !",
           "Enabled": true,
           "ConditionFormula": {
             "Expression": "[InputStatus.ControlMapperPlugin.ClutchDisengaged]"
@@ -204,14 +170,7 @@
           }
         },
         {
-          // Specific to truck sims (ETS2 / ATS)
-          // Shuts off haptics when the Gear is NOT neutral.
-          // Even when the gear CAN/MAY match the shifter position,
-          // truck sims allow 4 different gears for the same shifter position,
-          // hence the Haptics / grind effect are VERY likely to occur...
-          // So, don’t take any risk, disable haptics.
-          // Haptics are still ON when back in Neutral, which allows the user
-          // to still experiment this very joyful yet horrific grind effect on misengaged gears :-)
+          "Comment": " Specific to truck sims (ETS2 / ATS) Shuts off haptics when the Gear is NOT neutral. Even when the gear CAN/MAY match the shifter position, truck sims allow 4 different gears for the same shifter position, hence the Haptics / grind effect are VERY likely to occur... So, don’t take any risk, disable haptics. Haptics are still ON when back in Neutral, which allows the user to still experiment this very joyful yet horrific grind effect on misengaged gears :-)",
           "Enabled": true,
           "ConditionFormula": {
             "Expression": "([DataCorePlugin.CurrentGame] == 'ETS2' || [DataCorePlugin.CurrentGame] == 'ATS') && [Gear] != 'N'"
