@@ -53,9 +53,11 @@ namespace User.BDHEnhancedControls
             new SolidColorBrush(Color.FromArgb(55, 30, 144, 255));
 
         private readonly object _hapticsLock = new object();
+        private readonly object _deviceSendLock = new object();
         private DynamicSettings _dynamicSettings = new DynamicSettings();
         private NCalcEngineBase _formulaEngine;
         private bool _dynamicSendPending;
+        private long _dynamicSendVersion;
         private readonly HashSet<string> _pendingManualValues = new HashSet<string>();
         private DateTime _nextDynamicSendAttempt;
         private bool _activeShifterAssemblyAvailable;
@@ -699,10 +701,10 @@ namespace User.BDHEnhancedControls
         [MethodImpl(MethodImplOptions.NoInlining)]
         private void UpdateActiveShifter(PluginManager pluginManager)
         {
-            lock (_hapticsLock)
+            DevicePlugin bdhPlugin = pluginManager.GetPlugin<DevicePlugin>();
+            if (bdhPlugin == null || bdhPlugin.Settings == null)
             {
-                DevicePlugin bdhPlugin = pluginManager.GetPlugin<DevicePlugin>();
-                if (bdhPlugin == null || bdhPlugin.Settings == null)
+                lock (_hapticsLock)
                 {
                     foreach (ConditionalValue setting in _dynamicSettings.Values.Values)
                     {
@@ -711,21 +713,46 @@ namespace User.BDHEnhancedControls
                             setting.ActiveCondition = null;
                         }
                     }
-                    return;
                 }
+                return;
+            }
 
+            bool shouldSend = false;
+            long sendVersion = 0;
+            lock (_hapticsLock)
+            {
                 bool changed = UpdateDynamicSettings(bdhPlugin.Settings);
-                _dynamicSendPending |= changed;
+                if (changed)
+                {
+                    _dynamicSendPending = true;
+                    _dynamicSendVersion++;
+                }
                 if (_dynamicSendPending && DateTime.UtcNow >= _nextDynamicSendAttempt)
                 {
-                    if (SendSettings(bdhPlugin, "dynamic settings"))
+                    shouldSend = true;
+                    sendVersion = _dynamicSendVersion;
+                    _nextDynamicSendAttempt = DateTime.UtcNow.AddSeconds(1);
+                }
+            }
+
+            if (!shouldSend)
+            {
+                return;
+            }
+
+            bool sent = SendSettings(bdhPlugin, "dynamic settings");
+            lock (_hapticsLock)
+            {
+                if (sent)
+                {
+                    if (_dynamicSendVersion == sendVersion)
                     {
                         _dynamicSendPending = false;
                     }
-                    else
-                    {
-                        _nextDynamicSendAttempt = DateTime.UtcNow.AddSeconds(1);
-                    }
+                }
+                else
+                {
+                    _nextDynamicSendAttempt = DateTime.UtcNow.AddSeconds(1);
                 }
             }
         }
@@ -1295,6 +1322,7 @@ namespace User.BDHEnhancedControls
                 bool updatingCurrentControls = false;
                 Action<int> setManualValue = value =>
                 {
+                    int clampedValue;
                     lock (_hapticsLock)
                     {
                         if (setting.AutoUpdateEnabled)
@@ -1302,7 +1330,7 @@ namespace User.BDHEnhancedControls
                             return;
                         }
 
-                        int clampedValue = Clamp(value);
+                        clampedValue = Clamp(value);
                         setting.OverrideValue = clampedValue;
                         updatingCurrentControls = true;
                         try
@@ -1314,8 +1342,8 @@ namespace User.BDHEnhancedControls
                         {
                             updatingCurrentControls = false;
                         }
-                        SendSettingToOfficialPlugin(name, clampedValue);
                     }
+                    SendSettingToOfficialPlugin(name, clampedValue);
                 };
 
                 currentInput.ValueChanged += (sender, args) =>
@@ -2917,6 +2945,7 @@ namespace User.BDHEnhancedControls
                 }
 
                 _dynamicSendPending = true;
+                _dynamicSendVersion++;
                 _profileVersion++;
             }
         }
@@ -3184,21 +3213,26 @@ namespace User.BDHEnhancedControls
 
         private void AdjustDefaultValue(string name, int delta)
         {
+            int manualValue = 0;
+            bool sendManualValue = false;
             lock (_hapticsLock)
             {
                 ConditionalValue setting = _dynamicSettings.Values[name];
                 if (!setting.AutoUpdateEnabled)
                 {
                     int currentOverride = setting.OverrideValue ?? setting.DefaultValue;
-                    int newValue = Clamp(currentOverride + delta);
-                    setting.OverrideValue = newValue;
-                    
-                    SendSettingToOfficialPlugin(name, newValue);
+                    manualValue = Clamp(currentOverride + delta);
+                    setting.OverrideValue = manualValue;
+                    sendManualValue = true;
                 }
                 else
                 {
                     setting.DefaultValue = Clamp(setting.DefaultValue + delta);
                 }
+            }
+            if (sendManualValue)
+            {
+                SendSettingToOfficialPlugin(name, manualValue);
             }
         }
 
@@ -3249,9 +3283,10 @@ namespace User.BDHEnhancedControls
             string settingName,
             Action<DeviceSettings> update)
         {
+            DevicePlugin bdhPlugin;
             lock (_hapticsLock)
             {
-                DevicePlugin bdhPlugin = manager.GetPlugin<DevicePlugin>();
+                bdhPlugin = manager.GetPlugin<DevicePlugin>();
                 if (bdhPlugin == null || bdhPlugin.Settings == null || bdhPlugin.DeviceController == null)
                 {
                     SimHub.Logging.Current.Error(
@@ -3265,34 +3300,37 @@ namespace User.BDHEnhancedControls
                     _dynamicSettings.Values["Haptics"].OverrideBoolean = bdhPlugin.Settings.IsEnabled;
                     _pendingManualValues.Remove("Haptics");
                 }
-                SendSettings(bdhPlugin, settingName);
             }
+            SendSettings(bdhPlugin, settingName);
         }
 
-        private static bool SendSettings(DevicePlugin bdhPlugin, string settingName)
+        private bool SendSettings(DevicePlugin bdhPlugin, string settingName)
         {
-            if (bdhPlugin.DeviceController == null)
+            lock (_deviceSendLock)
             {
-                SimHub.Logging.Current.Error(
-                    "BDH Active Shifter – Enhanced Controls: cannot send " + settingName + " because the BDH device controller is unavailable.");
-                return false;
-            }
+                if (bdhPlugin.DeviceController == null)
+                {
+                    SimHub.Logging.Current.Error(
+                        "BDH Active Shifter – Enhanced Controls: cannot send " + settingName + " because the BDH device controller is unavailable.");
+                    return false;
+                }
 
-            if (!bdhPlugin.DeviceController.IsConnected)
-            {
-                SimHub.Logging.Current.Warn(
-                    "BDH Active Shifter – Enhanced Controls: " + settingName + " changed, but the shifter is not connected.");
-                return false;
-            }
+                if (!bdhPlugin.DeviceController.IsConnected)
+                {
+                    SimHub.Logging.Current.Warn(
+                        "BDH Active Shifter – Enhanced Controls: " + settingName + " changed, but the shifter is not connected.");
+                    return false;
+                }
 
-            if (!bdhPlugin.DeviceController.SendSettings())
-            {
-                SimHub.Logging.Current.Error(
-                    "BDH Active Shifter – Enhanced Controls: failed to send " + settingName + " to the shifter.");
-                return false;
-            }
+                if (!bdhPlugin.DeviceController.SendSettings())
+                {
+                    SimHub.Logging.Current.Error(
+                        "BDH Active Shifter – Enhanced Controls: failed to send " + settingName + " to the shifter.");
+                    return false;
+                }
 
-            return true;
+                return true;
+            }
         }
 
         private static int Clamp(int value)
