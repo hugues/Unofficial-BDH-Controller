@@ -190,9 +190,9 @@ $resolvePayload = $pluginType.GetMethods([Reflection.BindingFlags]'Static,NonPub
 $releasePayload = $pluginType.GetMethod('ReleaseDragPayload', [Reflection.BindingFlags]'Static,NonPublic')
 $dragToken = $registerPayload.Invoke($null, [object[]]@($valuePayload))
 $dragData = New-Object System.Windows.DataObject
-$dragData.SetData('BDHEnhancedControls.ValueBlock', $dragToken, $false)
+$dragData.SetData([System.Windows.DataFormats]::StringFormat, $dragToken, $false)
 $resolvedPayload = $resolvePayload.MakeGenericMethod($valuePayloadType).Invoke(
-    $null, [object[]]@($dragData.PSObject.BaseObject, 'BDHEnhancedControls.ValueBlock'))
+    $null, [object[]]@($dragData.PSObject.BaseObject))
 if (-not [object]::ReferenceEquals($resolvedPayload, $valuePayload)) {
     throw 'The value drag payload was not restored from the native DataObject token.'
 }
