@@ -1447,7 +1447,8 @@ namespace User.BDHEnhancedControls
             {
                 AddConditionBlockEditor(blocksPanel, name, setting, setting.Blocks, blockItem, isBoolean);
             }
-            AttachConditionBlockPanelDrop(blocksPanel, setting, setting.Blocks);
+            var blocksZone = CreateConditionDropZone(blocksPanel);
+            AttachConditionBlockPanelDrop(blocksPanel, blocksZone, setting, setting.Blocks);
 
             addReturnButton.Click += (sender, args) =>
             {
@@ -1475,7 +1476,7 @@ namespace User.BDHEnhancedControls
             blockToolbar.Children.Add(addConditionalButton);
 
             conditionsSection.Children.Add(blockToolbar);
-            conditionsSection.Children.Add(blocksPanel);
+            conditionsSection.Children.Add(blocksZone);
             conditionsSection.Children.Add(conditionActions);
         }
 
@@ -1939,11 +1940,12 @@ namespace User.BDHEnhancedControls
                 var childrenPanel = new StackPanel
                 {
                     Background = Brushes.Transparent,
-                    MinHeight = 26,
-                    Margin = new Thickness(20, 4, 0, 0)
+                    MinHeight = 26
                 };
+                var childrenZone = CreateConditionDropZone(childrenPanel);
+                childrenZone.Margin = new Thickness(20, 4, 0, 0);
                 _blockChildrenPanels[block] = childrenPanel;
-                childrenPanel.SetBinding(UIElement.VisibilityProperty, new Binding("IsExpanded")
+                childrenZone.SetBinding(UIElement.VisibilityProperty, new Binding("IsExpanded")
                 {
                     Source = expander,
                     Converter = new BooleanToVisibilityConverter()
@@ -1952,8 +1954,8 @@ namespace User.BDHEnhancedControls
                 {
                     AddConditionBlockEditor(childrenPanel, settingName, setting, block.Children, child, isBoolean);
                 }
-                AttachConditionBlockPanelDrop(childrenPanel, setting, block.Children, block);
-                root.Children.Add(childrenPanel);
+                AttachConditionBlockPanelDrop(childrenPanel, childrenZone, setting, block.Children, block);
+                root.Children.Add(childrenZone);
             }
             else
             {
@@ -2104,7 +2106,7 @@ namespace User.BDHEnhancedControls
             }
             while (source != null)
             {
-                if (ReferenceEquals(source, childrenPanel))
+                if (ReferenceEquals(source, childrenPanel) || ReferenceEquals(source, childrenPanel.Parent))
                 {
                     return true;
                 }
@@ -2220,20 +2222,33 @@ namespace User.BDHEnhancedControls
             }
         }
 
-        private void AttachConditionBlockPanelDrop(Panel panel, ConditionalValue setting,
+        private static Border CreateConditionDropZone(Panel panel)
+        {
+            return new Border
+            {
+                CornerRadius = new CornerRadius(5),
+                Padding = new Thickness(5),
+                Child = panel
+            };
+        }
+
+        private void AttachConditionBlockPanelDrop(Panel panel, Border zone, ConditionalValue setting,
             List<ConditionBlock> siblings, ConditionBlock parentBlock = null)
         {
             panel.AllowDrop = true;
+            zone.AllowDrop = true;
             var normalBackground = new SolidColorBrush(Color.FromRgb(29, 29, 29));
             var activeBackground = new SolidColorBrush(Color.FromRgb(38, 45, 50));
             panel.Background = normalBackground;
+            zone.Background = normalBackground;
             panel.MinHeight = 24;
-            panel.DragOver += (sender, args) =>
+            DragEventHandler dragOver = (sender, args) =>
             {
                 ConditionBlockDragPayload payload = ResolveConditionBlockPayload(args.Data);
                 bool valid = IsConditionBlockDropValid(payload, setting, parentBlock);
                 args.Effects = valid ? DragDropEffects.Move : DragDropEffects.None;
                 panel.Background = valid ? activeBackground : normalBackground;
+                zone.Background = panel.Background;
                 if (valid)
                 {
                     ShowConditionDropMarker(panel, null, false);
@@ -2244,17 +2259,19 @@ namespace User.BDHEnhancedControls
                 }
                 args.Handled = true;
             };
-            panel.DragLeave += (sender, args) =>
+            DragEventHandler dragLeave = (sender, args) =>
             {
                 panel.Background = normalBackground;
+                zone.Background = normalBackground;
                 if (ReferenceEquals(_conditionInsertionPanel, panel))
                 {
                     ClearConditionDropMarker();
                 }
             };
-            panel.Drop += (sender, args) =>
+            DragEventHandler drop = (sender, args) =>
             {
                 panel.Background = normalBackground;
+                zone.Background = normalBackground;
                 ClearConditionDropMarker();
                 ConditionBlockDragPayload payload = ResolveConditionBlockPayload(args.Data);
                 args.Effects = IsConditionBlockDropValid(payload, setting, parentBlock) &&
@@ -2262,6 +2279,12 @@ namespace User.BDHEnhancedControls
                     ? DragDropEffects.Move : DragDropEffects.None;
                 args.Handled = true;
             };
+            panel.DragOver += dragOver;
+            zone.DragOver += dragOver;
+            panel.DragLeave += dragLeave;
+            zone.DragLeave += dragLeave;
+            panel.Drop += drop;
+            zone.Drop += drop;
         }
 
         private bool MoveConditionBlockTo(ConditionBlockDragPayload payload, ConditionalValue setting,

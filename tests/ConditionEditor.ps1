@@ -63,7 +63,8 @@ if ($parameterHeader.ColumnDefinitions[3].Width.Value -ne 36 -or
 }
 $section = $conditionBorder.Child
 $toolbar = $section.Children[0]
-$list = $section.Children[1]
+$rootZone = $section.Children[1]
+$list = $rootZone.Child
 $actions = $section.Children[2]
 $addReturn = $toolbar.Children[0]
 $addConditional = $toolbar.Children[1]
@@ -138,7 +139,16 @@ $groupCard = $list.Children[0]
 $groupRoot = $groupCard.Child
 $groupTitle = $groupRoot.Children[0]
 $groupFormulaRow = $groupRoot.Children[1]
-$groupChildren = $groupRoot.Children[2]
+$groupZone = $groupRoot.Children[2]
+$groupChildren = $groupZone.Child
+foreach ($zone in @($rootZone, $groupZone)) {
+    if ($zone.GetType().Name -ne 'Border' -or $zone.CornerRadius.TopLeft -ne 5 -or
+        $zone.CornerRadius.TopRight -ne 5 -or $zone.CornerRadius.BottomLeft -ne 5 -or
+        $zone.CornerRadius.BottomRight -ne 5 -or $zone.Padding.Left -ne 5 -or
+        $zone.Padding.Top -ne 5 -or $zone.Padding.Right -ne 5 -or $zone.Padding.Bottom -ne 5) {
+        throw 'Root and nested insertion zones must have rounded corners and 5px padding on every side.'
+    }
+}
 $groupFormula = $groupFormulaRow.Children | Where-Object { $formulaType.IsInstanceOfType($_) }
 if ($group.ConditionFormula.Expression -ne '' -or $null -eq $groupFormula -or
     $groupFormulaRow.Children.Count -ne 1) {
@@ -374,7 +384,7 @@ if ($nestedGroup.Children.Count -ne 1 -or
     throw 'A nested conditional group could not receive its own return-value leaf.'
 }
 $nestedLeafCard = $nestedGroup.Children[0]
-$nestedLeafVisual = $nestedCard.Child.Children[2].Children | Where-Object {
+$nestedLeafVisual = $nestedCard.Child.Children[2].Child.Children | Where-Object {
     $_ -is [System.Windows.Controls.Border] -and [object]::ReferenceEquals($_.Tag, $nestedLeafCard)
 } | Select-Object -First 1
 if ($null -eq $nestedLeafVisual -or $nestedCard.Opacity * $nestedLeafVisual.Opacity -ge 1) {
@@ -487,6 +497,36 @@ foreach ($dropPanel in @($list, $groupChildren)) {
     if ($null -eq $background -or $background.Color.R -gt 40 -or $background.Color.A -ne 255) {
         throw 'Root and nested drop zones must have a visible dark background.'
     }
+}
+$token = $registerPayload.Invoke($null, [object[]]@($rootLeafCard.DataContext))
+try {
+    $paddingData = New-Object System.Windows.DataObject
+    $paddingData.SetData([System.Windows.DataFormats]::StringFormat, $token, $false)
+    foreach ($zone in @($rootZone, $groupZone)) {
+        $paddingDrag = $dragConstructor.Invoke([object[]]@($paddingData.PSObject.BaseObject,
+            [System.Windows.DragDropKeyStates]::LeftMouseButton, [System.Windows.DragDropEffects]::Move,
+            $zone.PSObject.BaseObject, $dragPoint.PSObject.BaseObject))
+        $paddingDrag.RoutedEvent = [System.Windows.DragDrop]::DragOverEvent
+        $zone.RaiseEvent($paddingDrag)
+        if ($paddingDrag.Effects -ne [System.Windows.DragDropEffects]::Move -or
+            -not [object]::ReferenceEquals($pluginType.GetField('_conditionInsertionPanel', $flags).GetValue($plugin), $zone.Child)) {
+            throw 'The padded part of an insertion zone must accept a drag and show its marker.'
+        }
+        $clearDropMarker.Invoke($plugin, @())
+    }
+    $paddingDrop = $dragConstructor.Invoke([object[]]@($paddingData.PSObject.BaseObject,
+        [System.Windows.DragDropKeyStates]::LeftMouseButton, [System.Windows.DragDropEffects]::Move,
+        $groupZone.PSObject.BaseObject, $dragPoint.PSObject.BaseObject))
+    $paddingDrop.RoutedEvent = [System.Windows.DragDrop]::DropEvent
+    $groupZone.RaiseEvent($paddingDrop)
+    if ($paddingDrop.Effects -ne [System.Windows.DragDropEffects]::Move -or
+        -not [object]::ReferenceEquals($group.Children[$group.Children.Count - 1], $rootLeaf)) {
+        throw 'Dropping on the padding of a nested zone must move the block into that group.'
+    }
+}
+finally {
+    $clearDropMarker.Invoke($plugin, @())
+    $releasePayload.Invoke($null, [object[]]@($token))
 }
 
 Write-Output 'Condition block editor tests passed.'
