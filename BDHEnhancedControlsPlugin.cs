@@ -1023,8 +1023,8 @@ namespace User.BDHEnhancedControls
             header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2, GridUnitType.Star) });
             header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(140) });
-            header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(66) });
             header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(36) });
+            header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(66) });
             var expand = new SHExpander
             {
                 Header = string.Empty,
@@ -1045,7 +1045,7 @@ namespace User.BDHEnhancedControls
             });
             System.Windows.Automation.AutomationProperties.SetName(expand, title + " - " +
                 SLoc.GetValue("BDHEnhancedControls_ExpandBlock", "Expand or collapse"));
-            Grid.SetColumn(expand, 4);
+            Grid.SetColumn(expand, 3);
             header.Children.Add(expand);
             heading.Margin = new Thickness(0, 0, 12, 0);
             heading.VerticalAlignment = VerticalAlignment.Center;
@@ -1078,7 +1078,7 @@ namespace User.BDHEnhancedControls
             layout.Children.Add(header);
 
             var details = new Grid { Margin = new Thickness(0, 12, 0, 0) };
-            details.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2, GridUnitType.Star) });
+            details.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             details.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(3, GridUnitType.Star) });
             details.SetBinding(UIElement.VisibilityProperty, new Binding("IsExpanded")
             {
@@ -1426,12 +1426,14 @@ namespace User.BDHEnhancedControls
             var addReturnButton = new SHButtonSecondary
             {
                 Content = SLoc.GetValue("BDHEnhancedControls_AddReturnValue", "Add return value"),
+                Height = 30,
                 Margin = new Thickness(0, 0, 8, 0),
                 Padding = new Thickness(8, 4, 8, 4)
             };
             var addConditionalButton = new SHButtonSecondary
             {
                 Content = SLoc.GetValue("BDHEnhancedControls_AddConditionalBlock", "Add conditional block"),
+                Height = 30,
                 Padding = new Thickness(8, 4, 8, 4)
             };
             var blocksPanel = new StackPanel
@@ -1648,24 +1650,35 @@ namespace User.BDHEnhancedControls
                 BorderBrush = new SolidColorBrush(Color.FromRgb(82, 82, 82)),
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(5),
-                Padding = new Thickness(8),
+                Padding = new Thickness(6),
                 Margin = new Thickness(0, 0, 0, 6),
                 Tag = block,
                 AllowDrop = true
             };
 
             var root = new StackPanel();
-            var title = new Grid { MinHeight = 34 };
+            var cardContent = new Grid();
+            cardContent.Children.Add(root);
+            var dropMarker = new Border
+            {
+                Background = Brushes.Transparent,
+                BorderBrush = GetSimHubAccentBrush(),
+                BorderThickness = new Thickness(0),
+                IsHitTestVisible = false
+            };
+            Panel.SetZIndex(dropMarker, 1);
+            cardContent.Children.Add(dropMarker);
+            var title = new Grid { MinHeight = 28 };
             title.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(28) });
-            title.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(30) });
-            title.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 80 });
+            title.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 72 });
             title.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            title.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(28) });
+            title.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(26) });
+            title.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(30) });
 
             var handle = new TextBlock
             {
                 Text = "⠿",
-                FontSize = 18,
+                FontSize = 14,
                 Cursor = Cursors.SizeAll,
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
@@ -1709,15 +1722,24 @@ namespace User.BDHEnhancedControls
             Grid.SetColumn(handle, 0);
             title.Children.Add(handle);
 
+            card.Opacity = block.Enabled ? 1.0 : 0.48;
             var enabled = new SHToggleCheckbox
             {
                 IsChecked = block.Enabled,
                 VerticalAlignment = VerticalAlignment.Center,
                 ToolTip = SLoc.GetValue("BDHEnhancedControls_BlockEnabled", "Block enabled")
             };
-            enabled.Checked += (sender, args) => block.Enabled = true;
-            enabled.Unchecked += (sender, args) => block.Enabled = false;
-            Grid.SetColumn(enabled, 1);
+            enabled.Checked += (sender, args) =>
+            {
+                block.Enabled = true;
+                card.Opacity = 1.0;
+            };
+            enabled.Unchecked += (sender, args) =>
+            {
+                block.Enabled = false;
+                card.Opacity = 0.48;
+            };
+            Grid.SetColumn(enabled, 4);
             title.Children.Add(enabled);
 
             var titleText = new TextBlock
@@ -1733,13 +1755,17 @@ namespace User.BDHEnhancedControls
                 Visibility = Visibility.Collapsed,
                 VerticalAlignment = VerticalAlignment.Center
             };
+            titleText.FontSize = 12;
+            titleText.Margin = new Thickness(2, 0, 4, 0);
+            nameEditor.FontSize = 12;
+            nameEditor.Height = 24;
             nameEditor.TextChanged += (sender, args) =>
             {
                 block.Name = nameEditor.Text;
                 titleText.Text = nameEditor.Text;
             };
-            Grid.SetColumn(titleText, 2);
-            Grid.SetColumn(nameEditor, 2);
+            Grid.SetColumn(titleText, 1);
+            Grid.SetColumn(nameEditor, 1);
             title.Children.Add(titleText);
             title.Children.Add(nameEditor);
 
@@ -1751,7 +1777,7 @@ namespace User.BDHEnhancedControls
             };
             var rename = new SHButtonChromeless
             {
-                Content = new SHMaterialIconContentControl { Kind = PackIconMaterialKind.PencilOutline, IconSize = 16 },
+                Content = new SHMaterialIconContentControl { Kind = PackIconMaterialKind.PencilOutline, IconSize = 14 },
                 ToolTip = SLoc.GetValue("BDHEnhancedControls_Rename", "Rename")
             };
             rename.Click += (sender, args) =>
@@ -1769,7 +1795,7 @@ namespace User.BDHEnhancedControls
 
             var duplicate = new SHButtonChromeless
             {
-                Content = new SHMaterialIconContentControl { Kind = PackIconMaterialKind.ContentDuplicate, IconSize = 16 },
+                Content = new SHMaterialIconContentControl { Kind = PackIconMaterialKind.ContentDuplicate, IconSize = 14 },
                 ToolTip = SLoc.GetValue("BDHEnhancedControls_Duplicate", "Duplicate")
             };
             duplicate.Click += (sender, args) =>
@@ -1784,7 +1810,7 @@ namespace User.BDHEnhancedControls
 
             var delete = new SHButtonChromeless
             {
-                Content = new SHMaterialIconContentControl { Kind = PackIconMaterialKind.DeleteOutline, IconSize = 16 },
+                Content = new SHMaterialIconContentControl { Kind = PackIconMaterialKind.DeleteOutline, IconSize = 14 },
                 ToolTip = SLoc.GetValue("BDHEnhancedControls_Delete", "Delete")
             };
             delete.Click += (sender, args) =>
@@ -1801,7 +1827,7 @@ namespace User.BDHEnhancedControls
             actions.Children.Add(rename);
             actions.Children.Add(duplicate);
             actions.Children.Add(delete);
-            Grid.SetColumn(actions, 3);
+            Grid.SetColumn(actions, 2);
             title.Children.Add(actions);
 
             SHExpander expander = null;
@@ -1824,7 +1850,7 @@ namespace User.BDHEnhancedControls
                     Source = block,
                     Mode = BindingMode.TwoWay
                 });
-                Grid.SetColumn(expander, 4);
+                Grid.SetColumn(expander, 3);
                 title.Children.Add(expander);
             }
 
@@ -1832,9 +1858,8 @@ namespace User.BDHEnhancedControls
             title.MouseLeave += (sender, args) => actions.Visibility = Visibility.Collapsed;
             root.Children.Add(title);
 
-            var formulaArea = new Grid { Margin = new Thickness(28, 4, 8, 4) };
-            formulaArea.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 120 });
-            formulaArea.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(100) });
+            var formulaArea = new Grid { Margin = new Thickness(28, 2, 8, 2) };
+            formulaArea.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 0 });
             var formula = new FormulaPicker
             {
                 Expression = block.Kind == ConditionBlockKind.Conditional ? block.ConditionFormula : block.ReturnFormula,
@@ -1847,10 +1872,6 @@ namespace User.BDHEnhancedControls
             };
             Grid.SetColumn(formula, 0);
             formulaArea.Children.Add(formula);
-            var interpreter = CreateInterpreterPicker(() =>
-                block.Kind == ConditionBlockKind.Conditional ? block.ConditionFormula : block.ReturnFormula);
-            Grid.SetColumn(interpreter, 1);
-            formulaArea.Children.Add(interpreter);
 
             if (block.Kind == ConditionBlockKind.Conditional)
             {
@@ -1879,17 +1900,13 @@ namespace User.BDHEnhancedControls
             }
             else
             {
-                var valueType = new ComboBox { MinWidth = 100, Height = 30, Margin = new Thickness(0, 0, 8, 0) };
+                var valueType = new ComboBox { MinWidth = 100, Height = 26, Margin = new Thickness(8, 0, 0, 0) };
                 valueType.Items.Add(SLoc.GetValue("BDHEnhancedControls_FixedValue", "Fixed value"));
                 valueType.Items.Add(SLoc.GetValue("BDHEnhancedControls_ValueFormula", "Formula"));
                 valueType.SelectedIndex = (int)block.ReturnMode;
-                Grid.SetColumn(valueType, 0);
-                Grid.SetColumn(formulaArea, 1);
-                var leafRow = new Grid { Margin = new Thickness(28, 4, 8, 4) };
-                leafRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(120) });
-                leafRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 120 });
-                Grid.SetColumn(valueType, 0);
-                leafRow.Children.Add(valueType);
+                var leafRow = new Grid { Margin = new Thickness(28, 2, 8, 2) };
+                leafRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 0 });
+                leafRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
                 UIElement fixedEditor;
                 if (isBoolean)
@@ -1912,7 +1929,8 @@ namespace User.BDHEnhancedControls
                         Maximum = MaximumSetting,
                         Interval = AdjustmentStep,
                         StringFormat = "F0",
-                        MinWidth = 120
+                        MinWidth = 100,
+                        Height = 26
                     };
                     numeric.ValueChanged += (sender, args) =>
                     {
@@ -1923,10 +1941,12 @@ namespace User.BDHEnhancedControls
                     };
                     fixedEditor = numeric;
                 }
-                Grid.SetColumn(fixedEditor, 1);
+                Grid.SetColumn(fixedEditor, 0);
                 leafRow.Children.Add(fixedEditor);
-                Grid.SetColumn(formulaArea, 1);
+                Grid.SetColumn(formulaArea, 0);
                 leafRow.Children.Add(formulaArea);
+                Grid.SetColumn(valueType, 1);
+                leafRow.Children.Add(valueType);
 
                 Action updateMode = () =>
                 {
@@ -1958,19 +1978,25 @@ namespace User.BDHEnhancedControls
                 ConditionBlockDragPayload payload = ResolveConditionBlockPayload(args.Data);
                 if (payload == null || ReferenceEquals(payload.Block, block))
                 {
+                    SetConditionDropMarker(dropMarker, false, false, false);
                     args.Effects = DragDropEffects.None;
                 }
                 else
                 {
                     bool into = block.Kind == ConditionBlockKind.Conditional && IsDropInside(card, args.GetPosition(card).Y);
-                    args.Effects = into && ContainsConditionBlock(payload.Block, block)
-                        ? DragDropEffects.None
-                        : DragDropEffects.Move;
+                    bool cycle = into && ContainsConditionBlock(payload.Block, block);
+                    args.Effects = cycle ? DragDropEffects.None : DragDropEffects.Move;
+                    SetConditionDropMarker(dropMarker, !cycle, into, args.GetPosition(card).Y >= card.ActualHeight / 2);
                 }
                 args.Handled = true;
             };
+            card.DragLeave += (sender, args) =>
+            {
+                SetConditionDropMarker(dropMarker, false, false, false);
+            };
             card.PreviewDrop += (sender, args) =>
             {
+                SetConditionDropMarker(dropMarker, false, false, false);
                 ConditionBlockDragPayload payload = ResolveConditionBlockPayload(args.Data);
                 if (payload == null || ReferenceEquals(payload.Block, block))
                 {
@@ -1993,31 +2019,29 @@ namespace User.BDHEnhancedControls
                 args.Handled = true;
             };
 
-            card.Child = root;
+            card.Child = cardContent;
             parent.Children.Add(card);
-        }
-
-        private static ComboBox CreateInterpreterPicker(Func<ExpressionValue> expressionProvider)
-        {
-            var picker = new ComboBox { Width = 100, Height = 30, Margin = new Thickness(8, 0, 0, 0) };
-            picker.Items.Add("NCalc");
-            picker.Items.Add("JavaScript");
-            ExpressionValue expression = expressionProvider();
-            picker.SelectedIndex = expression != null && expression.Interpreter == Interpreter.Javascript ? 1 : 0;
-            picker.SelectionChanged += (sender, args) =>
-            {
-                ExpressionValue currentExpression = expressionProvider();
-                if (currentExpression != null && picker.SelectedIndex >= 0)
-                {
-                    currentExpression.Interpreter = picker.SelectedIndex == 1 ? Interpreter.Javascript : Interpreter.NCalc;
-                }
-            };
-            return picker;
         }
 
         private static bool IsDropInside(FrameworkElement element, double y)
         {
             return y >= element.ActualHeight * 0.25 && y <= element.ActualHeight * 0.75;
+        }
+
+        private static void SetConditionDropMarker(Border marker, bool valid, bool into, bool after)
+        {
+            if (marker == null)
+            {
+                return;
+            }
+            marker.BorderThickness = !valid
+                ? new Thickness(0)
+                : into
+                    ? new Thickness(1)
+                    : after ? new Thickness(0, 0, 0, 3) : new Thickness(0, 3, 0, 0);
+            marker.Background = valid && into
+                ? new SolidColorBrush(Color.FromArgb(36, 30, 144, 255))
+                : Brushes.Transparent;
         }
 
         private static bool ContainsConditionBlock(ConditionBlock ancestor, ConditionBlock candidate)
@@ -2084,11 +2108,17 @@ namespace User.BDHEnhancedControls
             {
                 ConditionBlockDragPayload payload = ResolveConditionBlockPayload(args.Data);
                 bool cycle = parentBlock != null && payload != null && ContainsConditionBlock(payload.Block, parentBlock);
-                args.Effects = payload != null && !cycle ? DragDropEffects.Move : DragDropEffects.None;
+                bool valid = payload != null && !cycle;
+                args.Effects = valid ? DragDropEffects.Move : DragDropEffects.None;
+                panel.Background = valid
+                    ? new SolidColorBrush(Color.FromArgb(24, 30, 144, 255))
+                    : Brushes.Transparent;
                 args.Handled = true;
             };
+            panel.DragLeave += (sender, args) => panel.Background = Brushes.Transparent;
             panel.Drop += (sender, args) =>
             {
+                panel.Background = Brushes.Transparent;
                 ConditionBlockDragPayload payload = ResolveConditionBlockPayload(args.Data);
                 bool cycle = parentBlock != null && payload != null && ContainsConditionBlock(payload.Block, parentBlock);
                 args.Effects = payload != null && !cycle &&
@@ -3021,10 +3051,10 @@ namespace User.BDHEnhancedControls
             return new TextBlock
             {
                 Text = title,
-                FontSize = 16,
+                FontSize = 14,
                 FontWeight = FontWeights.SemiBold,
                 TextWrapping = TextWrapping.Wrap,
-                Margin = new Thickness(0, 0, 0, 8)
+                Margin = new Thickness(0, 0, 0, 6)
             };
         }
 

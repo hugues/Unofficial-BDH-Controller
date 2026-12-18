@@ -32,6 +32,11 @@ $theme = New-Object System.Windows.ResourceDictionary
 $theme.Source = New-Object Uri('pack://application:,,,/SimHub.Plugins;component/Themes/Generic.xaml')
 $application.Resources.MergedDictionaries.Add($theme)
 $plugin = [Activator]::CreateInstance($pluginType)
+$createSectionHeading = $pluginType.GetMethod('CreateSectionHeading', [Reflection.BindingFlags]'Static,NonPublic')
+$sectionHeading = $createSectionHeading.Invoke($null, [object[]]@('Grinding Strength'))
+if ($sectionHeading.FontSize -gt 14 -or $sectionHeading.Margin.Bottom -gt 6) {
+    throw 'Section headings must use compact typography and vertical spacing.'
+}
 $setting = $pluginType.GetField('_dynamicSettings', $flags).GetValue($plugin).Values['Grinding Strength']
 $parent = New-Object System.Windows.Controls.StackPanel
 $bindings = New-Object System.Windows.Controls.StackPanel
@@ -40,6 +45,7 @@ $pluginType.GetMethod('AddDynamicEditor', $flags).Invoke($plugin, [object[]]@(
     $parent.PSObject.BaseObject, 'Grinding Strength', 'Grinding Strength', $false, $read, $true,
     $refresh, $bindings.PSObject.BaseObject)) | Out-Null
 $details = $parent.Children[0].Child.Children[1]
+$parameterHeader = $parent.Children[0].Child.Children[0]
 $conditionBorder = $details.Children[0].Children[0]
 $bindingBorder = $details.Children[1]
 if ($null -ne $conditionBorder.Background -or
@@ -47,9 +53,13 @@ if ($null -ne $conditionBorder.Background -or
     -not [object]::ReferenceEquals($bindingBorder.Child, $bindings)) {
     throw 'Only the bindings section should have a background.'
 }
-if ($details.ColumnDefinitions[0].Width.Value -ne 2 -or
+if ($details.ColumnDefinitions[0].Width.Value -ne 1 -or
     $details.ColumnDefinitions[1].Width.Value -ne 3) {
-    throw 'The settings and bindings columns must use the compact 2:3 layout.'
+    throw 'The settings and bindings columns must use the compact 1:3 layout.'
+}
+if ($parameterHeader.ColumnDefinitions[3].Width.Value -ne 36 -or
+    $parameterHeader.ColumnDefinitions[4].Width.Value -ne 66) {
+    throw 'The right-aligned Auto-Update toggle must have its full width available.'
 }
 $section = $conditionBorder.Child
 $toolbar = $section.Children[0]
@@ -66,6 +76,9 @@ if ($list.GetType().Name -ne 'StackPanel' -or
 }
 if ($toolbar.HorizontalAlignment -ne [System.Windows.HorizontalAlignment]::Right) {
     throw 'The Add buttons must be aligned on the right of the editor.'
+}
+if ($addReturn.Height -ne $addConditional.Height -or $addReturn.Height -ne 30) {
+    throw 'The Add return value and Add conditional block buttons must have the same fixed height.'
 }
 function Assert-ActionLayout($row, $button, $label, $control) {
     if ($null -eq $button -or $null -eq $label -or $null -eq $control -or
@@ -125,27 +138,23 @@ if ($setting.Blocks.Count -ne 1 -or $list.Children.Count -ne 1 -or
 }
 $group = $setting.Blocks[0]
 $groupCard = $list.Children[0]
-$groupRoot = $groupCard.Child
+$groupRoot = $groupCard.Child.Children[0]
 $groupTitle = $groupRoot.Children[0]
 $groupFormulaRow = $groupRoot.Children[1]
 $groupChildren = $groupRoot.Children[2]
 $groupFormula = $groupFormulaRow.Children | Where-Object { $formulaType.IsInstanceOfType($_) }
-$languagePicker = $groupFormulaRow.Children | Where-Object { $_ -is [System.Windows.Controls.ComboBox] }
-if ($group.ConditionFormula.Expression -ne 'true' -or $null -eq $groupFormula -or $null -eq $languagePicker) {
-    throw 'A conditional block must default to true and expose a SimHub formula editor with interpreter selection.'
+if ($group.ConditionFormula.Expression -ne 'true' -or $null -eq $groupFormula -or
+    $groupFormulaRow.Children.Count -ne 1) {
+    throw "A conditional block must use one SimHub formula editor without an interpreter selector (children=$($groupFormulaRow.Children.Count))."
 }
 if ($groupFormulaRow.ColumnDefinitions[0].MinWidth -gt 120 -or
-    $groupFormulaRow.ColumnDefinitions[1].Width.Value -gt 100) {
+    $groupTitle.MinHeight -gt 28) {
     throw 'The block formula editor still enforces an unnecessarily wide minimum.'
 }
 $groupFormula.Expression = [Activator]::CreateInstance($expressionType,
     [object[]]@('[Gear] > 0', [Enum]::Parse($interpreterType, 'NCalc')))
 if ($group.ConditionFormula.Expression -ne '[Gear] > 0') {
     throw 'Editing a group predicate did not update its model.'
-}
-$languagePicker.SelectedIndex = 1
-if ($group.ConditionFormula.Interpreter -ne [Enum]::Parse($interpreterType, 'Javascript')) {
-    throw "The group predicate interpreter did not switch to JavaScript (index=$($languagePicker.SelectedIndex), model=$($group.ConditionFormula.Interpreter))."
 }
 $groupActions = $groupTitle.Children | Where-Object { $_ -is [System.Windows.Controls.StackPanel] }
 $mouseEnter = New-Object System.Windows.Input.MouseEventArgs([System.Windows.Input.Mouse]::PrimaryDevice, 0)
@@ -157,6 +166,18 @@ if ($groupActions.Visibility -ne [System.Windows.Visibility]::Visible) {
 
 $selectBlock = $pluginType.GetMethod('SelectConditionBlock', [Reflection.BindingFlags]'Instance,NonPublic')
 $selectBlock.Invoke($plugin, [object[]]@($setting, $setting.Blocks, $list.PSObject.BaseObject, $group, $groupCard.PSObject.BaseObject))
+$blockToggle = $groupTitle.Children | Where-Object { $_.GetType().Name -eq 'SHToggleCheckbox' }
+if ([System.Windows.Controls.Grid]::GetColumn($blockToggle) -ne 4) {
+    throw 'The block enabled/disabled toggle must be at the far right of the title.'
+}
+$blockToggle.IsChecked = $false
+if ($group.Enabled -or $groupCard.Opacity -ge 1) {
+    throw 'Disabling a group must gray the whole block and its descendants.'
+}
+$blockToggle.IsChecked = $true
+if (-not $group.Enabled -or $groupCard.Opacity -ne 1) {
+    throw 'Enabling a group did not restore its normal appearance.'
+}
 $previewMouseDown = New-Object System.Windows.Input.MouseButtonEventArgs(
     [System.Windows.Input.Mouse]::PrimaryDevice, 0, [System.Windows.Input.MouseButton]::Left)
 $previewMouseDown.RoutedEvent = [System.Windows.UIElement]::PreviewMouseLeftButtonDownEvent
@@ -175,9 +196,12 @@ if ($leaf.Children.Count -ne 0 -or $leaf.ReturnMode -ne [Enum]::Parse($returnMod
 }
 
 $leafCard = $groupChildren.Children | Where-Object { $_ -is [System.Windows.Controls.Border] } | Select-Object -First 1
-$leafRoot = $leafCard.Child
+$leafRoot = $leafCard.Child.Children[0]
 $leafEditor = $leafRoot.Children[1]
 $leafType = $leafEditor.Children | Where-Object { $_ -is [System.Windows.Controls.ComboBox] }
+if ([System.Windows.Controls.Grid]::GetColumn($leafType) -ne 1) {
+    throw 'The Fixed/Formula selector must be aligned at the right of the return editor.'
+}
 Click-Button $addReturn
 if ($group.Children.Count -ne 2) {
     throw 'Add return value did not append another leaf to the selected group.'
@@ -187,7 +211,7 @@ $secondLeaf = $group.Children[1]
 $secondLeafCard = $groupChildren.Children | Where-Object {
     $_ -is [System.Windows.Controls.Border] -and [object]::ReferenceEquals($_.Tag, $secondLeaf)
 } | Select-Object -First 1
-$secondLeafEditor = $secondLeafCard.Child.Children[1]
+$secondLeafEditor = $secondLeafCard.Child.Children[0].Children[1]
 $secondType = $secondLeafEditor.Children | Where-Object { $_ -is [System.Windows.Controls.ComboBox] }
 $secondType.SelectedIndex = [int]([Enum]::Parse($returnMode, 'Formula'))
 if ($secondLeaf.ReturnMode -ne [Enum]::Parse($returnMode, 'Formula')) {
@@ -200,11 +224,8 @@ $secondFormula.Expression = [Activator]::CreateInstance($expressionType,
 if ($secondLeaf.ReturnFormula.Expression -ne '[Gear] * 100') {
     throw 'Editing a return-value formula did not update the model.'
 }
-$secondFormulaArea = $secondLeafEditor.Children | Where-Object { $_ -is [System.Windows.Controls.Grid] }
-$secondInterpreter = $secondFormulaArea.Children | Where-Object { $_ -is [System.Windows.Controls.ComboBox] }
-$secondInterpreter.SelectedIndex = 1
-if ($secondLeaf.ReturnFormula.Interpreter -ne [Enum]::Parse($interpreterType, 'Javascript')) {
-    throw 'The return-value interpreter picker did not update the current formula object.'
+if (@($secondLeafEditor.Children | Where-Object { $_ -is [System.Windows.Controls.ComboBox] }).Count -ne 1) {
+    throw 'Return-value formulas must not show a NCalc/JavaScript selector.'
 }
 
 $pluginType.GetMethod('ClearConditionBlockSelection', [Reflection.BindingFlags]'Instance,NonPublic').Invoke($plugin, @())
@@ -218,6 +239,20 @@ $rootLeafCard = $list.Children | Where-Object { [object]::ReferenceEquals($_.Tag
 $payloadType = $assembly.GetType('User.BDHEnhancedControls.ConditionBlockDragPayload', $true)
 $payload = [Activator]::CreateInstance($payloadType,
     [object[]]@($rootLeaf, $setting.Blocks, $list.PSObject.BaseObject, $rootLeafCard.PSObject.BaseObject, $setting))
+$dropMarker = $groupCard.Child.Children[1]
+$renderDropMarker = $pluginType.GetMethod('SetConditionDropMarker', [Reflection.BindingFlags]'Static,NonPublic')
+$renderDropMarker.Invoke($null, [object[]]@($dropMarker, $true, $false, $true))
+if ($dropMarker.BorderThickness.Bottom -ne 3 -or $dropMarker.Background -ne [System.Windows.Media.Brushes]::Transparent) {
+    throw 'Dragging after a block did not display a visible insertion marker.'
+}
+$renderDropMarker.Invoke($null, [object[]]@($dropMarker, $true, $true, $false))
+if ($dropMarker.BorderThickness.Left -ne 1 -or $dropMarker.Background -eq [System.Windows.Media.Brushes]::Transparent) {
+    throw 'Dragging into a group did not display a highlighted drop target.'
+}
+$renderDropMarker.Invoke($null, [object[]]@($dropMarker, $false, $false, $false))
+if ($dropMarker.BorderThickness.Left -ne 0 -or $dropMarker.Background -ne [System.Windows.Media.Brushes]::Transparent) {
+    throw 'Leaving a drop target did not clear its visual marker.'
+}
 $moveBlock = $pluginType.GetMethod('MoveConditionBlock', [Reflection.BindingFlags]'Static,NonPublic')
 $moved = $moveBlock.Invoke($null, [object[]]@($payload, $list, $setting.Blocks, $groupCard, $false))
 if (-not $moved -or -not [object]::ReferenceEquals($setting.Blocks[0], $rootLeaf) -or
