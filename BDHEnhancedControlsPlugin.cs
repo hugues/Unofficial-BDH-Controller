@@ -42,6 +42,7 @@ namespace User.BDHEnhancedControls
         private const string ConditionDragFormat = "BDHEnhancedControls.ConditionRow";
         private const string ConditionBlockFormat = "BDHEnhancedControls.ConditionBlock";
         private static readonly object ConditionBlockDragLock = new object();
+        private static readonly object ConditionAddButtonTag = new object();
         private static readonly Dictionary<string, ConditionBlockDragPayload> ConditionBlockDragPayloads =
             new Dictionary<string, ConditionBlockDragPayload>();
         private const string PluginVersion = "0.7.3";
@@ -68,6 +69,7 @@ namespace User.BDHEnhancedControls
         private List<ConditionBlock> _selectedBlockSiblings;
         private Panel _selectedBlockPanel;
         private Border _selectedBlockBorder;
+        private Brush _selectedBlockBackground;
         private Panel _conditionInsertionPanel;
         private Border _conditionInsertionMarker;
         private readonly Dictionary<ConditionBlock, Panel> _blockChildrenPanels =
@@ -391,6 +393,7 @@ namespace User.BDHEnhancedControls
             {
                 lock (_hapticsLock)
                 {
+                    ClearConditionBlockSelection();
                     seenProfileVersion = _profileVersion;
                     content.Children.Clear();
                     settingsRefresh.Clear();
@@ -409,6 +412,7 @@ namespace User.BDHEnhancedControls
             var properties = CreatePropertiesPanel(pluginManager, refreshValues);
 
             var tabs = new SHTabControl();
+            AttachConditionSelectionDismissal(tabs);
             tabs.Items.Add(new SHTabItem
             {
                 Header = SLoc.GetValue("BDHEnhancedControls_InformationsTab", "Informations"),
@@ -1428,6 +1432,7 @@ namespace User.BDHEnhancedControls
             var addReturnButton = new SHButtonSecondary
             {
                 Content = SLoc.GetValue("BDHEnhancedControls_AddReturnValue", "Add return value"),
+                Tag = ConditionAddButtonTag,
                 Height = 30,
                 Margin = new Thickness(0, 0, 8, 0),
                 Padding = new Thickness(8, 4, 8, 4)
@@ -1435,6 +1440,7 @@ namespace User.BDHEnhancedControls
             var addConditionalButton = new SHButtonSecondary
             {
                 Content = SLoc.GetValue("BDHEnhancedControls_AddConditionalBlock", "Add conditional block"),
+                Tag = ConditionAddButtonTag,
                 Height = 30,
                 Padding = new Thickness(8, 4, 8, 4)
             };
@@ -1489,7 +1495,10 @@ namespace User.BDHEnhancedControls
             _selectedBlockPanel = panel;
             _selectedBlock = block;
             _selectedBlockBorder = border;
-            border.BorderBrush = GetSimHubAccentBrush();
+            _selectedBlockBackground = border.Background;
+            Brush accent = GetSimHubAccentBrush();
+            border.BorderBrush = accent;
+            border.Background = accent;
         }
 
         private void ClearConditionBlockSelection()
@@ -1497,12 +1506,51 @@ namespace User.BDHEnhancedControls
             if (_selectedBlockBorder != null)
             {
                 _selectedBlockBorder.BorderBrush = new SolidColorBrush(Color.FromRgb(82, 82, 82));
+                _selectedBlockBorder.Background = _selectedBlockBackground;
             }
             _selectedBlock = null;
             _selectedBlockSetting = null;
             _selectedBlockSiblings = null;
             _selectedBlockPanel = null;
             _selectedBlockBorder = null;
+            _selectedBlockBackground = null;
+        }
+
+        private void AttachConditionSelectionDismissal(UIElement root)
+        {
+            root.AddHandler(Mouse.PreviewMouseDownEvent, new MouseButtonEventHandler((sender, args) =>
+            {
+                if (_selectedBlock == null || args.ChangedButton != MouseButton.Left)
+                {
+                    return;
+                }
+
+                DependencyObject source = args.OriginalSource as DependencyObject;
+                while (source != null)
+                {
+                    if (source is Border card && card.DataContext is ConditionBlockDragPayload)
+                    {
+                        return;
+                    }
+                    if (source is FrameworkElement element && ReferenceEquals(element.Tag, ConditionAddButtonTag))
+                    {
+                        return;
+                    }
+                    if (source is System.Windows.Media.Visual || source is System.Windows.Media.Media3D.Visual3D)
+                    {
+                        source = VisualTreeHelper.GetParent(source);
+                    }
+                    else if (source is FrameworkContentElement content)
+                    {
+                        source = content.Parent;
+                    }
+                    else
+                    {
+                        break;
+                    }
+                }
+                ClearConditionBlockSelection();
+            }), true);
         }
 
         private static ExpressionValue CloneExpression(ExpressionValue expression)

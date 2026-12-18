@@ -31,6 +31,8 @@ $application = New-Object System.Windows.Application
 $theme = New-Object System.Windows.ResourceDictionary
 $theme.Source = New-Object Uri('pack://application:,,,/SimHub.Plugins;component/Themes/Generic.xaml')
 $application.Resources.MergedDictionaries.Add($theme)
+$accentBrush = New-Object System.Windows.Media.SolidColorBrush([System.Windows.Media.Colors]::DarkCyan)
+$application.Resources['AccentColorBrush'] = $accentBrush
 $plugin = [Activator]::CreateInstance($pluginType)
 $createSectionHeading = $pluginType.GetMethod('CreateSectionHeading', [Reflection.BindingFlags]'Static,NonPublic')
 $sectionHeading = $createSectionHeading.Invoke($null, [object[]]@('Grinding Strength'))
@@ -44,6 +46,8 @@ $refresh = [Activator]::CreateInstance($refreshType)
 $pluginType.GetMethod('AddDynamicEditor', $flags).Invoke($plugin, [object[]]@(
     $parent.PSObject.BaseObject, 'Grinding Strength', 'Grinding Strength', $false, $read, $true,
     $refresh, $bindings.PSObject.BaseObject)) | Out-Null
+$attachDismissal = $pluginType.GetMethod('AttachConditionSelectionDismissal', $flags)
+$attachDismissal.Invoke($plugin, [object[]]@($parent.PSObject.BaseObject))
 $details = $parent.Children[0].Child.Children[1]
 $parameterHeader = $parent.Children[0].Child.Children[0]
 $conditionBorder = $details.Children[0].Children[0]
@@ -223,7 +227,39 @@ finally {
 }
 
 $selectBlock = $pluginType.GetMethod('SelectConditionBlock', [Reflection.BindingFlags]'Instance,NonPublic')
+$getAccent = $pluginType.GetMethod('GetSimHubAccentBrush', [Reflection.BindingFlags]'Static,NonPublic')
+$expectedAccent = $getAccent.Invoke($null, @()).ToString()
+$defaultGroupBackground = $groupCard.Background
 $selectBlock.Invoke($plugin, [object[]]@($setting, $setting.Blocks, $list.PSObject.BaseObject, $group, $groupCard.PSObject.BaseObject))
+if ($groupCard.Background.ToString() -ne $expectedAccent) {
+    throw 'The selected block must use the SimHub accent brush as its background.'
+}
+foreach ($addButton in @($addReturn, $addConditional)) {
+    $addMouseDown = New-Object System.Windows.Input.MouseButtonEventArgs(
+        [System.Windows.Input.Mouse]::PrimaryDevice, 0, [System.Windows.Input.MouseButton]::Left)
+    $addMouseDown.RoutedEvent = [System.Windows.Input.Mouse]::PreviewMouseDownEvent
+    $addButton.RaiseEvent($addMouseDown)
+    if ($addMouseDown.Handled -or
+        -not [object]::ReferenceEquals($pluginType.GetField('_selectedBlock', $flags).GetValue($plugin), $group)) {
+        throw 'Clicking either Add button must preserve the selected block.'
+    }
+}
+$outsideMouseDown = New-Object System.Windows.Input.MouseButtonEventArgs(
+    [System.Windows.Input.Mouse]::PrimaryDevice, 0, [System.Windows.Input.MouseButton]::Left)
+$outsideMouseDown.RoutedEvent = [System.Windows.Input.Mouse]::PreviewMouseDownEvent
+$bindingBorder.RaiseEvent($outsideMouseDown)
+if ($outsideMouseDown.Handled -or $null -ne $pluginType.GetField('_selectedBlock', $flags).GetValue($plugin) -or
+    -not [object]::ReferenceEquals($groupCard.Background, $defaultGroupBackground)) {
+    throw "Clicking outside blocks must clear the selection and restore the original background (handled=$($outsideMouseDown.Handled), selected=$($pluginType.GetField('_selectedBlock', $flags).GetValue($plugin)), background=$($groupCard.Background), original=$defaultGroupBackground)."
+}
+$blockMouseDown = New-Object System.Windows.Input.MouseButtonEventArgs(
+    [System.Windows.Input.Mouse]::PrimaryDevice, 0, [System.Windows.Input.MouseButton]::Left)
+$blockMouseDown.RoutedEvent = [System.Windows.Input.Mouse]::PreviewMouseDownEvent
+$groupCard.RaiseEvent($blockMouseDown)
+if (-not [object]::ReferenceEquals($pluginType.GetField('_selectedBlock', $flags).GetValue($plugin), $group) -or
+    $groupCard.Background.ToString() -ne $expectedAccent) {
+    throw 'Clicking a block must select it and show the accent background.'
+}
 $blockToggle = $groupTitle.Children | Where-Object { $_.GetType().Name -eq 'SHToggleCheckbox' }
 if ([System.Windows.Controls.Grid]::GetColumn($blockToggle) -ne 4) {
     throw 'The block enabled/disabled toggle must be at the far right of the title.'
@@ -285,6 +321,16 @@ if ($leaf.Children.Count -ne 0 -or $leaf.ReturnMode -ne [Enum]::Parse($returnMod
 }
 
 $leafCard = $groupChildren.Children | Where-Object { $_ -is [System.Windows.Controls.Border] } | Select-Object -First 1
+$leafMouseDown = New-Object System.Windows.Input.MouseButtonEventArgs(
+    [System.Windows.Input.Mouse]::PrimaryDevice, 0, [System.Windows.Input.MouseButton]::Left)
+$leafMouseDown.RoutedEvent = [System.Windows.Input.Mouse]::PreviewMouseDownEvent
+$leafCard.RaiseEvent($leafMouseDown)
+if (-not [object]::ReferenceEquals($pluginType.GetField('_selectedBlock', $flags).GetValue($plugin), $leaf) -or
+    $leafCard.Background.ToString() -ne $expectedAccent -or
+    -not [object]::ReferenceEquals($groupCard.Background, $defaultGroupBackground)) {
+    throw 'Selecting a child must highlight it and restore its parent background.'
+}
+$selectBlock.Invoke($plugin, [object[]]@($setting, $setting.Blocks, $list.PSObject.BaseObject, $group, $groupCard.PSObject.BaseObject))
 $leafRoot = $leafCard.Child
 $leafEditor = $leafRoot.Children[1]
 $leafType = $leafEditor.Children | Where-Object { $_ -is [System.Windows.Controls.ComboBox] }
